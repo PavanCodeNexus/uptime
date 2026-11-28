@@ -1,42 +1,52 @@
 package com.uptime.modules.industry.controller;
 
 import com.uptime.common.response.ApiResponse;
+import com.uptime.modules.industry.entity.AssetRecord;
+import com.uptime.modules.industry.repository.AssetRecordRepository;
+import lombok.RequiredArgsConstructor;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
 import java.util.*;
-import java.util.concurrent.ConcurrentHashMap;
-import java.util.concurrent.atomic.AtomicLong;
 
 @RestController
 @RequestMapping("/api/v1")
+@RequiredArgsConstructor
 public class IndustryAssetController {
 
-    private final Map<Long, Map<String, Object>> assets = new ConcurrentHashMap<>();
-    private final AtomicLong assetIdSeq = new AtomicLong(1);
+    private final AssetRecordRepository assetRepository;
 
     @GetMapping({"/machines", "/vehicles", "/devices"})
-    public ResponseEntity<ApiResponse<List<Map<String, Object>>>> listAssets() {
-        return ResponseEntity.ok(ApiResponse.success(new ArrayList<>(assets.values())));
+    public ResponseEntity<ApiResponse<List<AssetRecord>>> listAssets(
+            @RequestParam(required = false) String industry) {
+        List<AssetRecord> list = (industry != null && !industry.isBlank())
+                ? assetRepository.findByIndustryIgnoreCaseOrderByCreatedAtDesc(industry)
+                : assetRepository.findAll();
+        return ResponseEntity.ok(ApiResponse.success(list));
     }
 
     @PostMapping({"/machines", "/vehicles", "/devices"})
-    public ResponseEntity<ApiResponse<Map<String, Object>>> createAsset(@RequestBody Map<String, Object> body) {
-        Long id = assetIdSeq.getAndIncrement();
-        Map<String, Object> record = new HashMap<>(body);
-        record.put("id", id);
-        record.put("healthScore", 92);
-        assets.put(id, record);
-        return ResponseEntity.ok(ApiResponse.success(record));
+    public ResponseEntity<ApiResponse<AssetRecord>> createAsset(@RequestBody Map<String, Object> body) {
+        AssetRecord saved = assetRepository.save(AssetRecord.builder()
+                .name(String.valueOf(body.getOrDefault("name", "Industrial Asset")))
+                .industry(String.valueOf(body.getOrDefault("industry", "INDUSTRIAL")).toUpperCase())
+                .modelNumber(body.get("modelNumber") != null ? String.valueOf(body.get("modelNumber")) : null)
+                .serialNumber(body.get("serialNumber") != null ? String.valueOf(body.get("serialNumber")) : null)
+                .cluster(body.get("cluster") != null ? String.valueOf(body.get("cluster")) : "Peenya")
+                .healthScore(body.get("healthScore") instanceof Number n ? n.intValue() : 92)
+                .build());
+        return ResponseEntity.ok(ApiResponse.success(saved));
     }
 
     @GetMapping("/twins/{equipmentId}")
     public ResponseEntity<ApiResponse<Map<String, Object>>> getDigitalTwin(@PathVariable Long equipmentId) {
+        int score = assetRepository.findById(equipmentId).map(AssetRecord::getHealthScore).orElse(88);
+        String mood = score >= 85 ? "THRIVING" : (score >= 65 ? "MONITOR" : "CRITICAL");
         return ResponseEntity.ok(ApiResponse.success(Map.of(
                 "equipmentId", equipmentId,
-                "overallHealthScore", 88,
-                "moodState", "THRIVING",
-                "predictedNextServiceDays", 42
+                "overallHealthScore", score,
+                "moodState", mood,
+                "predictedNextServiceDays", score >= 85 ? 42 : 12
         )));
     }
 }

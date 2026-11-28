@@ -1,6 +1,7 @@
 package com.uptime.modules.matching.service;
 
 import com.uptime.common.constants.AppConstants;
+import com.uptime.common.utils.GeoUtils;
 import com.uptime.modules.job.entity.Job;
 import com.uptime.modules.job.repository.JobRepository;
 import com.uptime.modules.technician.entity.Technician;
@@ -51,24 +52,40 @@ public class MatchingService {
                             || s.getSkillName().equalsIgnoreCase(job.getProblemCategory()));
             boolean hasCert = skills.stream().anyMatch(s -> Boolean.TRUE.equals(s.getIsCertified()));
 
+            double jobLat = job.getOwnerLat().doubleValue();
+            double jobLng = job.getOwnerLng().doubleValue();
+            double techLat = tech.getCurrentLat() != null ? tech.getCurrentLat().doubleValue() : jobLat;
+            double techLng = tech.getCurrentLng() != null ? tech.getCurrentLng().doubleValue() : jobLng;
+            double distanceKm = Math.round(GeoUtils.distanceKm(jobLat, jobLng, techLat, techLng) * 100.0) / 100.0;
+
             double score = scoringEngine.calculateScore(
                     tech,
-                    job.getOwnerLat().doubleValue(),
-                    job.getOwnerLng().doubleValue(),
+                    jobLat,
+                    jobLng,
                     hasExactSkill,
-                    hasCert
+                    hasCert,
+                    job.getIndustry()
             );
 
-            ranked.add(Map.of(
-                    "technicianId", tech.getId(),
-                    "verificationLevel", tech.getVerificationLevel(),
-                    "isProvisional", tech.getIsProvisional(),
-                    "ratingAvg", tech.getRatingAvg(),
-                    "score", score
-            ));
+            Map<String, Object> item = new LinkedHashMap<>();
+            item.put("technicianId", tech.getId());
+            item.put("verificationLevel", tech.getVerificationLevel());
+            item.put("isProvisional", tech.getIsProvisional());
+            item.put("ratingAvg", tech.getRatingAvg());
+            item.put("distanceKm", distanceKm);
+            item.put("fatigueScore", tech.getFatigueScore() != null ? tech.getFatigueScore() : 0);
+            item.put("score", score);
+            ranked.add(item);
         }
 
-        ranked.sort((a, b) -> Double.compare((Double) b.get("score"), (Double) a.get("score")));
+        // Deterministic multi-key ranking:
+        // 1) Highest score  2) Shortest distance  3) Lowest fatigue score  4) Lowest ID
+        ranked.sort(
+                Comparator.comparingDouble((Map<String, Object> m) -> (Double) m.get("score")).reversed()
+                        .thenComparingDouble(m -> (Double) m.get("distanceKm"))
+                        .thenComparingInt(m -> (Integer) m.get("fatigueScore"))
+                        .thenComparingLong(m -> ((Number) m.get("technicianId")).longValue())
+        );
         return ranked;
     }
 }
