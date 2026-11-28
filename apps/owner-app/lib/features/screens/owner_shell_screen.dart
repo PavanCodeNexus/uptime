@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../core/config/app_config.dart';
 import '../../core/utils/format_utils.dart';
+import '../../shared/widgets/uptime_brand_logo.dart';
 import '../models/owner_models.dart';
 import '../providers/owner_providers.dart';
 
@@ -572,15 +573,9 @@ class _OwnerRootScreenState extends ConsumerState<OwnerRootScreen> {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
-                  Container(
-                    width: 60,
-                    height: 60,
-                    alignment: Alignment.center,
-                    decoration: BoxDecoration(
-                      color: _kCobalt,
-                      borderRadius: BorderRadius.circular(18),
-                    ),
-                    child: const Icon(Icons.bolt_rounded, color: _kTeal, size: 34),
+                  const Align(
+                    alignment: Alignment.centerLeft,
+                    child: UptimeBrandLogo(size: 64),
                   ),
                   const SizedBox(height: 20),
                   Text(

@@ -1,4 +1,4 @@
-import { ApiError, errorMessage, useAuth } from '@uptime/shared';
+import { ApiError, errorMessage, UptimeEmblem, useAuth } from '@uptime/shared';
 import { useState, type FormEvent } from 'react';
 import { Navigate, useLocation, useNavigate } from 'react-router-dom';
 import { env } from '../lib/env';
@@ -82,12 +82,7 @@ export default function AdminAuthPage() {
     <div className="flex min-h-screen flex-col justify-between bg-[#FAFAF8] px-4 py-10 text-[#050506]">
       <div className="mx-auto flex w-full max-w-5xl items-center justify-between">
         <div className="flex items-center gap-3">
-          <div className="relative flex h-10 w-10 items-center justify-center rounded-xl bg-[#050506] text-white">
-            <svg viewBox="0 0 24 24" className="h-5 w-5" fill="none">
-              <path d="M12 4l6 8h-3.8v8H9.8v-8H6l6-8z" fill="#D9A53A" />
-            </svg>
-            <span className="absolute -right-0.5 -top-0.5 h-2.5 w-2.5 rounded-full border-2 border-[#FAFAF8] bg-[#7D885E]" />
-          </div>
+          <UptimeEmblem size="md" />
           <div>
             <span className="font-display text-lg font-bold tracking-tight">UPTIME</span>
             <span className="ml-2 rounded-full border border-[#E8E8E2] bg-white px-2.5 py-0.5 font-mono text-[10px] font-semibold text-[#5B6443]">

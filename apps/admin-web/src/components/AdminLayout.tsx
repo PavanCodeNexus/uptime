@@ -1,4 +1,4 @@
-import { useAuth } from '@uptime/shared';
+import { UptimeEmblem, useAuth } from '@uptime/shared';
 import { useState, type ReactNode } from 'react';
 import { Link, NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom';
 import { useAdminStore, type ClusterFilter } from '../store/adminStore';
@@ -94,12 +94,7 @@ export function AdminLayout({ children }: { children?: ReactNode }) {
         {/* Brand Header */}
         <div className="flex items-center justify-between border-b border-[#E8E8E2] px-6 py-5">
           <Link to="/" onClick={() => setMobileOpen(false)} className="flex items-center gap-3">
-            <div className="relative flex h-9 w-9 items-center justify-center rounded-xl bg-[#050506] text-white shadow-xs">
-              <svg viewBox="0 0 24 24" className="h-5 w-5" fill="none">
-                <path d="M12 4l6 8h-3.8v8H9.8v-8H6l6-8z" fill="#D9A53A" />
-              </svg>
-              <span className="absolute -right-0.5 -top-0.5 h-2.5 w-2.5 rounded-full border-2 border-white bg-[#7D885E]" />
-            </div>
+            <UptimeEmblem size="md" />
             <div>
               <div className="font-display text-base font-bold tracking-tight text-[#050506]">UPTIME</div>
               <div className="text-[11px] font-medium text-[#64675F]">Executive Console</div>

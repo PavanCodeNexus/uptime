@@ -16,21 +16,49 @@ export function UptimeEmblem({
     xl: 'w-24 h-24 rounded-3xl',
   }[size];
   const svgDims = {
-    sm: 'w-5 h-5',
-    md: 'w-6 h-6',
-    lg: 'w-10 h-10',
-    xl: 'w-16 h-16',
+    sm: 'w-6 h-6',
+    md: 'w-8 h-8',
+    lg: 'w-13 h-13',
+    xl: 'w-20 h-20',
   }[size];
-  const arrowColor = accent === 'orange' ? '#F97316' : '#00D4AA';
-  const ringColor = accent === 'orange' ? '#00D4AA' : '#38BDF8';
+  const leafGreen = accent === 'orange' ? '#46B900' : '#46B900';
 
   return (
-    <div className={`${dims} bg-black flex items-center justify-center text-white shadow-lg border border-slate-800 shrink-0`} aria-hidden="true">
+    <div
+      className={`${dims} bg-[#05070B] flex items-center justify-center shadow-lg border border-slate-800/80 shrink-0 overflow-hidden`}
+      aria-hidden="true"
+    >
       <svg className={svgDims} viewBox="0 0 100 100" fill="none">
-        <rect width="100" height="100" rx="20" fill="#000000" />
-        <path d="M22 24 V 55 C 22 74, 78 74, 78 55 V 24" stroke="#FFFFFF" strokeWidth="13" strokeLinecap="round" fill="none" />
-        <path d="M64 38 L78 20 L90 38" stroke={arrowColor} strokeWidth="9" strokeLinecap="round" strokeLinejoin="round" fill="none" />
-        <circle cx="50" cy="46" r="11" stroke={ringColor} strokeWidth="6" fill="none" strokeDasharray="7 5" />
+        <defs>
+          <linearGradient id="uptimeUBlue" x1="15" y1="15" x2="85" y2="85" gradientUnits="userSpaceOnUse">
+            <stop offset="0%" stopColor="#0096FF" />
+            <stop offset="100%" stopColor="#1D4ED8" />
+          </linearGradient>
+          <linearGradient id="uptimeSwoosh" x1="8" y1="88" x2="82" y2="55" gradientUnits="userSpaceOnUse">
+            <stop offset="0%" stopColor="#00B4FF" />
+            <stop offset="100%" stopColor="#1E40AF" />
+          </linearGradient>
+        </defs>
+        {/* Top-right mechanical gear teeth merged into U */}
+        <path
+          d="M52 14 L60 11 L65 18 L73 14 L79 22 L75 29 L84 32 L85 41 L78 45 L84 52 L80 60 L72 60 C72 74 59 83 45 83 C29 83 18 72 18 55 V25 H35 V54 C35 63 40 68 48 68 C57 68 64 60 64 49 C64 38 56 30 46 30 L42 18 Z"
+          fill="url(#uptimeUBlue)"
+        />
+        {/* Inner dark-navy wrench silhouette */}
+        <path
+          d="M44 37 C39 37 36 41 37 46 C38 49 40 51 42 52 V65 H50 V52 C52 51 54 49 55 46 C56 41 53 37 48 37 L48 43 L44 43 Z"
+          fill="#0B2545"
+        />
+        {/* Vibrant green inner crescent arc */}
+        <path
+          d="M53 30 C64 33 70 44 67 56 C65 63 60 68 53 71 C60 65 63 57 62 48 C61 40 58 34 53 30 Z"
+          fill={leafGreen}
+        />
+        {/* Sweeping bright-blue bottom orbital swoosh */}
+        <path
+          d="M17 65 C7 73 8 86 22 89 C38 92 61 82 76 62 C61 76 41 83 25 81 C15 80 12 73 17 65 Z"
+          fill="url(#uptimeSwoosh)"
+        />
       </svg>
     </div>
   );

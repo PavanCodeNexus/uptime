@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../app.dart';
 import '../../core/utils/kyc_and_fatigue_validators.dart';
+import '../../shared/widgets/uptime_brand_logo.dart';
 import '../providers/tech_providers.dart';
 
 const _kPineTeal = Color(0xFF0F4C4C);
@@ -261,15 +262,9 @@ class _TechRootScreenState extends ConsumerState<TechRootScreen> {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
-                  Container(
-                    width: 60,
-                    height: 60,
-                    alignment: Alignment.center,
-                    decoration: BoxDecoration(
-                      color: _kPineTeal,
-                      borderRadius: BorderRadius.circular(18),
-                    ),
-                    child: const Icon(Icons.engineering_rounded, color: _kCopper, size: 32),
+                  const Align(
+                    alignment: Alignment.centerLeft,
+                    child: UptimeBrandLogo(size: 64),
                   ),
                   const SizedBox(height: 18),
                   const Text(
