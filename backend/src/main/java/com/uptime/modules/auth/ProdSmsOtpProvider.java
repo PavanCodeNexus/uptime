@@ -10,12 +10,18 @@ import org.springframework.stereotype.Component;
 @Slf4j
 public class ProdSmsOtpProvider implements OtpProvider {
 
+    private final TwoFactorSmsClient twoFactorSmsClient;
+
+    public ProdSmsOtpProvider(TwoFactorSmsClient twoFactorSmsClient) {
+        this.twoFactorSmsClient = twoFactorSmsClient;
+    }
+
     @Override
     public String generateAndSendOtp(String phone, String purpose) {
         String otp = OTPUtils.generateSixDigitOtp();
-        // Dispatches via Fast2SMS / MSG91 DLT gateway (Twilio fallback for international)
-        log.info("[PROD SMS GATEWAY] Dispatched DLT OTP to phone ending in {}",
-                phone.length() >= 4 ? phone.substring(phone.length() - 4) : "XXXX");
+        boolean sent = twoFactorSmsClient.sendOtp(phone, otp);
+        log.info("[PROD SMS GATEWAY] Dispatched OTP to phone ending in {} (sent={})",
+                phone.length() >= 4 ? phone.substring(phone.length() - 4) : "XXXX", sent);
         return otp;
     }
 }

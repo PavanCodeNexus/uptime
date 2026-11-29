@@ -11,14 +11,30 @@ import org.springframework.stereotype.Component;
 @Slf4j
 public class DemoOtpProvider implements OtpProvider {
 
+    private final TwoFactorSmsClient twoFactorSmsClient;
+
+    public DemoOtpProvider(TwoFactorSmsClient twoFactorSmsClient) {
+        this.twoFactorSmsClient = twoFactorSmsClient;
+    }
+
     @Override
     public String generateAndSendOtp(String phone, String purpose) {
         if (AppConstants.SEEDED_DEMO_PHONES.contains(phone)) {
             log.info("[DEMO SEEDED OTP] Phone={} Purpose={} OTP=123456", phone, purpose);
             return "123456";
         }
-        String otp = OTPUtils.generateSixDigitOtp();
-        log.info("[DEMO NON-SEEDED OTP] Phone={} Purpose={} Generated random OTP", phone, purpose);
-        return otp;
+        if (twoFactorSmsClient.isConfigured()) {
+            String otp = OTPUtils.generateSixDigitOtp();
+            boolean sent = twoFactorSmsClient.sendOtp(phone, otp);
+            if (sent) {
+                log.info("[DEMO LIVE 2FACTOR OTP] Dispatched real SMS OTP to phone ending in {}",
+                        phone.length() >= 4 ? phone.substring(phone.length() - 4) : "XXXX");
+                return otp;
+            }
+            log.warn("[DEMO OTP FALLBACK] 2Factor SMS failed for phone ending in {}; falling back to local dev OTP 123456",
+                    phone.length() >= 4 ? phone.substring(phone.length() - 4) : "XXXX");
+        }
+        log.info("[DEMO LOCAL OTP] Phone={} Purpose={} OTP=123456", phone, purpose);
+        return "123456";
     }
 }
