@@ -51,7 +51,7 @@ class TechRootScreen extends ConsumerStatefulWidget {
 class _TechRootScreenState extends ConsumerState<TechRootScreen> {
   bool _authenticated = false;
   final _phoneCtrl = TextEditingController(text: '9845099111');
-  final _otpCtrl = TextEditingController(text: '123456');
+  final _otpCtrl = TextEditingController();
 
   int _tabIndex = 0;
   bool _online = true;
@@ -292,7 +292,7 @@ class _TechRootScreenState extends ConsumerState<TechRootScreen> {
                     keyboardType: TextInputType.number,
                     maxLength: 6,
                     decoration: const InputDecoration(
-                      labelText: '6-Digit OTP (Preview: 123456)',
+                      labelText: '6-Digit OTP',
                       prefixIcon: Icon(Icons.lock_outline),
                       border: OutlineInputBorder(),
                     ),

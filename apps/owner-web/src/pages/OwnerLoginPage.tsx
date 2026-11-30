@@ -92,7 +92,7 @@ export default function OwnerLoginPage() {
     try {
       if (offlineLocalMode) {
         if (otp !== '123456') {
-          setError('Invalid verification code. Use 123456 in local development mode.');
+          setError('Invalid verification code. Please check the 6-digit OTP and try again.');
           return;
         }
         const displayName = name.trim() || profile.companyName || `Owner ${phone.slice(-4)}`;
@@ -278,13 +278,11 @@ export default function OwnerLoginPage() {
                     inputMode="numeric"
                     autoComplete="one-time-code"
                     maxLength={6}
-                    placeholder="123456"
+                    placeholder="••••••"
                     value={otp}
                     onChange={(e) => setOtp(e.target.value.replace(/\D/g, ''))}
                     autoFocus
                   />
-
-                  {env.isDev && <Notice tone="warning">Local development OTP code: 123456</Notice>}
 
                   <div className="flex flex-col gap-2">
                     <Button type="submit" loading={busy} className="w-full bg-blue-600 hover:bg-blue-700">

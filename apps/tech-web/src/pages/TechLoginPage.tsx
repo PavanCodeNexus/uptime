@@ -57,7 +57,7 @@ export default function TechLoginPage() {
     try {
       if (localFallback) {
         if (cleaned !== '123456') {
-          setError('Invalid OTP. Use 123456 for local preview.');
+          setError('Invalid OTP. Please check the 6-digit code and try again.');
           setBusy(false);
           return;
         }
@@ -164,11 +164,6 @@ export default function TechLoginPage() {
               </form>
             ) : (
               <form onSubmit={handleVerify} className="mt-5 space-y-4">
-                {localFallback && (
-                  <div className="rounded-xl border border-[#D96B27]/30 bg-[#FDF2EA] px-3.5 py-2.5 text-xs text-[#9A4311]">
-                    Local preview mode active. Enter OTP <strong className="font-mono">123456</strong>.
-                  </div>
-                )}
                 <div>
                   <label htmlFor="tech-otp" className="mb-1.5 block text-xs font-semibold text-[#102020]">
                     6-Digit OTP sent to +91 {phone}
@@ -181,7 +176,7 @@ export default function TechLoginPage() {
                     autoFocus
                     value={otp}
                     onChange={(e) => setOtp(e.target.value.replace(/\D/g, '').slice(0, 6))}
-                    placeholder="123456"
+                    placeholder="••••••"
                     className="w-full rounded-xl border border-[#E2EAE7] bg-[#F4F7F6] px-4 py-3 text-center font-mono text-xl font-bold tracking-[0.4em] text-[#102020] outline-none focus:border-[#0F4C4C] focus:bg-white"
                   />
                 </div>

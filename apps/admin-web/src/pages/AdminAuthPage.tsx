@@ -61,7 +61,7 @@ export default function AdminAuthPage() {
     try {
       if (localFallback) {
         if (cleaned !== '123456') {
-          setError('Invalid verification code. Use 123456 for local preview.');
+          setError('Invalid verification code. Please check the 6-digit code and try again.');
           setBusy(false);
           return;
         }
@@ -182,11 +182,6 @@ export default function AdminAuthPage() {
               </form>
             ) : (
               <form onSubmit={handleOtp} className="space-y-4">
-                {localFallback && (
-                  <div className="rounded-xl border border-[#D9A53A]/40 bg-[#FBF6EA] px-3.5 py-2.5 text-xs text-[#735412]">
-                    Local preview mode active (backend offline). Enter code <strong className="font-mono">123456</strong>.
-                  </div>
-                )}
                 <div>
                   <label htmlFor="admin-otp" className="mb-1.5 block text-xs font-semibold text-[#050506]">
                     6-Digit Authenticator Code
@@ -199,7 +194,7 @@ export default function AdminAuthPage() {
                     autoFocus
                     value={otp}
                     onChange={(e) => setOtp(e.target.value.replace(/\D/g, '').slice(0, 6))}
-                    placeholder="123456"
+                    placeholder="••••••"
                     className="w-full rounded-xl border border-[#E8E8E2] bg-[#FAFAF8] px-4 py-3 text-center font-mono text-xl font-bold tracking-[0.4em] text-[#050506] outline-none transition-colors focus:border-[#7D885E] focus:bg-white"
                   />
                 </div>

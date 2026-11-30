@@ -65,7 +65,7 @@ class _OwnerRootScreenState extends ConsumerState<OwnerRootScreen> {
   bool _authenticated = false;
   bool _otpSent = false;
   final _phoneCtrl = TextEditingController(text: '9845088210');
-  final _otpCtrl = TextEditingController(text: '123456');
+  final _otpCtrl = TextEditingController();
   String? _authError;
 
   int _tabIndex = 0;
@@ -615,7 +615,7 @@ class _OwnerRootScreenState extends ConsumerState<OwnerRootScreen> {
                       keyboardType: TextInputType.number,
                       maxLength: 6,
                       decoration: const InputDecoration(
-                        labelText: '6-Digit OTP (Preview: 123456)',
+                        labelText: '6-Digit OTP',
                         prefixIcon: Icon(Icons.lock_outline),
                         border: OutlineInputBorder(),
                       ),
@@ -629,7 +629,7 @@ class _OwnerRootScreenState extends ConsumerState<OwnerRootScreen> {
                     ),
                     onPressed: _otpSent ? _verifyOtp : _sendOtp,
                     child: Text(
-                      _otpSent ? 'Verify OTP & Continue' : 'Send OTP (123456)',
+                      _otpSent ? 'Verify OTP & Continue' : 'Send OTP',
                       style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 15),
                     ),
                   ),
