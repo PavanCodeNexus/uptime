@@ -6,23 +6,34 @@ import com.uptime.common.exceptions.BusinessRuleException;
 import com.uptime.common.exceptions.UnauthorizedException;
 import com.uptime.common.exceptions.ValidationException;
 import com.uptime.common.utils.PhoneUtils;
-import lombok.RequiredArgsConstructor;
+import com.uptime.security.UpstashRedisStore;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 
+import java.time.Duration;
 import java.time.Instant;
-import java.util.Map;
-import java.util.concurrent.ConcurrentHashMap;
 
 @Service
-@RequiredArgsConstructor
 public class OTPService {
+
+    private static final String OTP_PREFIX = "uptime:otp:";
+    private static final String LOCKOUT_PREFIX = "uptime:lockout:";
 
     private final OtpProvider otpProvider;
     private final PasswordEncoder passwordEncoder;
+    private final UpstashRedisStore redisStore;
 
-    private final Map<String, OtpRecord> otpStore = new ConcurrentHashMap<>();
-    private final Map<String, Instant> lockouts = new ConcurrentHashMap<>();
+    @Autowired
+    public OTPService(OtpProvider otpProvider, PasswordEncoder passwordEncoder, UpstashRedisStore redisStore) {
+        this.otpProvider = otpProvider;
+        this.passwordEncoder = passwordEncoder;
+        this.redisStore = redisStore;
+    }
+
+    public OTPService(OtpProvider otpProvider, PasswordEncoder passwordEncoder) {
+        this(otpProvider, passwordEncoder, UpstashRedisStore.localOnly());
+    }
 
     public void sendOTP(String rawPhone, String purpose) {
         String phone = PhoneUtils.normalizePhone(rawPhone);
@@ -33,46 +44,75 @@ public class OTPService {
 
         String plainOtp = otpProvider.generateAndSendOtp(phone, purpose != null ? purpose : "LOGIN");
         String hash = passwordEncoder.encode(plainOtp);
-        otpStore.put(phone, new OtpRecord(hash, 0, Instant.now().plusSeconds(AppConstants.OTP_TTL_SECONDS)));
+        Instant expiresAt = Instant.now().plusSeconds(AppConstants.OTP_TTL_SECONDS);
+        redisStore.setEx(OTP_PREFIX + phone, encodeRecord(hash, 0, expiresAt), AppConstants.OTP_TTL_SECONDS);
     }
 
     public boolean verifyOTP(String rawPhone, String enteredOtp) {
         String phone = PhoneUtils.normalizePhone(rawPhone);
         checkLockout(phone);
 
-        OtpRecord record = otpStore.get(phone);
+        OtpRecord record = decodeRecord(redisStore.get(OTP_PREFIX + phone));
         if (record == null || Instant.now().isAfter(record.expiresAt())) {
-            otpStore.remove(phone);
+            redisStore.delete(OTP_PREFIX + phone);
             throw new UnauthorizedException(ErrorCodes.AUTH_OTP_EXPIRED, "OTP has expired or was not requested");
         }
 
         if (!passwordEncoder.matches(enteredOtp, record.bcryptHash())) {
             int attempts = record.attempts() + 1;
             if (attempts >= AppConstants.MAX_OTP_ATTEMPTS) {
-                otpStore.remove(phone);
-                lockouts.put(phone, Instant.now().plusSeconds(AppConstants.ACCOUNT_LOCKOUT_SECONDS));
+                redisStore.delete(OTP_PREFIX + phone);
+                Instant lockedUntil = Instant.now().plusSeconds(AppConstants.ACCOUNT_LOCKOUT_SECONDS);
+                redisStore.setEx(LOCKOUT_PREFIX + phone, String.valueOf(lockedUntil.toEpochMilli()), AppConstants.ACCOUNT_LOCKOUT_SECONDS);
                 throw new BusinessRuleException(
                         ErrorCodes.AUTH_ACCOUNT_LOCKED,
                         "Account locked for 30 minutes due to 3 failed OTP attempts");
             }
-            otpStore.put(phone, new OtpRecord(record.bcryptHash(), attempts, record.expiresAt()));
+            long remainingTtl = Math.max(1L, Duration.between(Instant.now(), record.expiresAt()).getSeconds());
+            redisStore.setEx(OTP_PREFIX + phone, encodeRecord(record.bcryptHash(), attempts, record.expiresAt()), remainingTtl);
             throw new UnauthorizedException(ErrorCodes.AUTH_INVALID_OTP, "Invalid OTP code");
         }
 
         // Single-use: delete immediately upon verification
-        otpStore.remove(phone);
+        redisStore.delete(OTP_PREFIX + phone);
         return true;
     }
 
     private void checkLockout(String phone) {
-        Instant lockedUntil = lockouts.get(phone);
-        if (lockedUntil != null) {
-            if (Instant.now().isBefore(lockedUntil)) {
-                throw new BusinessRuleException(
-                        ErrorCodes.AUTH_ACCOUNT_LOCKED,
-                        "Account is temporarily locked. Try again after " + lockedUntil);
+        String raw = redisStore.get(LOCKOUT_PREFIX + phone);
+        if (raw != null) {
+            try {
+                Instant lockedUntil = Instant.ofEpochMilli(Long.parseLong(raw));
+                if (Instant.now().isBefore(lockedUntil)) {
+                    throw new BusinessRuleException(
+                            ErrorCodes.AUTH_ACCOUNT_LOCKED,
+                            "Account is temporarily locked. Try again after " + lockedUntil);
+                }
+            } catch (NumberFormatException ignored) {
+                // malformed entry; clear it below
             }
-            lockouts.remove(phone);
+            redisStore.delete(LOCKOUT_PREFIX + phone);
+        }
+    }
+
+    private String encodeRecord(String bcryptHash, int attempts, Instant expiresAt) {
+        return attempts + "|" + expiresAt.toEpochMilli() + "|" + bcryptHash;
+    }
+
+    private OtpRecord decodeRecord(String raw) {
+        if (raw == null || raw.isBlank()) {
+            return null;
+        }
+        String[] parts = raw.split("\\|", 3);
+        if (parts.length != 3) {
+            return null;
+        }
+        try {
+            int attempts = Integer.parseInt(parts[0]);
+            Instant expiresAt = Instant.ofEpochMilli(Long.parseLong(parts[1]));
+            return new OtpRecord(parts[2], attempts, expiresAt);
+        } catch (NumberFormatException ex) {
+            return null;
         }
     }
 

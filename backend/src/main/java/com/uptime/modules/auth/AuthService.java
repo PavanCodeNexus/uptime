@@ -13,25 +13,26 @@ import com.uptime.modules.user.UserRepository;
 import com.uptime.modules.user.UserService;
 import com.uptime.modules.user.dto.UserDTO;
 import com.uptime.security.JwtTokenProvider;
+import com.uptime.security.UpstashRedisStore;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.time.Instant;
-import java.util.Map;
 import java.util.UUID;
-import java.util.concurrent.ConcurrentHashMap;
 
 @Service
 @RequiredArgsConstructor
 public class AuthService {
 
+    private static final String REFRESH_PREFIX = "uptime:refresh:";
+    private static final long REFRESH_TTL_SECONDS = 7L * 24 * 60 * 60;
+
     private final OTPService otpService;
     private final UserRepository userRepository;
     private final TechnicianRepository technicianRepository;
     private final JwtTokenProvider jwtTokenProvider;
-
-    private final Map<String, Long> refreshTokenStore = new ConcurrentHashMap<>();
+    private final UpstashRedisStore redisStore;
 
     public void sendOtp(OTPRequest req) {
         otpService.sendOTP(req.getPhone(), req.getPurpose());
@@ -105,18 +106,19 @@ public class AuthService {
 
     @Transactional(readOnly = true)
     public AuthResponse refreshToken(RefreshTokenRequest req) {
-        Long userId = refreshTokenStore.remove(req.getRefreshToken());
-        if (userId == null) {
+        String userIdRaw = redisStore.getAndDelete(REFRESH_PREFIX + req.getRefreshToken());
+        if (userIdRaw == null) {
             throw new UnauthorizedException(ErrorCodes.AUTH_INVALID_TOKEN, "Invalid or expired refresh token");
         }
+        Long userId = Long.parseLong(userIdRaw);
         User user = userRepository.findById(userId)
                 .orElseThrow(() -> new UnauthorizedException(ErrorCodes.AUTH_INVALID_TOKEN, "User not found"));
         return issueTokens(user, false);
     }
 
     public void logout(String refreshToken) {
-        if (refreshToken != null) {
-            refreshTokenStore.remove(refreshToken);
+        if (refreshToken != null && !refreshToken.isBlank()) {
+            redisStore.delete(REFRESH_PREFIX + refreshToken);
         }
     }
 
@@ -154,7 +156,7 @@ public class AuthService {
         String accessToken = jwtTokenProvider.generateConsumerAccessToken(
                 user.getId(), user.getUserType(), user.getIndustryPreference());
         String refreshToken = UUID.randomUUID().toString();
-        refreshTokenStore.put(refreshToken, user.getId());
+        redisStore.setEx(REFRESH_PREFIX + refreshToken, String.valueOf(user.getId()), REFRESH_TTL_SECONDS);
 
         return AuthResponse.builder()
                 .accessToken(accessToken)
