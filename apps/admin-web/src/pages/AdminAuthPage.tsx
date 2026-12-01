@@ -59,7 +59,7 @@ export default function AdminAuthPage() {
     }
     setBusy(true);
     try {
-      if (localFallback) {
+      if (import.meta.env.DEV && localFallback) {
         if (cleaned !== '123456') {
           setError('Invalid verification code. Please check the 6-digit code and try again.');
           setBusy(false);

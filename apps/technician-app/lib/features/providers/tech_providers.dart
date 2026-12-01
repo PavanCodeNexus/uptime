@@ -58,8 +58,8 @@ class TechnicianStateNotifier extends AutoDisposeAsyncNotifier<TechnicianProfile
   Future<TechnicianProfile?> build() async => null;
 
   Future<void> loginWithOtp(String phone, String otp) async {
-    if (otp != '123456') {
-      throw ArgumentError('Invalid OTP. Use 123456 in dev/demo mode.');
+    if (!RegExp(r'^\d{6}$').hasMatch(otp.trim())) {
+      throw ArgumentError('Please enter a valid 6-digit OTP.');
     }
     state = AsyncData(
       TechnicianProfile(

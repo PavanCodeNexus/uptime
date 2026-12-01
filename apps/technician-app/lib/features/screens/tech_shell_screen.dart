@@ -52,6 +52,7 @@ class _TechRootScreenState extends ConsumerState<TechRootScreen> {
   bool _authenticated = false;
   final _phoneCtrl = TextEditingController(text: '9845099111');
   final _otpCtrl = TextEditingController();
+  String? _authError;
 
   int _tabIndex = 0;
   bool _online = true;
@@ -298,12 +299,42 @@ class _TechRootScreenState extends ConsumerState<TechRootScreen> {
                     ),
                   ),
                   const SizedBox(height: 16),
+                  if (_authError != null) ...[
+                    Container(
+                      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+                      decoration: BoxDecoration(
+                        color: const Color(0xFFFEF2F2),
+                        borderRadius: BorderRadius.circular(10),
+                        border: Border.all(color: const Color(0xFFFECACA)),
+                      ),
+                      child: Text(
+                        _authError!,
+                        style: const TextStyle(color: Color(0xFFB91C1C), fontSize: 12, fontWeight: FontWeight.w600),
+                      ),
+                    ),
+                    const SizedBox(height: 12),
+                  ],
                   FilledButton(
                     style: FilledButton.styleFrom(
                       backgroundColor: _kCopper,
                       padding: const EdgeInsets.symmetric(vertical: 15),
                     ),
-                    onPressed: () => setState(() => _authenticated = true),
+                    onPressed: () {
+                      final phoneDigits = _phoneCtrl.text.replaceAll(RegExp(r'\D'), '');
+                      final otpDigits = _otpCtrl.text.replaceAll(RegExp(r'\D'), '');
+                      if (phoneDigits.length < 10) {
+                        setState(() => _authError = 'Enter a valid 10-digit registered mobile number.');
+                        return;
+                      }
+                      if (otpDigits.length != 6) {
+                        setState(() => _authError = 'Enter the 6-digit OTP sent to your mobile.');
+                        return;
+                      }
+                      setState(() {
+                        _authError = null;
+                        _authenticated = true;
+                      });
+                    },
                     child: const Text(
                       'Verify OTP & Enter Field App',
                       style: TextStyle(fontWeight: FontWeight.w800, fontSize: 15),

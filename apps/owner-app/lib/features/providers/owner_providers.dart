@@ -114,8 +114,8 @@ class OwnerAuthNotifier extends AutoDisposeAsyncNotifier<OwnerUser?> {
     required String otp,
     required String industryPreference,
   }) async {
-    if (otp != '123456') {
-      state = AsyncError('Invalid OTP. Use 123456 in dev/demo mode.', StackTrace.current);
+    if (!RegExp(r'^\d{6}$').hasMatch(otp.trim())) {
+      state = AsyncError('Please enter a valid 6-digit OTP.', StackTrace.current);
       return false;
     }
     state = const AsyncLoading();

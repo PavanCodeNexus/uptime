@@ -214,7 +214,7 @@ class _OwnerRootScreenState extends ConsumerState<OwnerRootScreen> {
   void _verifyOtp() {
     final code = _otpCtrl.text.replaceAll(RegExp(r'\D'), '');
     if (code.length != 6) {
-      setState(() => _authError = 'Enter the 6-digit OTP (use 123456 for preview).');
+      setState(() => _authError = 'Enter the 6-digit OTP sent to your mobile.');
       return;
     }
     setState(() {

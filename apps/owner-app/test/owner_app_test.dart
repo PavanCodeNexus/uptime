@@ -30,7 +30,7 @@ void main() {
       expect(ranked.any((t) => t.fullName.contains('Suresh Kumar')), false);
     });
 
-    testWidgets('Owner login signs in with OTP 123456 and shows production dashboard without wireframe labels',
+    testWidgets('Owner login validates 6-digit OTP and shows production dashboard without wireframe labels',
         (tester) async {
       await tester.pumpWidget(
         const ProviderScope(
@@ -40,12 +40,19 @@ void main() {
       await tester.pumpAndSettle();
 
       expect(find.text('Downtime ends here.'), findsOneWidget);
-      expect(find.text('Send OTP (123456)'), findsOneWidget);
+      expect(find.text('Send OTP'), findsOneWidget);
 
-      await tester.tap(find.text('Send OTP (123456)'));
+      await tester.tap(find.text('Send OTP'));
       await tester.pumpAndSettle();
 
       expect(find.text('Verify OTP & Continue'), findsOneWidget);
+      // Empty OTP must be rejected
+      await tester.tap(find.text('Verify OTP & Continue'));
+      await tester.pumpAndSettle();
+      expect(find.text('Enter the 6-digit OTP sent to your mobile.'), findsOneWidget);
+
+      // Enter valid 6-digit OTP and continue
+      await tester.enterText(find.byType(TextField).last, '482910');
       await tester.tap(find.text('Verify OTP & Continue'));
       await tester.pumpAndSettle();
 

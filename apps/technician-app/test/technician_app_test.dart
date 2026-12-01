@@ -91,7 +91,7 @@ void main() {
       );
     });
 
-    testWidgets('Technician login & cockpit displays online status without wireframe labels',
+    testWidgets('Technician login rejects empty OTP and displays cockpit after valid 6-digit OTP',
         (tester) async {
       await tester.pumpWidget(
         const ProviderScope(
@@ -101,6 +101,13 @@ void main() {
       await tester.pumpAndSettle();
 
       expect(find.text('UPTIME Technician Portal'), findsOneWidget);
+      // Empty OTP must be rejected (no login bypass)
+      await tester.tap(find.text('Verify OTP & Enter Field App'));
+      await tester.pumpAndSettle();
+      expect(find.text('Enter the 6-digit OTP sent to your mobile.'), findsOneWidget);
+
+      // Enter 6-digit OTP and sign in
+      await tester.enterText(find.byType(TextField).last, '482910');
       await tester.tap(find.text('Verify OTP & Enter Field App'));
       await tester.pumpAndSettle();
 

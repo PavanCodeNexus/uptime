@@ -90,7 +90,7 @@ export default function OwnerLoginPage() {
     setBusy(true);
     setError(null);
     try {
-      if (offlineLocalMode) {
+      if (import.meta.env.DEV && offlineLocalMode) {
         if (otp !== '123456') {
           setError('Invalid verification code. Please check the 6-digit OTP and try again.');
           return;
