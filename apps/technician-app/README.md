@@ -1,15 +1,38 @@
-# UPTIME Technician Mobile App (Flutter 3.x + Riverpod 2.x)
+# UPTIME Technician Mobile App (`apps/technician-app`)
 
-> **"Downtime ends here."**
+> Flutter 3.x + Material 3 + Riverpod 2.x Android Application for Field Specialists  
+> **Cloud Backend:** `https://uptime-backend-38vn.onrender.com/api/v1`  
+> **Release Artifact:** `releases/UPTIME-Technician-release.apk` (48.34 MB, cloud-wired)
 
-## Architecture & Key Flows
-- **State Management:** Riverpod 2.x (`Provider`, `FutureProvider.autoDispose`, `AsyncNotifierProvider.autoDispose` — no codegen / no `build_runner`)
-- **7-Step KYC & Skill Verification Wizard (CORE-10 / `TECHNICIAN_VERIFICATION.md`):**
-  - **L0 → L1 Identity:** DPDP Act 2023 consent, DigiLocker Aadhaar (strictly blocks full 12-digit Aadhaar numbers; stores only last-4 digits), PAN match, Selfie Liveness (`98.4%`), and UPI Penny-Drop (`₹1`).
-  - **L1 → L2 / L2-P Skill Proof:**
-    - **Track A (`CERTIFIED`):** ITI / Diploma / OEM certificate + Regulated Trade Statutory License (`HV_ELECTRICIAN`, `BOILER_OPERATOR`, `COMMERCIAL_HVAC_GAS`).
-    - **Track B (`EXPERIENCED_USTAD`):** 15-question Trade + Safety MCQ (`>= 70%` total & `2/2` mandatory safety questions) + 60–90s Practical Video Proof + Workshop Reference OTP → grants **Provisional `L2-P`** (capped at jobs `<= ₹3,000`, non-emergency, graduates to full `L2` after 5 jobs with rating `>= 4.2`).
-- **Fatigue Rule Enforcement (`CORE-03` / `RULES.md` SB-00):**
-  - Technicians with `isFatigueRestricted == true` are strictly excluded from matching queries (`AND is_fatigue_restricted = FALSE`) and see a mandatory rest-period countdown banner on their dashboard.
-- **Field Execution:**
-  - 60-second Incoming Job Request & Emergency Auction, 500m GPS Geofence + 6-digit Arrival OTP (`123456`), Field AI Copilot, Parts Logger, SHA-256 Tamper-Proof Job Completion, and NFT Skill Badges ⭐.
+---
+
+## 1. Architecture & Core Features
+
+- **State Management:** Riverpod 2.x (`Provider`, `FutureProvider.autoDispose`, `AsyncNotifierProvider.autoDispose`)
+- **Networking:** Dio HTTP client with RS256 JWT `AuthInterceptor` + live STOMP WebSocket client (`wss://uptime-backend-38vn.onrender.com/ws`)
+- **Key Workflows:**
+  1. **Enforced Phone OTP Sign-In:** Strict 10-digit phone + 6-digit OTP verification against the live Spring Boot Auth API (no demo bypass).
+  2. **3-Step Aadhaar e-KYC & Verification:** DigiLocker Aadhaar initiation (DPDP Act 2023 **12-digit raw Aadhaar blocker** — only masked last-4 digits stored), Selfie Liveness verification, and UPI ₹1 Penny-Drop payout verification.
+  3. **ISO 45001 Shift Fatigue Guard:** Tracks shift duration & consecutive dispatches; displays mandatory rest lockout when `isFatigueRestricted == true`.
+  4. **Field Execution & Safety Interlocks:** Live SOS Dispatch Radar, **Live Agora Audio/Video Diagnostic Call Sheet**, 6-digit Arrival OTP check, mandatory 415V LOTO checklist, Before/After photo proof upload, Notifications Center, and 88% IMPS Earnings Ledger.
+
+---
+
+## 2. Test & Release APK Build
+
+### Run Widget & Flow Tests (5 / 5 Passing)
+```bash
+cd apps/technician-app
+flutter pub get
+flutter test --no-pub
+```
+
+### Build Cloud-Connected Android Release APK
+```bash
+cd apps/technician-app
+flutter build apk --release \
+  --dart-define=FLAVOR=production \
+  --dart-define=API_URL=https://uptime-backend-38vn.onrender.com/api/v1 \
+  --dart-define=WS_URL=wss://uptime-backend-38vn.onrender.com/ws
+```
+Output APK: `build/app/outputs/flutter-apk/app-release.apk` (copied to `releases/UPTIME-Technician-release.apk`).
