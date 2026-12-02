@@ -14,9 +14,9 @@ class AppConfig {
     const override = String.fromEnvironment('API_URL');
     if (override.isNotEmpty) return override;
     return switch (_flavor) {
-      'production' => 'https://api.uptime.in/api/v1',
-      'staging' => 'https://staging-api.uptime.in/api/v1',
-      _ => 'http://localhost:8080/api/v1',
+      'production' => 'https://uptime-backend-38vn.onrender.com/api/v1',
+      'staging' => 'https://uptime-backend-38vn.onrender.com/api/v1',
+      _ => 'https://uptime-backend-38vn.onrender.com/api/v1',
     };
   }
 
@@ -24,9 +24,9 @@ class AppConfig {
     const override = String.fromEnvironment('WS_URL');
     if (override.isNotEmpty) return override;
     return switch (_flavor) {
-      'production' => 'wss://api.uptime.in/ws',
-      'staging' => 'wss://staging-api.uptime.in/ws',
-      _ => 'ws://localhost:8080/ws',
+      'production' => 'wss://uptime-backend-38vn.onrender.com/ws',
+      'staging' => 'wss://uptime-backend-38vn.onrender.com/ws',
+      _ => 'wss://uptime-backend-38vn.onrender.com/ws',
     };
   }
 }
