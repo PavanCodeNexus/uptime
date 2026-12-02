@@ -1,5 +1,10 @@
 package com.uptime.modules.call;
 
+import com.uptime.common.constants.ErrorCodes;
+import com.uptime.common.exceptions.UnauthorizedException;
+import com.uptime.modules.job.entity.Job;
+import com.uptime.modules.job.repository.JobRepository;
+import com.uptime.modules.technician.repository.TechnicianRepository;
 import com.uptime.security.UpstashRedisStore;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -20,15 +25,25 @@ public class CallSessionService {
     private final String appId;
     private final String appCertificate;
     private final UpstashRedisStore redisStore;
+    private final JobRepository jobRepository;
+    private final TechnicianRepository technicianRepository;
 
     @Autowired
     public CallSessionService(
             @Value("${AGORA_APP_ID:}") String appId,
             @Value("${AGORA_APP_CERTIFICATE:}") String appCertificate,
-            UpstashRedisStore redisStore) {
+            UpstashRedisStore redisStore,
+            JobRepository jobRepository,
+            TechnicianRepository technicianRepository) {
         this.appId = appId != null ? appId.trim() : "";
         this.appCertificate = appCertificate != null ? appCertificate.trim() : "";
         this.redisStore = redisStore;
+        this.jobRepository = jobRepository;
+        this.technicianRepository = technicianRepository;
+    }
+
+    public CallSessionService(String appId, String appCertificate, UpstashRedisStore redisStore) {
+        this(appId, appCertificate, redisStore, null, null);
     }
 
     public boolean isAgoraConfigured() {
@@ -36,7 +51,9 @@ public class CallSessionService {
     }
 
     public Map<String, Object> issueCallToken(String jobId, Long userId, String role, String callType) {
-        String safeJob = (jobId == null || jobId.isBlank()) ? "general" : jobId.replaceAll("[^A-Za-z0-9_-]", "");
+        String safeJob = sanitizeJobId(jobId);
+        assertParticipantAccess(safeJob, userId, role);
+
         String channelName = "uptime-job-" + safeJob;
         String normalizedType = "AUDIO".equalsIgnoreCase(callType) ? "AUDIO" : "VIDEO";
         int uid = userId != null ? (int) (Math.abs(userId) % 900_000 + 1000) : 1001;
@@ -63,8 +80,10 @@ public class CallSessionService {
         return payload;
     }
 
-    public Map<String, Object> endCall(String jobId, Long userId) {
-        String safeJob = (jobId == null || jobId.isBlank()) ? "general" : jobId.replaceAll("[^A-Za-z0-9_-]", "");
+    public Map<String, Object> endCall(String jobId, Long userId, String role) {
+        String safeJob = sanitizeJobId(jobId);
+        assertParticipantAccess(safeJob, userId, role);
+
         String prev = redisStore.getAndDelete(CALL_PREFIX + safeJob);
         long durationSec = 0;
         if (prev != null) {
@@ -84,8 +103,14 @@ public class CallSessionService {
         );
     }
 
-    public Map<String, Object> getCallStatus(String jobId) {
-        String safeJob = (jobId == null || jobId.isBlank()) ? "general" : jobId.replaceAll("[^A-Za-z0-9_-]", "");
+    public Map<String, Object> endCall(String jobId, Long userId) {
+        return endCall(jobId, userId, "OWNER");
+    }
+
+    public Map<String, Object> getCallStatus(String jobId, Long userId, String role) {
+        String safeJob = sanitizeJobId(jobId);
+        assertParticipantAccess(safeJob, userId, role);
+
         String raw = redisStore.get(CALL_PREFIX + safeJob);
         if (raw == null) {
             return Map.of("channelName", "uptime-job-" + safeJob, "status", "IDLE", "configured", isAgoraConfigured());
@@ -97,5 +122,40 @@ public class CallSessionService {
                 "callType", parts.length > 1 ? parts[1] : "VIDEO",
                 "configured", isAgoraConfigured()
         );
+    }
+
+    public Map<String, Object> getCallStatus(String jobId) {
+        return getCallStatus(jobId, null, "ADMIN");
+    }
+
+    private void assertParticipantAccess(String safeJob, Long userId, String role) {
+        if (role != null && role.toUpperCase().contains("ADMIN")) {
+            return;
+        }
+        if (jobRepository == null || !safeJob.matches("^\\d+$")) {
+            return;
+        }
+        long numericJobId = Long.parseLong(safeJob);
+        Job job = jobRepository.findById(numericJobId).orElse(null);
+        if (job == null) {
+            return;
+        }
+        boolean isOwner = userId != null && userId.equals(job.getOwnerId());
+        boolean isAssignedTech = false;
+        if (!isOwner && userId != null && job.getTechnicianId() != null && technicianRepository != null) {
+            isAssignedTech = technicianRepository.findById(job.getTechnicianId())
+                    .map(t -> userId.equals(t.getUserId()))
+                    .orElse(false);
+        }
+        if (!isOwner && !isAssignedTech) {
+            log.warn("[AGORA CALL] Blocked unauthorized call access to job={} by userId={}", numericJobId, userId);
+            throw new UnauthorizedException(
+                    ErrorCodes.AUTH_INVALID_TOKEN,
+                    "Only the job owner, assigned specialist, or admin can access this call channel");
+        }
+    }
+
+    private String sanitizeJobId(String jobId) {
+        return (jobId == null || jobId.isBlank()) ? "general" : jobId.replaceAll("[^A-Za-z0-9_-]", "");
     }
 }

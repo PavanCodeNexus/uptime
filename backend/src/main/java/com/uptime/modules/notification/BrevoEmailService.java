@@ -14,6 +14,7 @@ import java.nio.charset.StandardCharsets;
 import java.time.Instant;
 import java.util.List;
 import java.util.Map;
+import java.util.concurrent.CompletableFuture;
 
 /**
  * Brevo (Sendinblue) REST v3 transactional email service for login alerts,
@@ -57,7 +58,8 @@ public class BrevoEmailService {
                   <p style="color:#64748b;font-size:12px;">If you did not initiate this sign-in, please contact UPTIME Security immediately.</p>
                 </div>
                 """.formatted(safeName, escapeHtml(role != null ? role : "OWNER"), Instant.now().toString());
-        return sendEmail(toEmail, safeName, subject, html);
+        CompletableFuture.runAsync(() -> sendEmail(toEmail, safeName, subject, html));
+        return true;
     }
 
     public boolean sendBookingConfirmationEmail(
@@ -85,7 +87,8 @@ public class BrevoEmailService {
                   <p style="color:#64748b;font-size:12px;">Share the Arrival OTP ONLY when your verified UPTIME specialist physically arrives on-site.</p>
                 </div>
                 """.formatted(safeName, escapeHtml(jobNumber), escapeHtml(equipment), escapeHtml(costRange), escapeHtml(arrivalOtp));
-        return sendEmail(toEmail, safeName, subject, html);
+        CompletableFuture.runAsync(() -> sendEmail(toEmail, safeName, subject, html));
+        return true;
     }
 
     public boolean sendEmail(String toEmail, String toName, String subject, String htmlContent) {
