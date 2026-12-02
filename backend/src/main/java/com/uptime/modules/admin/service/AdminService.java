@@ -46,9 +46,13 @@ public class AdminService {
     private final Map<String, Integer> failedAttempts = new ConcurrentHashMap<>();
     private final Map<String, Instant> lockoutUntil = new ConcurrentHashMap<>();
 
+    private static final String LEGACY_V17_PLACEHOLDER_HASH =
+            "$2a$12$R9h/cIPz0gi.URNNX3kh2OPST9/PgBkqquzi.Ss7KIUgO2t0jWMUW";
+
     @PostConstruct
     public void seedDefaultAdmin() {
-        if (adminUserRepository.findByEmailIgnoreCase("admin@uptime.in").isEmpty()) {
+        var existing = adminUserRepository.findByEmailIgnoreCase("admin@uptime.in");
+        if (existing.isEmpty()) {
             AdminUser defaultAdmin = AdminUser.builder()
                     .email("admin@uptime.in")
                     .passwordHash(passwordEncoder.encode("UptimeAdmin@2026"))
@@ -61,6 +65,10 @@ public class AdminService {
             if (defaultAdmin != null) {
                 adminUserRepository.save(defaultAdmin);
             }
+        } else if (LEGACY_V17_PLACEHOLDER_HASH.equals(existing.get().getPasswordHash())) {
+            AdminUser admin = existing.get();
+            admin.setPasswordHash(passwordEncoder.encode("UptimeAdmin@2026"));
+            adminUserRepository.save(admin);
         }
     }
 
