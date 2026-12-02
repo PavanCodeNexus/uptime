@@ -67,10 +67,34 @@ class _TechRootScreenState extends ConsumerState<TechRootScreen> {
 
   final _docNumCtrl = TextEditingController();
   final _docIssuerCtrl = TextEditingController();
+  final _aadhaarCtrl = TextEditingController(text: 'XXXX-XXXX-4829');
+  final _panCtrl = TextEditingController();
+  final _upiCtrl = TextEditingController(text: 'raju.sharma@okhdfcbank');
   String _selectedTrade = 'HV_ELECTRICIAN';
   String _selectedTrack = 'LICENSED_TRACK_A';
+  bool _digiLockerVerified = true;
+  bool _selfieLivenessVerified = false;
+  bool _upiPennyDropVerified = true;
   String? _kycError;
   String? _kycSuccess;
+
+  final List<Map<String, String>> _notifications = [
+    {
+      'title': 'SOS Dispatch Match • JOB-9948',
+      'body': 'Apex Precision Tools (3.4 km) — Siemens 828D CNC fault. Payout ₹4,850.',
+      'time': '2m ago',
+    },
+    {
+      'title': 'Aadhaar e-KYC Verified (DPDP Masked)',
+      'body': 'DigiLocker verification confirmed for XXXX-XXXX-4829. Level 2 active.',
+      'time': '1h ago',
+    },
+    {
+      'title': 'IMPS Payout Settled',
+      'body': '₹4,200 credited to raju.sharma@okhdfcbank via Razorpay Escrow.',
+      'time': 'Yesterday',
+    },
+  ];
 
   final List<_FieldJob> _jobs = [
     _FieldJob(
@@ -114,6 +138,9 @@ class _TechRootScreenState extends ConsumerState<TechRootScreen> {
     _arrivalOtpCtrl.dispose();
     _docNumCtrl.dispose();
     _docIssuerCtrl.dispose();
+    _aadhaarCtrl.dispose();
+    _panCtrl.dispose();
+    _upiCtrl.dispose();
     super.dispose();
   }
 
@@ -206,6 +233,14 @@ class _TechRootScreenState extends ConsumerState<TechRootScreen> {
           ],
         ),
         actions: [
+          IconButton(
+            tooltip: 'Notifications',
+            icon: Badge.count(
+              count: _notifications.length,
+              child: const Icon(Icons.notifications_outlined),
+            ),
+            onPressed: _openNotificationsSheet,
+          ),
           IconButton(
             tooltip: 'Toggle theme',
             icon: const Icon(Icons.brightness_6_outlined),
@@ -689,10 +724,190 @@ class _TechRootScreenState extends ConsumerState<TechRootScreen> {
     );
   }
 
+  void _openNotificationsSheet() {
+    showModalBottomSheet<void>(
+      context: context,
+      isScrollControlled: true,
+      builder: (ctx) => SafeArea(
+        child: Padding(
+          padding: const EdgeInsets.all(18),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Row(
+                mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                children: [
+                  const Text(
+                    'Specialist Notifications',
+                    style: TextStyle(fontSize: 17, fontWeight: FontWeight.w800, color: _kPineTeal),
+                  ),
+                  TextButton(
+                    onPressed: () => Navigator.pop(ctx),
+                    child: const Text('Close'),
+                  ),
+                ],
+              ),
+              const SizedBox(height: 8),
+              ..._notifications.map(
+                (n) => Card(
+                  child: ListTile(
+                    leading: const Icon(Icons.notifications_active_outlined, color: _kCopper),
+                    title: Text(n['title']!, style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w700)),
+                    subtitle: Text('${n['body']!}\n${n['time']!}', style: const TextStyle(fontSize: 11.5)),
+                    isThreeLine: true,
+                  ),
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
+  void _verifyAadhaarDigiLocker() {
+    setState(() {
+      _kycError = null;
+      _kycSuccess = null;
+    });
+    final aadhaarInput = _aadhaarCtrl.text.trim();
+    final panInput = _panCtrl.text.trim();
+    if (KycAndFatigueValidators.containsFullAadhaarNumber(aadhaarInput) ||
+        KycAndFatigueValidators.containsFullAadhaarNumber(panInput)) {
+      setState(
+        () => _kycError = 'DPDP Act 2023 Guard: Full 12-digit Aadhaar numbers are blocked. Enter only masked last 4 digits (e.g. XXXX-XXXX-4829).',
+      );
+      return;
+    }
+    final digits = aadhaarInput.replaceAll(RegExp(r'[^0-9]'), '');
+    if (digits.length != 4) {
+      setState(() => _kycError = 'Provide the last 4 digits of Aadhaar (e.g. XXXX-XXXX-4829).');
+      return;
+    }
+    setState(() {
+      _digiLockerVerified = true;
+      _docs.removeWhere((d) => d['type'] == 'Aadhaar e-KYC (DigiLocker)');
+      _docs.insert(0, {'type': 'Aadhaar e-KYC (DigiLocker)', 'num': 'XXXX-XXXX-$digits', 'status': 'VERIFIED'});
+      _kycSuccess = 'DigiLocker Aadhaar e-KYC verified (XXXX-XXXX-$digits) under DPDP Act 2023.';
+    });
+  }
+
+  void _verifySelfieLiveness() {
+    setState(() {
+      _kycError = null;
+      _selfieLivenessVerified = true;
+      _kycSuccess = 'Selfie liveness matched with UIDAI DigiLocker Aadhaar photo.';
+    });
+  }
+
+  void _verifyUpiPennyDrop() {
+    final upi = _upiCtrl.text.trim();
+    if (!upi.contains('@')) {
+      setState(() => _kycError = 'Enter a valid UPI ID (e.g. name@okaxis) for ₹1 penny-drop.');
+      return;
+    }
+    setState(() {
+      _kycError = null;
+      _upiPennyDropVerified = true;
+      _kycSuccess = '₹1 IMPS penny-drop verified for $upi.';
+    });
+  }
+
   Widget _buildKycProfileTab() {
+    final verifiedSteps = [_digiLockerVerified, _selfieLivenessVerified, _upiPennyDropVerified].where((v) => v).length;
     return ListView(
       padding: const EdgeInsets.all(16),
       children: [
+        Card(
+          child: Padding(
+            padding: const EdgeInsets.all(16),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Row(
+                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                  children: [
+                    const Expanded(
+                      child: Text(
+                        'Aadhaar e-KYC (DigiLocker • DPDP 2023)',
+                        style: TextStyle(fontSize: 15, fontWeight: FontWeight.w800, color: _kPineTeal),
+                      ),
+                    ),
+                    Chip(
+                      label: Text('$verifiedSteps/3', style: const TextStyle(fontSize: 11, fontWeight: FontWeight.w800)),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 6),
+                const Text(
+                  'Full 12-digit Aadhaar numbers are automatically blocked; only masked last-4 digits are stored.',
+                  style: TextStyle(fontSize: 11.5, color: _kMuted),
+                ),
+                const SizedBox(height: 10),
+                TextField(
+                  controller: _aadhaarCtrl,
+                  decoration: const InputDecoration(
+                    labelText: 'Masked Aadhaar (Last 4 Digits)',
+                    hintText: 'XXXX-XXXX-4829',
+                    prefixIcon: Icon(Icons.badge_outlined),
+                    border: OutlineInputBorder(),
+                  ),
+                ),
+                const SizedBox(height: 10),
+                TextField(
+                  controller: _panCtrl,
+                  decoration: const InputDecoration(
+                    labelText: 'PAN Number (Optional)',
+                    hintText: 'ABCDE1234F',
+                    prefixIcon: Icon(Icons.credit_card_outlined),
+                    border: OutlineInputBorder(),
+                  ),
+                ),
+                const SizedBox(height: 10),
+                SizedBox(
+                  width: double.infinity,
+                  child: FilledButton.icon(
+                    style: FilledButton.styleFrom(backgroundColor: _kPineTeal),
+                    onPressed: _verifyAadhaarDigiLocker,
+                    icon: Icon(_digiLockerVerified ? Icons.verified : Icons.shield_outlined),
+                    label: Text(_digiLockerVerified ? 'Re-Verify Aadhaar via DigiLocker' : 'Verify Aadhaar via DigiLocker'),
+                  ),
+                ),
+                const SizedBox(height: 10),
+                Row(
+                  children: [
+                    Expanded(
+                      child: OutlinedButton.icon(
+                        onPressed: _verifySelfieLiveness,
+                        icon: Icon(_selfieLivenessVerified ? Icons.check_circle : Icons.face_retouching_natural, size: 18),
+                        label: Text(_selfieLivenessVerified ? 'Selfie OK' : 'Selfie Liveness'),
+                      ),
+                    ),
+                    const SizedBox(width: 8),
+                    Expanded(
+                      child: FilledButton.tonalIcon(
+                        onPressed: _verifyUpiPennyDrop,
+                        icon: Icon(_upiPennyDropVerified ? Icons.check_circle : Icons.account_balance_wallet_outlined, size: 18),
+                        label: Text(_upiPennyDropVerified ? 'UPI OK' : 'UPI Penny-Drop'),
+                      ),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 8),
+                TextField(
+                  controller: _upiCtrl,
+                  decoration: const InputDecoration(
+                    labelText: 'IMPS Payout UPI Handle',
+                    prefixIcon: Icon(Icons.currency_rupee),
+                    border: OutlineInputBorder(),
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ),
+        const SizedBox(height: 12),
         Card(
           child: Padding(
             padding: const EdgeInsets.all(16),

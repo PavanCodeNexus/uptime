@@ -366,6 +366,81 @@ class _OwnerRootScreenState extends ConsumerState<OwnerRootScreen> {
                     ),
                   ),
                   const SizedBox(height: 14),
+                  Container(
+                    padding: const EdgeInsets.all(12),
+                    decoration: BoxDecoration(
+                      color: const Color(0xFFF8FAFC),
+                      borderRadius: BorderRadius.circular(12),
+                      border: Border.all(color: const Color(0xFFE2E8F0)),
+                    ),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        const Row(
+                          children: [
+                            Icon(Icons.photo_camera_outlined, size: 16, color: _kCobalt),
+                            SizedBox(width: 6),
+                            Text(
+                              'Before / After Repair Evidence (Cloudinary)',
+                              style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w800, color: _kInk),
+                            ),
+                          ],
+                        ),
+                        const SizedBox(height: 8),
+                        Row(
+                          children: [
+                            Expanded(
+                              child: Container(
+                                padding: const EdgeInsets.all(10),
+                                decoration: BoxDecoration(
+                                  color: Colors.white,
+                                  borderRadius: BorderRadius.circular(10),
+                                  border: Border.all(color: const Color(0xFFE2E8F0)),
+                                ),
+                                child: const Column(
+                                  crossAxisAlignment: CrossAxisAlignment.start,
+                                  children: [
+                                    Icon(Icons.warning_amber_rounded, color: _kSafetyOrange, size: 20),
+                                    SizedBox(height: 4),
+                                    Text('Pre-Repair Fault', style: TextStyle(fontSize: 11, fontWeight: FontWeight.w700)),
+                                    Text('Uploaded • LOTO Verified', style: TextStyle(fontSize: 10, color: _kMuted)),
+                                  ],
+                                ),
+                              ),
+                            ),
+                            const SizedBox(width: 8),
+                            Expanded(
+                              child: Container(
+                                padding: const EdgeInsets.all(10),
+                                decoration: BoxDecoration(
+                                  color: Colors.white,
+                                  borderRadius: BorderRadius.circular(10),
+                                  border: Border.all(color: const Color(0xFFE2E8F0)),
+                                ),
+                                child: Column(
+                                  crossAxisAlignment: CrossAxisAlignment.start,
+                                  children: [
+                                    Icon(
+                                      job.status == 'COMPLETED' ? Icons.verified : Icons.hourglass_bottom,
+                                      color: job.status == 'COMPLETED' ? _kTeal : _kMuted,
+                                      size: 20,
+                                    ),
+                                    const SizedBox(height: 4),
+                                    const Text('Post-Repair Proof', style: TextStyle(fontSize: 11, fontWeight: FontWeight.w700)),
+                                    Text(
+                                      job.status == 'COMPLETED' ? 'Verified • Cloudinary' : 'Awaiting completion',
+                                      style: const TextStyle(fontSize: 10, color: _kMuted),
+                                    ),
+                                  ],
+                                ),
+                              ),
+                            ),
+                          ],
+                        ),
+                      ],
+                    ),
+                  ),
+                  const SizedBox(height: 14),
                   if (job.status != 'COMPLETED')
                     SizedBox(
                       width: double.infinity,
