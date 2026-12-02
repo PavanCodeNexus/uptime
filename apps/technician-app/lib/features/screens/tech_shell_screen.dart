@@ -50,8 +50,12 @@ class TechRootScreen extends ConsumerStatefulWidget {
 
 class _TechRootScreenState extends ConsumerState<TechRootScreen> {
   bool _authenticated = false;
+  bool _isRegisterMode = false;
+  String _specialistName = 'Raju Sharma';
+  final _regNameCtrl = TextEditingController();
   final _phoneCtrl = TextEditingController(text: '9845099111');
   final _otpCtrl = TextEditingController();
+  String _regSector = 'INDUSTRIAL';
   String? _authError;
 
   int _tabIndex = 0;
@@ -133,6 +137,7 @@ class _TechRootScreenState extends ConsumerState<TechRootScreen> {
 
   @override
   void dispose() {
+    _regNameCtrl.dispose();
     _phoneCtrl.dispose();
     _otpCtrl.dispose();
     _arrivalOtpCtrl.dispose();
@@ -292,7 +297,7 @@ class _TechRootScreenState extends ConsumerState<TechRootScreen> {
       body: SafeArea(
         child: Center(
           child: SingleChildScrollView(
-            padding: const EdgeInsets.all(24),
+            padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 14),
             child: ConstrainedBox(
               constraints: const BoxConstraints(maxWidth: 420),
               child: Column(
@@ -300,43 +305,127 @@ class _TechRootScreenState extends ConsumerState<TechRootScreen> {
                 children: [
                   const Align(
                     alignment: Alignment.centerLeft,
-                    child: UptimeBrandLogo(size: 64),
+                    child: UptimeBrandLogo(size: 48),
                   ),
-                  const SizedBox(height: 18),
+                  const SizedBox(height: 10),
                   const Text(
                     'UPTIME Technician Portal',
-                    style: TextStyle(fontSize: 24, fontWeight: FontWeight.w900, color: _kPineTeal),
+                    style: TextStyle(fontSize: 22, fontWeight: FontWeight.w900, color: _kPineTeal),
                   ),
-                  const SizedBox(height: 4),
+                  const SizedBox(height: 2),
                   const Text(
                     'Accept 415V CNC, EV fleet & power breakdowns with instant IMPS escrow payouts.',
-                    style: TextStyle(fontSize: 13, color: _kMuted),
+                    style: TextStyle(fontSize: 12, color: _kMuted),
                   ),
-                  const SizedBox(height: 24),
+                  const SizedBox(height: 10),
+                  Wrap(
+                    spacing: 6,
+                    runSpacing: 6,
+                    children: [
+                      _techAuthPill('88% IMPS Pay', _kPineTeal),
+                      _techAuthPill('415V LOTO', _kCopper),
+                      _techAuthPill('DPDP e-KYC', _kMint),
+                    ],
+                  ),
+                  const SizedBox(height: 12),
+                  SegmentedButton<bool>(
+                    segments: const [
+                      ButtonSegment<bool>(value: false, label: Text('Sign In'), icon: Icon(Icons.login, size: 16)),
+                      ButtonSegment<bool>(
+                        value: true,
+                        label: Text('New Register'),
+                        icon: Icon(Icons.person_add_alt_1, size: 16),
+                      ),
+                    ],
+                    selected: {_isRegisterMode},
+                    onSelectionChanged: (s) {
+                      setState(() {
+                        _isRegisterMode = s.first;
+                        _authError = null;
+                      });
+                    },
+                  ),
+                  const SizedBox(height: 12),
+                  if (_isRegisterMode) ...[
+                    TextField(
+                      controller: _regNameCtrl,
+                      decoration: const InputDecoration(
+                        labelText: 'Full Name *',
+                        prefixIcon: Icon(Icons.person_outline),
+                        border: OutlineInputBorder(),
+                      ),
+                    ),
+                    const SizedBox(height: 12),
+                    DropdownButtonFormField<String>(
+                      value: _regSector,
+                      decoration: const InputDecoration(
+                        labelText: 'Primary Trade Sector',
+                        prefixIcon: Icon(Icons.engineering_outlined),
+                        border: OutlineInputBorder(),
+                      ),
+                      items: const [
+                        DropdownMenuItem(value: 'INDUSTRIAL', child: Text('Industrial CNC & 415V Panels')),
+                        DropdownMenuItem(value: 'AUTOMOBILE', child: Text('EV Chargers & Commercial Fleets')),
+                        DropdownMenuItem(value: 'ELECTRONICS', child: Text('Power UPS, HVAC & Electronics')),
+                      ],
+                      onChanged: (v) {
+                        if (v != null) setState(() => _regSector = v);
+                      },
+                    ),
+                    const SizedBox(height: 12),
+                    DropdownButtonFormField<String>(
+                      value: _selectedTrack,
+                      decoration: const InputDecoration(
+                        labelText: 'Skill Verification Track',
+                        prefixIcon: Icon(Icons.verified_user_outlined),
+                        border: OutlineInputBorder(),
+                      ),
+                      items: const [
+                        DropdownMenuItem(value: 'LICENSED_TRACK_A', child: Text('Track A — ITI / Diploma / OEM Certified')),
+                        DropdownMenuItem(value: 'EXPERIENCED_USTAD', child: Text('Track B — Experienced Ustad (Hands-On)')),
+                      ],
+                      onChanged: (v) {
+                        if (v != null) setState(() => _selectedTrack = v);
+                      },
+                    ),
+                    const SizedBox(height: 12),
+                    TextField(
+                      controller: _upiCtrl,
+                      decoration: const InputDecoration(
+                        labelText: 'UPI ID for 88% IMPS Payouts (Optional)',
+                        prefixIcon: Icon(Icons.account_balance_wallet_outlined),
+                        border: OutlineInputBorder(),
+                      ),
+                    ),
+                    const SizedBox(height: 12),
+                  ],
                   TextField(
                     controller: _phoneCtrl,
                     keyboardType: TextInputType.phone,
                     decoration: const InputDecoration(
+                      isDense: true,
                       labelText: 'Registered Mobile (+91)',
                       prefixIcon: Icon(Icons.phone_outlined),
                       border: OutlineInputBorder(),
                     ),
                   ),
-                  const SizedBox(height: 14),
+                  const SizedBox(height: 10),
                   TextField(
                     controller: _otpCtrl,
                     keyboardType: TextInputType.number,
                     maxLength: 6,
                     decoration: const InputDecoration(
+                      isDense: true,
+                      counterText: '',
                       labelText: '6-Digit OTP',
                       prefixIcon: Icon(Icons.lock_outline),
                       border: OutlineInputBorder(),
                     ),
                   ),
-                  const SizedBox(height: 16),
+                  const SizedBox(height: 10),
                   if (_authError != null) ...[
                     Container(
-                      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+                      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
                       decoration: BoxDecoration(
                         color: const Color(0xFFFEF2F2),
                         borderRadius: BorderRadius.circular(10),
@@ -347,7 +436,7 @@ class _TechRootScreenState extends ConsumerState<TechRootScreen> {
                         style: const TextStyle(color: Color(0xFFB91C1C), fontSize: 12, fontWeight: FontWeight.w600),
                       ),
                     ),
-                    const SizedBox(height: 12),
+                    const SizedBox(height: 10),
                   ],
                   FilledButton(
                     style: FilledButton.styleFrom(
@@ -355,6 +444,10 @@ class _TechRootScreenState extends ConsumerState<TechRootScreen> {
                       padding: const EdgeInsets.symmetric(vertical: 15),
                     ),
                     onPressed: () {
+                      if (_isRegisterMode && _regNameCtrl.text.trim().length < 2) {
+                        setState(() => _authError = 'Enter your full name to register as a specialist.');
+                        return;
+                      }
                       final phoneDigits = _phoneCtrl.text.replaceAll(RegExp(r'\D'), '');
                       final otpDigits = _otpCtrl.text.replaceAll(RegExp(r'\D'), '');
                       if (phoneDigits.length < 10) {
@@ -367,12 +460,16 @@ class _TechRootScreenState extends ConsumerState<TechRootScreen> {
                       }
                       setState(() {
                         _authError = null;
+                        if (_isRegisterMode) {
+                          _specialistName = _regNameCtrl.text.trim();
+                          _tabIndex = 3; // Land directly on 3-step DPDP Aadhaar e-KYC
+                        }
                         _authenticated = true;
                       });
                     },
-                    child: const Text(
-                      'Verify OTP & Enter Field App',
-                      style: TextStyle(fontWeight: FontWeight.w800, fontSize: 15),
+                    child: Text(
+                      _isRegisterMode ? 'Register & Verify OTP' : 'Verify OTP & Enter Field App',
+                      style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 15),
                     ),
                   ),
                 ],
@@ -384,12 +481,27 @@ class _TechRootScreenState extends ConsumerState<TechRootScreen> {
     );
   }
 
+  Widget _techAuthPill(String text, Color color) {
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
+      decoration: BoxDecoration(
+        color: color.withOpacity(0.1),
+        borderRadius: BorderRadius.circular(20),
+        border: Border.all(color: color.withOpacity(0.28)),
+      ),
+      child: Text(
+        text,
+        style: TextStyle(fontSize: 11, fontWeight: FontWeight.w700, color: color),
+      ),
+    );
+  }
+
   Widget _buildCockpitTab() {
     final incoming = _jobs.where((j) => j.status == 'INCOMING').toList();
     return ListView(
       padding: const EdgeInsets.all(16),
       children: [
-        const Text('Good morning, Raju Sharma!', style: TextStyle(fontSize: 19, fontWeight: FontWeight.w900)),
+        Text('Good morning, $_specialistName!', style: const TextStyle(fontSize: 19, fontWeight: FontWeight.w900)),
         const SizedBox(height: 8),
         Card(
           child: Padding(

@@ -63,9 +63,13 @@ class OwnerRootScreen extends ConsumerStatefulWidget {
 
 class _OwnerRootScreenState extends ConsumerState<OwnerRootScreen> {
   bool _authenticated = false;
+  bool _isRegisterMode = false;
   bool _otpSent = false;
+  final _companyCtrl = TextEditingController();
+  final _coordinatorCtrl = TextEditingController();
   final _phoneCtrl = TextEditingController(text: '9845088210');
   final _otpCtrl = TextEditingController();
+  String _registerSector = 'INDUSTRIAL';
   String? _authError;
 
   int _tabIndex = 0;
@@ -192,6 +196,8 @@ class _OwnerRootScreenState extends ConsumerState<OwnerRootScreen> {
 
   @override
   void dispose() {
+    _companyCtrl.dispose();
+    _coordinatorCtrl.dispose();
     _phoneCtrl.dispose();
     _otpCtrl.dispose();
     _assetCtrl.dispose();
@@ -200,6 +206,10 @@ class _OwnerRootScreenState extends ConsumerState<OwnerRootScreen> {
   }
 
   void _sendOtp() {
+    if (_isRegisterMode && _companyCtrl.text.trim().length < 2) {
+      setState(() => _authError = 'Enter your company or factory name to register.');
+      return;
+    }
     final digits = _phoneCtrl.text.replaceAll(RegExp(r'\D'), '');
     if (digits.length < 10) {
       setState(() => _authError = 'Enter a valid 10-digit mobile number.');
@@ -216,6 +226,9 @@ class _OwnerRootScreenState extends ConsumerState<OwnerRootScreen> {
     if (code.length != 6) {
       setState(() => _authError = 'Enter the 6-digit OTP sent to your mobile.');
       return;
+    }
+    if (_isRegisterMode) {
+      ref.read(selectedIndustryProvider.notifier).state = _registerSector;
     }
     setState(() {
       _authError = null;
@@ -737,7 +750,7 @@ class _OwnerRootScreenState extends ConsumerState<OwnerRootScreen> {
       body: SafeArea(
         child: Center(
           child: SingleChildScrollView(
-            padding: const EdgeInsets.all(24),
+            padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 14),
             child: ConstrainedBox(
               constraints: const BoxConstraints(maxWidth: 420),
               child: Column(
@@ -745,30 +758,97 @@ class _OwnerRootScreenState extends ConsumerState<OwnerRootScreen> {
                 children: [
                   const Align(
                     alignment: Alignment.centerLeft,
-                    child: UptimeBrandLogo(size: 64),
+                    child: UptimeBrandLogo(size: 48),
                   ),
-                  const SizedBox(height: 20),
+                  const SizedBox(height: 10),
                   Text(
                     AppConfig.appName,
-                    style: const TextStyle(fontSize: 28, fontWeight: FontWeight.w900, letterSpacing: -0.5),
+                    style: const TextStyle(fontSize: 24, fontWeight: FontWeight.w900, letterSpacing: -0.5),
                   ),
-                  const SizedBox(height: 4),
+                  const SizedBox(height: 2),
                   const Text(
                     AppConfig.tagline,
-                    style: TextStyle(fontSize: 15, color: _kMuted, fontWeight: FontWeight.w600),
+                    style: TextStyle(fontSize: 13, color: _kMuted, fontWeight: FontWeight.w600),
                   ),
-                  const SizedBox(height: 28),
+                  const SizedBox(height: 10),
+                  Wrap(
+                    spacing: 6,
+                    runSpacing: 6,
+                    children: [
+                      _authPill('15-Min SLA', _kCobalt),
+                      _authPill('Gemini AI Triage', _kSafetyOrange),
+                      _authPill('18% GST Escrow', const Color(0xFF059669)),
+                    ],
+                  ),
+                  const SizedBox(height: 12),
+                  SegmentedButton<bool>(
+                    segments: const [
+                      ButtonSegment<bool>(value: false, label: Text('Sign In'), icon: Icon(Icons.login, size: 16)),
+                      ButtonSegment<bool>(
+                        value: true,
+                        label: Text('New Register'),
+                        icon: Icon(Icons.person_add_alt_1, size: 16),
+                      ),
+                    ],
+                    selected: {_isRegisterMode},
+                    onSelectionChanged: (s) {
+                      setState(() {
+                        _isRegisterMode = s.first;
+                        _otpSent = false;
+                        _authError = null;
+                        _otpCtrl.clear();
+                      });
+                    },
+                  ),
+                  const SizedBox(height: 12),
                   if (_authError != null)
                     Container(
-                      margin: const EdgeInsets.only(bottom: 14),
-                      padding: const EdgeInsets.all(12),
+                      margin: const EdgeInsets.only(bottom: 10),
+                      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
                       decoration: BoxDecoration(
                         color: Colors.red.shade50,
-                        borderRadius: BorderRadius.circular(12),
+                        borderRadius: BorderRadius.circular(10),
                         border: Border.all(color: Colors.red.shade200),
                       ),
-                      child: Text(_authError!, style: TextStyle(color: Colors.red.shade800, fontSize: 13)),
+                      child: Text(_authError!, style: TextStyle(color: Colors.red.shade800, fontSize: 12)),
                     ),
+                  if (_isRegisterMode) ...[
+                    TextField(
+                      controller: _companyCtrl,
+                      decoration: const InputDecoration(
+                        labelText: 'Company / Factory / Fleet Name *',
+                        prefixIcon: Icon(Icons.business_outlined),
+                        border: OutlineInputBorder(),
+                      ),
+                    ),
+                    const SizedBox(height: 12),
+                    TextField(
+                      controller: _coordinatorCtrl,
+                      decoration: const InputDecoration(
+                        labelText: 'Coordinator Name',
+                        prefixIcon: Icon(Icons.person_outline),
+                        border: OutlineInputBorder(),
+                      ),
+                    ),
+                    const SizedBox(height: 12),
+                    DropdownButtonFormField<String>(
+                      value: _registerSector,
+                      decoration: const InputDecoration(
+                        labelText: 'Primary Equipment Sector',
+                        prefixIcon: Icon(Icons.precision_manufacturing_outlined),
+                        border: OutlineInputBorder(),
+                      ),
+                      items: const [
+                        DropdownMenuItem(value: 'INDUSTRIAL', child: Text('Industrial Machinery & CNC')),
+                        DropdownMenuItem(value: 'AUTOMOTIVE', child: Text('Commercial & EV Fleets')),
+                        DropdownMenuItem(value: 'ELECTRONICS', child: Text('Cleanroom & Power UPS')),
+                      ],
+                      onChanged: (v) {
+                        if (v != null) setState(() => _registerSector = v);
+                      },
+                    ),
+                    const SizedBox(height: 12),
+                  ],
                   TextField(
                     controller: _phoneCtrl,
                     keyboardType: TextInputType.phone,
@@ -799,7 +879,9 @@ class _OwnerRootScreenState extends ConsumerState<OwnerRootScreen> {
                     ),
                     onPressed: _otpSent ? _verifyOtp : _sendOtp,
                     child: Text(
-                      _otpSent ? 'Verify OTP & Continue' : 'Send OTP',
+                      _otpSent
+                          ? 'Verify OTP & Continue'
+                          : (_isRegisterMode ? 'Register & Send OTP' : 'Send OTP'),
                       style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 15),
                     ),
                   ),
@@ -808,6 +890,21 @@ class _OwnerRootScreenState extends ConsumerState<OwnerRootScreen> {
             ),
           ),
         ),
+      ),
+    );
+  }
+
+  Widget _authPill(String text, Color color) {
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
+      decoration: BoxDecoration(
+        color: color.withOpacity(0.1),
+        borderRadius: BorderRadius.circular(20),
+        border: Border.all(color: color.withOpacity(0.25)),
+      ),
+      child: Text(
+        text,
+        style: TextStyle(fontSize: 11, fontWeight: FontWeight.w700, color: color),
       ),
     );
   }
