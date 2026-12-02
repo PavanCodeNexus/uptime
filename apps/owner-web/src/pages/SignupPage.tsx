@@ -48,7 +48,7 @@ export default function SignupPage() {
     <div className="min-h-screen bg-[#FDF7F0] px-4 py-8 flex flex-col justify-center">
       <div className="mx-auto w-full max-w-3xl space-y-5">
         <div className="flex items-center justify-between text-xs">
-          <Link to="/" className="font-bold text-[#4E6B60] hover:text-[#0F3B2E] flex items-center gap-1.5">
+          <Link to="/" className="font-bold text-[#4E6B60] hover:text-[#1D2E20] flex items-center gap-1.5">
             <i className="fa-solid fa-arrow-left text-[10px]" aria-hidden="true"></i>
             <span>Back to Home</span>
           </Link>
@@ -62,7 +62,7 @@ export default function SignupPage() {
             <div className="flex items-center gap-3">
               <UptimeEmblem size="md" accent="teal" />
               <div>
-                <h1 className="text-xl sm:text-2xl font-display font-black text-[#0F3B2E]">Register Your Factory or Fleet</h1>
+                <h1 className="text-xl sm:text-2xl font-display font-black text-[#1D2E20]">Register Your Factory or Fleet</h1>
                 <p className="text-xs text-[#4E6B60]">Unlock 18% GST Input Tax Credit invoices, 15-min emergency SLAs, and 30-day free Pro Pass trial.</p>
               </div>
             </div>
@@ -84,7 +84,7 @@ export default function SignupPage() {
                 id="signup-cluster"
                 value={clusterId}
                 onChange={(e) => setClusterId(e.target.value)}
-                className="min-h-tap rounded-xl border border-[#EBD5BC] bg-[#FDF7F0] px-3.5 text-sm font-semibold text-[#0F3B2E] outline-none focus:bg-white focus:border-[#0F3B2E]"
+                className="min-h-tap rounded-xl border border-[#EBD5BC] bg-[#FDF7F0] px-3.5 text-sm font-semibold text-[#1D2E20] outline-none focus:bg-white focus:border-[#789575]"
               >
                 {PLANTS.map((p) => (
                   <option key={p.id} value={p.id}>
@@ -110,17 +110,17 @@ export default function SignupPage() {
                   type="button"
                   onClick={() => setSector(s.id)}
                   className={`p-3.5 rounded-2xl border-2 text-left text-xs font-bold flex items-center gap-2.5 transition-colors cursor-pointer ${
-                    sector === s.id ? 'border-[#0F3B2E] bg-[#F9EAD7] text-[#0F3B2E]' : 'border-[#EBD5BC] bg-white text-[#4E6B60] hover:border-[#0F3B2E]/50'
+                    sector === s.id ? 'border-[#789575] bg-[#F9EAD7] text-[#1D2E20]' : 'border-[#EBD5BC] bg-white text-[#4E6B60] hover:border-[#789575]/50'
                   }`}
                 >
-                  <i className={`fa-solid ${s.icon} text-[#0F3B2E]`} aria-hidden="true"></i>
+                  <i className={`fa-solid ${s.icon} text-[#1D2E20]`} aria-hidden="true"></i>
                   <span>{s.label}</span>
                 </button>
               ))}
             </div>
           </div>
 
-          <div className="p-4 rounded-2xl bg-[#0F3B2E] border border-[#1C5544] text-xs text-white flex flex-wrap items-center justify-between gap-2">
+          <div className="p-4 rounded-2xl bg-[#789575] border border-[#627E5F] text-xs text-white flex flex-wrap items-center justify-between gap-2">
             <span className="font-semibold">
               <i className="fa-solid fa-gift text-[#BFE23A] mr-2" aria-hidden="true"></i>
               Includes 30-Day Free UPTIME Pro Pass Trial (₹999 value • ₹0 emergency booking fees)
@@ -129,7 +129,7 @@ export default function SignupPage() {
           </div>
 
           <div className="flex flex-wrap items-center justify-end gap-3 pt-2">
-            <Link to="/login" className="px-4 py-2.5 rounded-xl bg-[#F9EAD7] hover:bg-[#F1D8B8] text-xs font-bold text-[#0F3B2E]">
+            <Link to="/login" className="px-4 py-2.5 rounded-xl bg-[#F9EAD7] hover:bg-[#F1D8B8] text-xs font-bold text-[#1D2E20]">
               Back to Sign In
             </Link>
             <Button type="submit" className="bg-[#E10600] hover:bg-[#BD0500] text-white">

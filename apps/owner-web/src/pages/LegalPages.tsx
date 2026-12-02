@@ -9,7 +9,7 @@ export function TermsPage() {
       <main className="flex-1 mx-auto w-full max-w-4xl px-4 sm:px-6 py-10">
         <article className="rounded-3xl bg-white border border-slate-200 p-8 shadow-sm space-y-6">
           <div className="border-b border-slate-100 pb-4">
-            <span className="font-mono text-xs font-bold text-[#0F3B2E] uppercase">Legal &amp; SLA Charter</span>
+            <span className="font-mono text-xs font-bold text-[#1D2E20] uppercase">Legal &amp; SLA Charter</span>
             <h1 className="text-3xl font-display font-black text-slate-900 mt-1">Terms of Service &amp; Escrow Charter</h1>
             <p className="text-xs text-slate-500 mt-1">Effective November 2026 • UPTIME Industrial Technologies Pvt. Ltd.</p>
           </div>
@@ -58,7 +58,7 @@ export function PrivacyPage() {
               <button
                 type="button"
                 onClick={() => setCookieModalOpen(true)}
-                className="mt-2 px-4 py-2 rounded-xl bg-[#0F3B2E] hover:bg-black text-white text-xs font-bold cursor-pointer"
+                className="mt-2 px-4 py-2 rounded-xl bg-[#789575] hover:bg-black text-white text-xs font-bold cursor-pointer"
               >
                 Update Cookie Preferences
               </button>
@@ -80,7 +80,7 @@ export function NotFoundPage() {
         <h1 className="text-3xl font-display font-black text-slate-900">We couldn&apos;t find that page</h1>
         <p className="text-sm text-slate-600">The link may have moved or expired. Return to UPTIME Home or report a machine breakdown immediately.</p>
         <div className="flex flex-wrap gap-3 pt-2">
-          <Link to="/" className="px-5 py-3 rounded-xl bg-[#0F3B2E] hover:bg-black text-white text-xs font-bold">
+          <Link to="/" className="px-5 py-3 rounded-xl bg-[#789575] hover:bg-black text-white text-xs font-bold">
             Go to Home
           </Link>
           <Link to="/report" className="px-5 py-3 rounded-xl bg-[#E10600] hover:bg-[#BD0500] text-white text-xs font-bold">

@@ -112,7 +112,7 @@ export default function WikiPage() {
           value={search}
           onChange={(e) => setSearch(e.target.value)}
           placeholder="Search error code (e.g. F30002, P20EE)..."
-          className="min-h-[42px] w-full sm:w-72 px-3.5 rounded-xl bg-slate-50 border border-slate-200 text-xs outline-none focus:bg-white focus:border-[#0F3B2E]"
+          className="min-h-[42px] w-full sm:w-72 px-3.5 rounded-xl bg-slate-50 border border-slate-200 text-xs outline-none focus:bg-white focus:border-[#789575]"
         />
       </div>
 
@@ -124,11 +124,11 @@ export default function WikiPage() {
               type="button"
               onClick={() => setSelectedId(a.id)}
               className={`w-full p-4 rounded-2xl border-2 text-left space-y-1.5 cursor-pointer transition-colors ${
-                active.id === a.id ? 'border-[#0F3B2E] bg-white shadow-md' : 'border-slate-200 bg-white hover:border-slate-300'
+                active.id === a.id ? 'border-[#789575] bg-white shadow-md' : 'border-slate-200 bg-white hover:border-slate-300'
               }`}
             >
               <div className="flex items-center justify-between font-mono text-[10px]">
-                <span className="px-2 py-0.5 rounded bg-[#0F3B2E] text-[#BFE23A] font-bold">{a.code}</span>
+                <span className="px-2 py-0.5 rounded bg-[#789575] text-white font-bold">{a.code}</span>
                 <span className="text-slate-500">{a.oem}</span>
               </div>
               <div className="text-xs font-display font-extrabold text-slate-900">{a.title}</div>
@@ -141,7 +141,7 @@ export default function WikiPage() {
           <div className="flex flex-wrap items-start justify-between gap-3 border-b border-slate-100 pb-4">
             <div className="space-y-1">
               <div className="flex items-center gap-2 font-mono text-[11px]">
-                <span className="px-2.5 py-0.5 rounded bg-[#0F3B2E] text-[#BFE23A] font-bold">{active.code}</span>
+                <span className="px-2.5 py-0.5 rounded bg-[#789575] text-white font-bold">{active.code}</span>
                 <span className="text-slate-500">{active.voltage}</span>
               </div>
               <h2 className="text-xl font-display font-black text-slate-900">{active.title}</h2>
@@ -171,7 +171,7 @@ export default function WikiPage() {
             <h3 className="text-sm font-display font-black text-slate-900">Terminal Pinout &amp; Test Thresholds</h3>
             <div className="overflow-x-auto rounded-2xl border border-slate-200">
               <table className="w-full text-left text-xs">
-                <thead className="bg-[#0F3B2E] text-slate-200 font-mono text-[10px] uppercase">
+                <thead className="bg-[#789575] text-slate-200 font-mono text-[10px] uppercase">
                   <tr>
                     <th className="p-3">Terminal</th>
                     <th className="p-3">Circuit / Signal</th>
@@ -181,7 +181,7 @@ export default function WikiPage() {
                 <tbody className="divide-y divide-slate-100">
                   {active.pinouts.map((p) => (
                     <tr key={p.terminal}>
-                      <td className="p-3 font-mono font-bold text-[#0F3B2E]">{p.terminal}</td>
+                      <td className="p-3 font-mono font-bold text-[#1D2E20]">{p.terminal}</td>
                       <td className="p-3 font-semibold text-slate-900">{p.signal}</td>
                       <td className="p-3 font-mono text-emerald-700">{p.expected}</td>
                     </tr>

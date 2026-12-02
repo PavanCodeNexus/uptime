@@ -72,11 +72,11 @@ export function OwnerLayout() {
     `group relative w-full rounded-xl flex items-center text-xs font-semibold transition-all duration-200 ${
       collapsed ? 'lg:justify-center lg:px-0 lg:py-2.5 px-3 py-2.5 justify-between gap-2' : 'justify-between gap-2 px-3 py-2.5'
     } ${
-      isActive ? 'bg-[#BFE23A] text-[#0F3B2E] font-bold shadow-sm' : 'text-[#D6E8DF] hover:bg-[#17503F] hover:text-white'
+      isActive ? 'bg-[#BFE23A] text-[#1D2E20] font-bold shadow-sm' : 'text-white/95 hover:bg-[#648061] hover:text-white'
     }`;
 
   return (
-    <div className="min-h-screen bg-[#FDF7F0] text-[#0F3B2E] flex flex-col">
+    <div className="min-h-screen bg-[#FDF7F0] text-[#1D2E20] flex flex-col">
       {/* Clean Real Product Top Bar */}
       <header className="sticky top-0 z-40 border-b border-[#EBD5BC] bg-white/95 backdrop-blur-md px-4 h-16 flex items-center">
         <div className="mx-auto w-full max-w-[1600px] flex items-center justify-between gap-3">
@@ -85,7 +85,7 @@ export function OwnerLayout() {
               type="button"
               onClick={() => setMobileNavOpen((v) => !v)}
               aria-label={mobileNavOpen ? 'Close sidebar' : 'Open sidebar'}
-              className="lg:hidden w-9 h-9 rounded-xl bg-[#F9EAD7] hover:bg-[#F1D8B8] flex items-center justify-center text-[#0F3B2E] cursor-pointer"
+              className="lg:hidden w-9 h-9 rounded-xl bg-[#F9EAD7] hover:bg-[#F1D8B8] flex items-center justify-center text-[#1D2E20] cursor-pointer"
             >
               <i className={`fa-solid ${mobileNavOpen ? 'fa-xmark' : 'fa-bars'}`} aria-hidden="true"></i>
             </button>
@@ -95,7 +95,7 @@ export function OwnerLayout() {
               onClick={() => setCollapsed((c) => !c)}
               aria-label={collapsed ? 'Expand sidebar navigator' : 'Collapse sidebar to icons'}
               title={collapsed ? 'Expand sidebar' : 'Collapse sidebar'}
-              className="hidden lg:flex w-9 h-9 rounded-xl border border-[#EBD5BC] bg-white hover:bg-[#F9EAD7] items-center justify-center text-[#0F3B2E] transition-colors cursor-pointer"
+              className="hidden lg:flex w-9 h-9 rounded-xl border border-[#EBD5BC] bg-white hover:bg-[#F9EAD7] items-center justify-center text-[#1D2E20] transition-colors cursor-pointer"
             >
               <i className={`fa-solid ${collapsed ? 'fa-angles-right' : 'fa-angles-left'} text-xs`} aria-hidden="true"></i>
             </button>
@@ -104,9 +104,9 @@ export function OwnerLayout() {
               <UptimeEmblem size="md" accent="teal" />
               <div>
                 <div className="flex items-center gap-2">
-                  <span className="text-base font-display font-black tracking-tight text-[#0F3B2E]">UPTIME</span>
+                  <span className="text-base font-display font-black tracking-tight text-[#1D2E20]">UPTIME</span>
                   {proPassActive && (
-                    <span className="hidden sm:inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-[#BFE23A]/35 text-[#0F3B2E] border border-[#0F3B2E]/20 font-mono text-[10px] font-bold">
+                    <span className="hidden sm:inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-[#BFE23A]/35 text-[#1D2E20] border border-[#789575]/20 font-mono text-[10px] font-bold">
                       PRO PASS
                     </span>
                   )}
@@ -122,12 +122,12 @@ export function OwnerLayout() {
               <button
                 type="button"
                 onClick={() => setPlantOpen((o) => !o)}
-                className="px-3 py-2 rounded-xl bg-[#0F3B2E] hover:bg-[#0A2A21] text-white text-xs font-bold flex items-center gap-2 cursor-pointer"
+                className="px-3 py-2 rounded-xl bg-[#789575] hover:bg-[#5E7B5B] text-white text-xs font-bold flex items-center gap-2 cursor-pointer"
               >
                 <i className="fa-solid fa-location-dot text-[#BFE23A]" aria-hidden="true"></i>
                 <span className="max-w-[160px] truncate hidden sm:inline">{activePlant.name}</span>
                 <span className="sm:hidden">Plant</span>
-                <i className="fa-solid fa-chevron-down text-[10px] text-[#A8C9BA]" aria-hidden="true"></i>
+                <i className="fa-solid fa-chevron-down text-[10px] text-[#F9EAD7]" aria-hidden="true"></i>
               </button>
               {plantOpen && (
                 <div className="absolute right-0 mt-1.5 w-80 rounded-2xl bg-white border border-[#EBD5BC] shadow-2xl p-2 z-50 text-left">
@@ -143,11 +143,11 @@ export function OwnerLayout() {
                         setPlantOpen(false);
                       }}
                       className={`w-full px-3 py-2.5 rounded-xl flex items-center justify-between text-xs font-bold cursor-pointer ${
-                        p.id === activePlant.id ? 'bg-[#F9EAD7] text-[#0F3B2E]' : 'hover:bg-[#FDF7F0] text-[#1D3B30]'
+                        p.id === activePlant.id ? 'bg-[#F9EAD7] text-[#1D2E20]' : 'hover:bg-[#FDF7F0] text-[#1D3B30]'
                       }`}
                     >
                       <span className="truncate">{p.name}</span>
-                      <span className="text-[10px] font-mono text-[#0F3B2E] shrink-0 ml-2">{p.assetSummary}</span>
+                      <span className="text-[10px] font-mono text-[#1D2E20] shrink-0 ml-2">{p.assetSummary}</span>
                     </button>
                   ))}
                 </div>
@@ -157,11 +157,11 @@ export function OwnerLayout() {
             <Link
               to="/cart"
               aria-label={`Cart (${cartCount} items)`}
-              className="relative w-9 h-9 rounded-xl border border-[#EBD5BC] bg-white hover:bg-[#F9EAD7] flex items-center justify-center text-[#0F3B2E]"
+              className="relative w-9 h-9 rounded-xl border border-[#EBD5BC] bg-white hover:bg-[#F9EAD7] flex items-center justify-center text-[#1D2E20]"
             >
               <i className="fa-solid fa-cart-shopping text-xs" aria-hidden="true"></i>
               {cartCount > 0 && (
-                <span className="absolute -top-1 -right-1 min-w-[18px] h-[18px] px-1 rounded-full bg-[#0F3B2E] text-[#BFE23A] font-mono text-[10px] font-bold flex items-center justify-center">
+                <span className="absolute -top-1 -right-1 min-w-[18px] h-[18px] px-1 rounded-full bg-[#789575] text-white font-mono text-[10px] font-bold flex items-center justify-center">
                   {cartCount}
                 </span>
               )}
@@ -170,7 +170,7 @@ export function OwnerLayout() {
             <Link
               to="/notifications"
               aria-label={`Notifications (${unreadNotifications} unread)`}
-              className="relative w-9 h-9 rounded-xl border border-[#EBD5BC] bg-white hover:bg-[#F9EAD7] flex items-center justify-center text-[#0F3B2E]"
+              className="relative w-9 h-9 rounded-xl border border-[#EBD5BC] bg-white hover:bg-[#F9EAD7] flex items-center justify-center text-[#1D2E20]"
             >
               <i className="fa-solid fa-bell text-xs" aria-hidden="true"></i>
               {unreadNotifications > 0 && (
@@ -184,16 +184,16 @@ export function OwnerLayout() {
               type="button"
               onClick={cycle}
               aria-label={`Switch theme (current: ${theme})`}
-              className="h-9 px-3 rounded-xl border border-[#EBD5BC] bg-white hover:bg-[#F9EAD7] text-xs font-bold text-[#0F3B2E] flex items-center gap-1.5 cursor-pointer"
+              className="h-9 px-3 rounded-xl border border-[#EBD5BC] bg-white hover:bg-[#F9EAD7] text-xs font-bold text-[#1D2E20] flex items-center gap-1.5 cursor-pointer"
             >
-              <i className="fa-solid fa-circle-half-stroke text-[#0F3B2E]" aria-hidden="true"></i>
+              <i className="fa-solid fa-circle-half-stroke text-[#1D2E20]" aria-hidden="true"></i>
               <span className="hidden md:inline capitalize">{theme}</span>
             </button>
 
             <button
               type="button"
               onClick={() => void session.logout()}
-              className="h-9 px-3 rounded-xl text-xs font-bold text-[#0F3B2E] hover:bg-[#F9EAD7] cursor-pointer"
+              className="h-9 px-3 rounded-xl text-xs font-bold text-[#1D2E20] hover:bg-[#F9EAD7] cursor-pointer"
             >
               Sign out
             </button>
@@ -205,7 +205,7 @@ export function OwnerLayout() {
       <div className="mx-auto w-full max-w-[1600px] flex-1 flex items-stretch">
         {mobileNavOpen && (
           <div
-            className="fixed inset-0 z-40 bg-[#0A2A21]/50 backdrop-blur-[2px] lg:hidden"
+            className="fixed inset-0 z-40 bg-[#2C3F2B]/50 backdrop-blur-[2px] lg:hidden"
             onClick={() => setMobileNavOpen(false)}
           />
         )}
@@ -213,19 +213,19 @@ export function OwnerLayout() {
         <aside
           className={`${
             mobileNavOpen ? 'fixed inset-y-0 left-0 z-50 w-64 shadow-2xl flex' : 'hidden'
-          } lg:sticky lg:top-16 lg:h-[calc(100vh-4rem)] lg:flex shrink-0 flex-col justify-between bg-[#0F3B2E] text-[#E6F1EC] border-r border-[#1B5342] transition-all duration-300 ease-out ${
+          } lg:sticky lg:top-16 lg:h-[calc(100vh-4rem)] lg:flex shrink-0 flex-col justify-between bg-[#789575] text-white border-r border-[#627E5F] transition-all duration-300 ease-out ${
             collapsed ? 'lg:w-[76px] lg:px-2.5 lg:py-4 p-4' : 'lg:w-64 p-4'
           }`}
         >
           <div className="flex flex-col min-h-0 flex-1 space-y-4">
             {/* Account Card (Adapts cleanly to collapsed icon rail) */}
             <div
-              className={`rounded-2xl bg-[#164D3C] border border-[#226652] flex items-center transition-all ${
+              className={`rounded-2xl bg-[#668263] border border-white/25 flex items-center transition-all ${
                 collapsed ? 'lg:justify-center lg:p-2 p-3 gap-3' : 'p-3 gap-3'
               }`}
               title={collapsed ? `${user?.fullName ?? profile.companyName} (GST: ${profile.gstin})` : undefined}
             >
-              <div className="w-9 h-9 rounded-xl bg-[#BFE23A] text-[#0F3B2E] font-display font-black flex items-center justify-center text-xs shrink-0">
+              <div className="w-9 h-9 rounded-xl bg-[#BFE23A] text-[#1D2E20] font-display font-black flex items-center justify-center text-xs shrink-0">
                 {(user?.fullName ?? profile.companyName).slice(0, 2).toUpperCase()}
               </div>
               <div className={`min-w-0 flex-1 ${collapsed ? 'lg:hidden' : ''}`}>
@@ -236,7 +236,7 @@ export function OwnerLayout() {
                 type="button"
                 aria-label="Close navigation"
                 onClick={() => setMobileNavOpen(false)}
-                className="lg:hidden text-[#A8C9BA] hover:text-white cursor-pointer"
+                className="lg:hidden text-[#F9EAD7] hover:text-white cursor-pointer"
               >
                 <i className="fa-solid fa-xmark" aria-hidden="true"></i>
               </button>
@@ -248,13 +248,13 @@ export function OwnerLayout() {
                 <div key={sec.title} className="space-y-1">
                   {collapsed ? (
                     <>
-                      <div className="px-3 text-[10px] font-mono font-bold uppercase tracking-wider text-[#9BC0B0] lg:hidden">
+                      <div className="px-3 text-[10px] font-mono font-bold uppercase tracking-wider text-white/80 lg:hidden">
                         {sec.title}
                       </div>
-                      {secIdx > 0 && <div className="hidden lg:block mx-2 my-2 border-t border-[#1C5544]" />}
+                      {secIdx > 0 && <div className="hidden lg:block mx-2 my-2 border-t border-[#627E5F]" />}
                     </>
                   ) : (
-                    <div className="px-3 text-[10px] font-mono font-bold uppercase tracking-wider text-[#9BC0B0]">
+                    <div className="px-3 text-[10px] font-mono font-bold uppercase tracking-wider text-white/80">
                       {sec.title}
                     </div>
                   )}
@@ -289,7 +289,7 @@ export function OwnerLayout() {
 
                       {/* Floating Tooltip in Collapsed Icon Mode */}
                       {collapsed && (
-                        <span className="pointer-events-none hidden lg:block absolute left-full ml-3 z-50 whitespace-nowrap rounded-lg bg-[#0A2A21] px-2.5 py-1.5 text-[11px] font-semibold text-[#F9EAD7] shadow-xl border border-[#226652] opacity-0 -translate-x-1 transition-all duration-150 group-hover:opacity-100 group-hover:translate-x-0">
+                        <span className="pointer-events-none hidden lg:block absolute left-full ml-3 z-50 whitespace-nowrap rounded-lg bg-[#5E7B5B] px-2.5 py-1.5 text-[11px] font-semibold text-[#F9EAD7] shadow-xl border border-white/25 opacity-0 -translate-x-1 transition-all duration-150 group-hover:opacity-100 group-hover:translate-x-0">
                           {item.label}
                         </span>
                       )}
@@ -300,7 +300,7 @@ export function OwnerLayout() {
             </nav>
           </div>
 
-          <div className="pt-3 mt-3 border-t border-[#1C5544] space-y-2">
+          <div className="pt-3 mt-3 border-t border-[#627E5F] space-y-2">
             <Link
               to="/report"
               title={collapsed ? 'Emergency SOS Dispatch' : undefined}
@@ -316,7 +316,7 @@ export function OwnerLayout() {
             <button
               type="button"
               onClick={() => setCollapsed((c) => !c)}
-              className="hidden lg:flex w-full py-2 rounded-xl border border-[#226652] bg-[#164D3C] hover:bg-[#1D604B] text-[#D6E8DF] hover:text-white text-[11px] font-semibold items-center justify-center gap-2 transition-colors cursor-pointer"
+              className="hidden lg:flex w-full py-2 rounded-xl border border-white/25 bg-[#668263] hover:bg-[#5B7758] text-white/95 hover:text-white text-[11px] font-semibold items-center justify-center gap-2 transition-colors cursor-pointer"
             >
               <i className={`fa-solid ${collapsed ? 'fa-chevron-right' : 'fa-chevron-left'} text-[10px]`} aria-hidden="true"></i>
               {!collapsed && <span>Collapse Rail</span>}

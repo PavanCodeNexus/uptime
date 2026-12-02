@@ -39,11 +39,11 @@ export default function MarketplacePage() {
             value={search}
             onChange={(e) => setSearch(e.target.value)}
             placeholder="Search SKU, bearing, contactor..."
-            className="min-h-[40px] px-3.5 rounded-xl bg-slate-50 border border-slate-200 text-xs outline-none focus:bg-white focus:border-[#0F3B2E]"
+            className="min-h-[40px] px-3.5 rounded-xl bg-slate-50 border border-slate-200 text-xs outline-none focus:bg-white focus:border-[#789575]"
           />
           <Link
             to="/cart"
-            className="min-h-[40px] px-4 py-2 rounded-xl bg-[#0F3B2E] hover:bg-[#0A2A21] text-white text-xs font-bold flex items-center gap-2"
+            className="min-h-[40px] px-4 py-2 rounded-xl bg-[#789575] hover:bg-[#5E7B5B] text-white text-xs font-bold flex items-center gap-2"
           >
             <i className="fa-solid fa-cart-shopping" aria-hidden="true"></i>
             <span>Cart ({cartCount})</span>
@@ -60,7 +60,7 @@ export default function MarketplacePage() {
               type="button"
               onClick={() => setCat(c)}
               className={`px-3.5 py-2 rounded-xl text-xs font-bold cursor-pointer transition-colors ${
-                cat === c ? 'bg-[#0F3B2E] text-white' : 'bg-white border border-slate-200 text-slate-600 hover:bg-slate-50'
+                cat === c ? 'bg-[#789575] text-white' : 'bg-white border border-slate-200 text-slate-600 hover:bg-slate-50'
               }`}
             >
               {c}
@@ -102,7 +102,7 @@ export default function MarketplacePage() {
                   </span>
                 </div>
                 <div>
-                  <div className="text-xs font-bold text-[#0F3B2E]">{part.brand}</div>
+                  <div className="text-xs font-bold text-[#1D2E20]">{part.brand}</div>
                   <h2 className="text-base font-display font-extrabold text-slate-900 mt-0.5">{part.name}</h2>
                   <p className="text-xs text-slate-600 mt-1.5 leading-relaxed">{part.summary}</p>
                 </div>
@@ -124,7 +124,7 @@ export default function MarketplacePage() {
                   type="button"
                   onClick={() => handleAdd(part.id)}
                   className={`min-h-[42px] px-4 py-2 rounded-xl text-xs font-bold cursor-pointer transition-colors ${
-                    addedId === part.id ? 'bg-emerald-600 text-white' : 'bg-[#0F3B2E] hover:bg-black text-white'
+                    addedId === part.id ? 'bg-emerald-600 text-white' : 'bg-[#789575] hover:bg-black text-white'
                   }`}
                 >
                   {addedId === part.id ? '✓ Added' : inCart > 0 ? `Add More (${inCart})` : 'Add to Cart'}
@@ -151,7 +151,7 @@ export default function MarketplacePage() {
                   </div>
                 </div>
                 <div className="text-right font-mono">
-                  <div className="font-black text-[#0F3B2E]">{formatINR(o.total)}</div>
+                  <div className="font-black text-[#1D2E20]">{formatINR(o.total)}</div>
                   <span className="text-[10px] text-emerald-700 font-bold">{o.status}</span>
                 </div>
               </div>

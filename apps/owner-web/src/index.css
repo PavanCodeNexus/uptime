@@ -5,8 +5,9 @@
 @tailwind utilities;
 
 :root {
-  --owner-pine: #0F3B2E;
-  --owner-pine-deep: #0A2A21;
+  --owner-sage: #789575;
+  --owner-sage-deep: #5E7B5B;
+  --owner-ink: #1D2E20;
   --owner-peach: #F9EAD7;
   --owner-peach-soft: #FDF7F0;
   --owner-lime: #BFE23A;
@@ -15,10 +16,10 @@
 
 body {
   background-color: #FDF7F0;
-  color: #0F3B2E;
+  color: #1D2E20;
 }
 
 ::selection {
   background-color: #BFE23A;
-  color: #0F3B2E;
+  color: #1D2E20;
 }

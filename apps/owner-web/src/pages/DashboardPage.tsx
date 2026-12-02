@@ -62,14 +62,14 @@ export default function DashboardPage() {
       {/* Header */}
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
-          <h1 className="text-2xl font-display font-black tracking-tight text-[#0F3B2E]">Plant Operations Dashboard</h1>
+          <h1 className="text-2xl font-display font-black tracking-tight text-[#1D2E20]">Plant Operations Dashboard</h1>
           <p className="text-xs text-[#4E6B60] mt-0.5">
             {activePlant.name} • {activePlant.address}
           </p>
         </div>
         <div className="flex flex-wrap gap-2">
-          <Link to="/ai-triage" className="px-4 py-2.5 rounded-xl border border-[#EBD5BC] bg-white hover:bg-[#F9EAD7] text-xs font-bold text-[#0F3B2E] flex items-center gap-1.5 transition-colors">
-            <i className="fa-solid fa-brain text-[#0F3B2E]" aria-hidden="true"></i>
+          <Link to="/ai-triage" className="px-4 py-2.5 rounded-xl border border-[#EBD5BC] bg-white hover:bg-[#F9EAD7] text-xs font-bold text-[#1D2E20] flex items-center gap-1.5 transition-colors">
+            <i className="fa-solid fa-brain text-[#1D2E20]" aria-hidden="true"></i>
             <span>AI Fault Triage</span>
           </Link>
           <Link to="/report" className="px-4 py-2.5 rounded-xl bg-[#E10600] hover:bg-[#BD0500] text-white text-xs font-bold shadow-sm flex items-center gap-1.5 transition-colors">
@@ -89,34 +89,34 @@ export default function DashboardPage() {
           <div className="text-[11px] text-[#FFE0DE]">15-min arrival SLA</div>
         </Link>
 
-        <Link to="/digital-twin" className="p-4 rounded-2xl bg-[#0F3B2E] hover:bg-[#0A2A21] text-white space-y-1 shadow-sm transition-colors">
+        <Link to="/digital-twin" className="p-4 rounded-2xl bg-[#789575] hover:bg-[#5E7B5B] text-white space-y-1 shadow-sm transition-colors">
           <div className="text-[11px] font-mono uppercase text-[#BFE23A] font-bold">
             <i className="fa-solid fa-wave-square mr-1" aria-hidden="true"></i>Predictive AI
           </div>
           <div className="text-sm font-display font-extrabold">Digital Twin FFT</div>
-          <div className="text-[11px] text-[#CBE2D8]">Acoustic vibration monitor</div>
+          <div className="text-[11px] text-[#F9EAD7]">Acoustic vibration monitor</div>
         </Link>
 
-        <Link to="/marketplace" className="p-4 rounded-2xl bg-white border border-[#EBD5BC] hover:border-[#0F3B2E] hover:bg-[#F9EAD7]/50 space-y-1 transition-colors">
+        <Link to="/marketplace" className="p-4 rounded-2xl bg-white border border-[#EBD5BC] hover:border-[#789575] hover:bg-[#F9EAD7]/50 space-y-1 transition-colors">
           <div className="text-[11px] font-mono uppercase text-[#5E7A6E] font-bold">
             <i className="fa-solid fa-boxes-stacked mr-1" aria-hidden="true"></i>OEM Spares
           </div>
-          <div className="text-sm font-display font-extrabold text-[#0F3B2E]">Order Spare Parts</div>
+          <div className="text-sm font-display font-extrabold text-[#1D2E20]">Order Spare Parts</div>
           <div className="text-[11px] text-[#4E6B60]">60-min depot delivery</div>
         </Link>
 
-        <Link to="/wallet" className="p-4 rounded-2xl bg-[#F9EAD7] border border-[#E6CBA8] hover:border-[#0F3B2E] space-y-1 transition-colors">
+        <Link to="/wallet" className="p-4 rounded-2xl bg-[#F9EAD7] border border-[#E6CBA8] hover:border-[#789575] space-y-1 transition-colors">
           <div className="text-[11px] font-mono uppercase text-[#5E7A6E] font-bold">
             <i className="fa-solid fa-wallet mr-1" aria-hidden="true"></i>Corporate Wallet
           </div>
-          <div className="text-sm font-display font-extrabold text-[#0F3B2E]">{formatINR(walletBalance)}</div>
-          <div className="text-[11px] text-[#0F3B2E] font-bold">{proPassActive ? 'Pro Pass Active' : 'Pay-per-repair'}</div>
+          <div className="text-sm font-display font-extrabold text-[#1D2E20]">{formatINR(walletBalance)}</div>
+          <div className="text-[11px] text-[#1D2E20] font-bold">{proPassActive ? 'Pro Pass Active' : 'Pay-per-repair'}</div>
         </Link>
       </div>
 
       {/* Active Dispatch Card */}
-      <section className="p-6 rounded-3xl bg-[#0F3B2E] text-white border border-[#1E5D4A] shadow-lg space-y-4">
-        <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[#1E5D4A] pb-4">
+      <section className="p-6 rounded-3xl bg-[#789575] text-white border border-[#627E5F] shadow-lg space-y-4">
+        <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[#627E5F] pb-4">
           <div className="flex items-center gap-3">
             <span className={`w-3 h-3 rounded-full shrink-0 ${activeJobNumber ? 'bg-[#BFE23A] pulse-live' : 'bg-[#6F9687]'}`} aria-hidden="true"></span>
             <div>
@@ -127,8 +127,8 @@ export default function DashboardPage() {
             </div>
           </div>
           {activeJobOtp && (
-            <div className="px-4 py-2 rounded-2xl bg-[#0A2A21] border border-[#246A55] font-mono text-xs flex items-center gap-2.5">
-              <span className="text-[#A8C9BA]">ARRIVAL OTP:</span>
+            <div className="px-4 py-2 rounded-2xl bg-[#5E7B5B] border border-white/25 font-mono text-xs flex items-center gap-2.5">
+              <span className="text-[#F9EAD7]">ARRIVAL OTP:</span>
               <span className="text-xl font-black text-[#BFE23A] tracking-widest">{activeJobOtp}</span>
             </div>
           )}
@@ -138,23 +138,23 @@ export default function DashboardPage() {
           <div className="grid grid-cols-2 sm:grid-cols-5 gap-2 text-center text-[11px] font-mono">
             <div className="p-2.5 rounded-xl bg-[#BFE23A]/15 text-[#BFE23A] border border-[#BFE23A]/35">✓ AI Triage</div>
             <div className="p-2.5 rounded-xl bg-[#BFE23A]/15 text-[#BFE23A] border border-[#BFE23A]/35">✓ Matched</div>
-            <div className="p-2.5 rounded-xl bg-[#BFE23A] text-[#0F3B2E] border border-[#BFE23A] font-extrabold">
+            <div className="p-2.5 rounded-xl bg-[#BFE23A] text-[#1D2E20] border border-[#BFE23A] font-extrabold">
               ● En-Route ({activeLocal?.etaMinutes ?? 8}m)
             </div>
-            <div className="p-2.5 rounded-xl bg-[#164D3C] text-[#9BC0B0]">4. In-Repair</div>
-            <div className="p-2.5 rounded-xl bg-[#164D3C] text-[#9BC0B0]">5. Handover</div>
+            <div className="p-2.5 rounded-xl bg-[#668263] text-white/80">4. In-Repair</div>
+            <div className="p-2.5 rounded-xl bg-[#668263] text-white/80">5. Handover</div>
           </div>
         )}
 
         <div className="flex flex-wrap items-center justify-between gap-3 text-xs pt-1">
-          <div className="text-[#D6E8DF]">
+          <div className="text-white/95">
             {activeJobNumber
               ? `Assigned Specialist: ${activeLocal?.technicianName ?? 'Verified L2 Specialist'} • 500m Geofence Active`
               : 'Need urgent assistance? Dispatch a verified engineer in under 15 minutes.'}
           </div>
           <Link
             to={activeJobPath}
-            className="px-4 py-2.5 rounded-xl bg-[#BFE23A] hover:bg-[#AED12C] text-[#0F3B2E] font-extrabold text-xs flex items-center gap-2 transition-colors shadow-sm"
+            className="px-4 py-2.5 rounded-xl bg-[#BFE23A] hover:bg-[#AED12C] text-[#1D2E20] font-extrabold text-xs flex items-center gap-2 transition-colors shadow-sm"
           >
             <i className="fa-solid fa-map-location-dot" aria-hidden="true"></i>
             <span>{activeJobNumber ? 'Track Live Arrival' : 'Report Breakdown'}</span>
@@ -164,33 +164,33 @@ export default function DashboardPage() {
 
       {/* Asset Health Summary */}
       <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-        <Link to="/assets?tab=MACHINE" className="p-5 rounded-2xl bg-white border border-[#EBD5BC] hover:border-[#0F3B2E] space-y-1.5 transition-colors">
+        <Link to="/assets?tab=MACHINE" className="p-5 rounded-2xl bg-white border border-[#EBD5BC] hover:border-[#789575] space-y-1.5 transition-colors">
           <div className="flex justify-between text-xs text-[#5E7A6E] font-mono">
             <span>INDUSTRIAL MACHINES</span>
             <span className="text-[#E10600] font-bold">{machineAssets.length} UNITS</span>
           </div>
-          <div className="text-3xl font-display font-black text-[#0F3B2E]">{avgHealth(machineAssets)}%</div>
+          <div className="text-3xl font-display font-black text-[#1D2E20]">{avgHealth(machineAssets)}%</div>
           <div className="text-xs text-[#4E6B60]">
             {machineAssets.filter((a) => a.status === 'NOMINAL').length} Nominal • {machineAssets.filter((a) => a.status !== 'NOMINAL').length} Needs Attention
           </div>
         </Link>
 
-        <Link to="/assets?tab=VEHICLE" className="p-5 rounded-2xl bg-white border border-[#EBD5BC] hover:border-[#0F3B2E] space-y-1.5 transition-colors">
+        <Link to="/assets?tab=VEHICLE" className="p-5 rounded-2xl bg-white border border-[#EBD5BC] hover:border-[#789575] space-y-1.5 transition-colors">
           <div className="flex justify-between text-xs text-[#5E7A6E] font-mono">
             <span>COMMERCIAL FLEETS</span>
-            <span className="text-[#0F3B2E] font-bold">{vehicleAssets.length} VEHICLES</span>
+            <span className="text-[#1D2E20] font-bold">{vehicleAssets.length} VEHICLES</span>
           </div>
-          <div className="text-3xl font-display font-black text-[#0F3B2E]">{avgHealth(vehicleAssets)}%</div>
-          <div className="text-xs text-[#0F3B2E] font-semibold">OBD-II Telemetry Synchronized</div>
+          <div className="text-3xl font-display font-black text-[#1D2E20]">{avgHealth(vehicleAssets)}%</div>
+          <div className="text-xs text-[#1D2E20] font-semibold">OBD-II Telemetry Synchronized</div>
         </Link>
 
-        <Link to="/assets?tab=DEVICE" className="p-5 rounded-2xl bg-white border border-[#EBD5BC] hover:border-[#0F3B2E] space-y-1.5 transition-colors">
+        <Link to="/assets?tab=DEVICE" className="p-5 rounded-2xl bg-white border border-[#EBD5BC] hover:border-[#789575] space-y-1.5 transition-colors">
           <div className="flex justify-between text-xs text-[#5E7A6E] font-mono">
             <span>POWER &amp; CLEANROOM</span>
-            <span className="text-[#0F3B2E] font-bold">{deviceAssets.length} UNITS</span>
+            <span className="text-[#1D2E20] font-bold">{deviceAssets.length} UNITS</span>
           </div>
-          <div className="text-3xl font-display font-black text-[#0F3B2E]">{avgHealth(deviceAssets)}%</div>
-          <div className="text-xs text-[#0F3B2E] font-semibold">415V UPS &amp; Power Healthy</div>
+          <div className="text-3xl font-display font-black text-[#1D2E20]">{avgHealth(deviceAssets)}%</div>
+          <div className="text-xs text-[#1D2E20] font-semibold">415V UPS &amp; Power Healthy</div>
         </Link>
       </div>
 
@@ -203,12 +203,12 @@ export default function DashboardPage() {
             </div>
             <div>
               <div className="font-mono text-[10px] font-bold uppercase text-[#E10600]">Predictive Acoustic Advisory</div>
-              <div className="text-sm font-display font-extrabold text-[#0F3B2E]">
+              <div className="text-sm font-display font-extrabold text-[#1D2E20]">
                 {warningAsset.name} — {warningAsset.acousticDb ?? 78} dB vibration drift (Est. RUL: {warningAsset.rulHours ?? 24} hrs)
               </div>
             </div>
           </div>
-          <Link to="/digital-twin" className="px-4 py-2 rounded-xl bg-[#0F3B2E] hover:bg-[#0A2A21] text-[#BFE23A] text-xs font-bold transition-colors">
+          <Link to="/digital-twin" className="px-4 py-2 rounded-xl bg-[#789575] hover:bg-[#5E7B5B] text-white text-xs font-bold transition-colors">
             Inspect Digital Twin →
           </Link>
         </div>
@@ -217,8 +217,8 @@ export default function DashboardPage() {
       {/* Recent Jobs */}
       <section className="rounded-2xl bg-white border border-[#EBD5BC] p-5 space-y-3">
         <div className="flex items-center justify-between">
-          <h2 className="text-sm font-display font-black text-[#0F3B2E]">Recent Repair Dispatches</h2>
-          <Link to="/jobs" className="text-xs font-bold text-[#0F3B2E] hover:underline">
+          <h2 className="text-sm font-display font-black text-[#1D2E20]">Recent Repair Dispatches</h2>
+          <Link to="/jobs" className="text-xs font-bold text-[#1D2E20] hover:underline">
             View All Jobs →
           </Link>
         </div>
