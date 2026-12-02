@@ -2,7 +2,7 @@
 
 > Flutter 3.x + Material 3 + Riverpod 2.x Android Application for Field Specialists  
 > **Cloud Backend:** `https://uptime-backend-38vn.onrender.com/api/v1`  
-> **Release Artifact:** `releases/UPTIME-Technician-release.apk` (48.34 MB, cloud-wired)
+> **Release Artifact:** `releases/UPTIME-Technician-release.apk` (48.50 MB, official UPTIME app icon, cloud-wired)
 
 ---
 

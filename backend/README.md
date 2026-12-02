@@ -12,7 +12,7 @@ flowchart LR
     Client["5 Clients (3 Web + 2 Flutter)"] -->|"HTTPS / WSS"| SEC["SecurityConfig + RateLimitFilter + JwtAuthFilter (RS256)"]
     SEC --> CTRL["18 REST Controllers (93 APIs) + STOMP /ws"]
     CTRL --> SVC["Domain Services (Matching, Job, KYC, Call, Payment, AI)"]
-    SVC --> DB["Supabase PostgreSQL 17.11 + PostGIS (138 Tables, Flyway V1-V20)"]
+    SVC --> DB["Supabase PostgreSQL 17.11 + PostGIS (148 Tables, Flyway V1-V20)"]
     SVC --> REDIS["Upstash Redis REST (OTP, Lockouts, Refresh Tokens, Calls)"]
     SVC --> EXT["Gemini AI • 2Factor/Twilio • Agora RTC • Razorpay • Brevo • Cloudinary"]
 ```
@@ -88,7 +88,7 @@ Interactive OpenAPI Docs: https://uptime-backend-38vn.onrender.com/swagger-ui.ht
 
 - **Engine:** Supabase PostgreSQL 17.11 + PostGIS (`aws-0-ap-south-1.pooler.supabase.com:5432`)
 - **Migrations:** `src/main/resources/db/migration/V1__*.sql` through `V20__supabase_rls_postgis_and_84_screen_sync.sql`
-- **Tables:** 138 normalized PostgreSQL tables + PostGIS GiST indexes + Supabase RLS policies
+- **Tables:** 148 PostgreSQL tables (Flyway `V1`–`V20` + Supabase managed schemas) + PostGIS GiST indexes + Supabase RLS policies
 - **JPA Layer:** 22 `@Entity` classes and 22 Spring Data JPA repositories with HikariCP tuned (`maximum-pool-size: 5`) for Render Free Tier stability
 
 ---

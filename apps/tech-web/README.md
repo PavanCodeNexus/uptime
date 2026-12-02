@@ -1,15 +1,18 @@
 # UPTIME Technician Workstation (`apps/tech-web`)
 
 > Field Specialist & Industrial Technician Web Portal — React 18 + TypeScript + Vite 6 + Tailwind CSS  
-> **Brand Palette:** Pine Teal (`#0F766E`) & Signal Copper (`#EA580C`)
+> **Live Production URL (Vercel):** https://uptime-tech-web.vercel.app/  
+> **Brand Palette:** Light & Airy White (`#FFFFFF` / `#F7FAF9`), Emerald Teal (`#0D9488`) & Warm Amber (`#D97706`)
 
 ---
 
-## 1. Pages & Capabilities (7 Pages)
+## 1. Pages & Capabilities (9 Pages)
 
 | Page | File | Core Functionality |
 |---|---|---|
-| **Specialist Sign-In** | `src/pages/TechLoginPage.tsx` | Live 2Factor.in Mobile OTP login |
+| **Public Landing Page (`/`)** | `src/pages/TechLandingPage.tsx` | Specialist overview, live SOS preview card, 3 sector payout tiers, 4-step onboarding & DPDP safety |
+| **Specialist Registration (`/signup`)** | `src/pages/TechSignupPage.tsx` | New technician onboarding (Name, Phone, Sector, Cluster, Track A/B, UPI ID) &rarr; OTP &rarr; e-KYC |
+| **Specialist Sign-In (`/login`)** | `src/pages/TechLoginPage.tsx` | Live 2Factor.in Mobile OTP login with registration handoff |
 | **Field Cockpit & SOS Radar** | `src/pages/HomePage.tsx` | Online/Offline duty toggle, ISO 45001 shift fatigue guard, live SOS dispatch queue |
 | **Assigned Jobs** | `src/pages/JobsPage.tsx` | Active & historical repair dispatches |
 | **Live Job Execution** | `src/pages/JobWorkPage.tsx` | Free interactive OpenStreetMap navigation, 6-digit Arrival OTP verification, mandatory 3-step 415V LOTO safety interlock, Agora live video call, before/after Cloudinary proof upload |

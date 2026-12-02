@@ -2,7 +2,7 @@
 
 > Flutter 3.x + Material 3 + Riverpod 2.x Android Application for Asset Owners & Plant Supervisors  
 > **Cloud Backend:** `https://uptime-backend-38vn.onrender.com/api/v1`  
-> **Release Artifact:** `releases/UPTIME-Owner-release.apk` (48.42 MB, cloud-wired)
+> **Release Artifact:** `releases/UPTIME-Owner-release.apk` (48.49 MB, official UPTIME app icon, cloud-wired)
 
 ---
 

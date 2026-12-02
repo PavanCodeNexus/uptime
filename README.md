@@ -9,14 +9,16 @@
 </p>
 
 <p>
+  <a href="https://uptime-owner-web.vercel.app/"><img src="https://img.shields.io/badge/Owner_Web-LIVE_VERCEL-0D9488?style=for-the-badge&logo=vercel&logoColor=white" alt="Owner Web Live" /></a>
+  <a href="https://uptime-tech-web.vercel.app/"><img src="https://img.shields.io/badge/Tech_Web-LIVE_VERCEL-0F766E?style=for-the-badge&logo=vercel&logoColor=white" alt="Tech Web Live" /></a>
+  <a href="https://uptime-admin-web.vercel.app/login"><img src="https://img.shields.io/badge/Admin_Console-LIVE_VERCEL-D97706?style=for-the-badge&logo=vercel&logoColor=white" alt="Admin Console Live" /></a>
   <a href="https://uptime-backend-38vn.onrender.com/actuator/health"><img src="https://img.shields.io/badge/Render_API-LIVE_HTTP_200-10B981?style=for-the-badge&logo=render&logoColor=white" alt="Render API Live" /></a>
   <a href="https://uptime-backend-38vn.onrender.com/swagger-ui.html"><img src="https://img.shields.io/badge/Swagger_OpenAPI-93_Endpoints-85EA2D?style=for-the-badge&logo=swagger&logoColor=black" alt="Swagger 93 Endpoints" /></a>
-  <a href="backend/"><img src="https://img.shields.io/badge/Spring_Boot_3.3.5-Java_17-6DB33F?style=for-the-badge&logo=springboot&logoColor=white" alt="Spring Boot 3.3.5" /></a>
-  <a href="backend/src/main/resources/db/migration/"><img src="https://img.shields.io/badge/Supabase-PostgreSQL_17_%2B_PostGIS-3ECF8E?style=for-the-badge&logo=supabase&logoColor=white" alt="Supabase PostGIS" /></a>
 </p>
 
 <p>
-  <a href="apps/owner-web/"><img src="https://img.shields.io/badge/React_18-TypeScript_%2B_Vite_6-3178C6?style=for-the-badge&logo=react&logoColor=white" alt="React 18 + TS" /></a>
+  <a href="backend/"><img src="https://img.shields.io/badge/Spring_Boot_3.3.5-Java_17-6DB33F?style=for-the-badge&logo=springboot&logoColor=white" alt="Spring Boot 3.3.5" /></a>
+  <a href="backend/src/main/resources/db/migration/"><img src="https://img.shields.io/badge/Supabase-148_Tables_%2B_PostGIS-3ECF8E?style=for-the-badge&logo=supabase&logoColor=white" alt="Supabase PostGIS 148 Tables" /></a>
   <a href="apps/owner-app/"><img src="https://img.shields.io/badge/Flutter_3-2_Android_APKs-02569B?style=for-the-badge&logo=flutter&logoColor=white" alt="Flutter 3 Android APKs" /></a>
   <a href="#6-domain-adaptive-technician-matching-engine"><img src="https://img.shields.io/badge/Google_Gemini-AI_Triage-4285F4?style=for-the-badge&logo=google&logoColor=white" alt="Gemini AI" /></a>
   <a href="#10-security-privacy--safety-compliance"><img src="https://img.shields.io/badge/Agora_RTC-006_Video_Calls-099DFD?style=for-the-badge&logo=webrtc&logoColor=white" alt="Agora RTC" /></a>
@@ -44,21 +46,23 @@
 
 | Multi-Channel Clients | Backend API Surface | Cloud Database Schema | Distributed Cache | Automated Verification | Release Artifacts |
 | :---: | :---: | :---: | :---: | :---: | :---: |
-| **5 Apps**<br><sub>3 React Web + 2 Flutter APKs</sub> | **18 Controllers**<br><sub>93 REST APIs + STOMP `/ws`</sub> | **138 Tables**<br><sub>Flyway `V1`–`V20` + PostGIS</sub> | **Upstash Redis**<br><sub>OTP • Lockouts • JWT Refresh</sub> | **46 / 46 Passed**<br><sub>18 JUnit • 9 Flutter • 19 E2E</sub> | **2 Signed APKs**<br><sub>48.4 MB Owner • 48.3 MB Tech</sub> |
+| **5 Live Apps**<br><sub>3 Vercel Webs + 2 Android APKs</sub> | **18 Controllers**<br><sub>93 REST APIs + STOMP `/ws`</sub> | **148 Tables**<br><sub>Supabase PostgreSQL 17 + PostGIS</sub> | **Upstash Redis**<br><sub>OTP • Lockouts • JWT Refresh</sub> | **46 / 46 Passed**<br><sub>18 JUnit • 9 Flutter • 19 E2E</sub> | **2 Signed APKs**<br><sub>48.5 MB Owner • 48.5 MB Tech</sub> |
 
 ---
 
 ## Live Cloud Deployment & Artifacts
 
-| Service / Deliverable | Live Endpoint / Artifact Path | Hosting / Stack | Status |
+| Service / Deliverable | Live URL / Artifact Path | Hosting / Stack | Status |
 | :--- | :--- | :--- | :---: |
+| **Owner Web Portal** | https://uptime-owner-web.vercel.app/ | Vercel Edge (React 18 + Vite 6) | 🟢 **Live** |
+| **Technician Workstation** | https://uptime-tech-web.vercel.app/ | Vercel Edge (React 18 + Vite 6) | 🟢 **Live** |
+| **Admin Operations Console** | https://uptime-admin-web.vercel.app/login | Vercel Edge (React 18 + Vite 6) | 🟢 **Live** |
 | **Production Backend API** | https://uptime-backend-38vn.onrender.com/api/v1/health | Render Cloud (Docker / Java 17) | 🟢 **Live (`HTTP 200`)** |
 | **Spring Boot Health Actuator** | https://uptime-backend-38vn.onrender.com/actuator/health | Render Cloud + UptimeRobot Ready | 🟢 **Live (`UP`)** |
 | **Interactive Swagger / OpenAPI** | https://uptime-backend-38vn.onrender.com/swagger-ui.html | OpenAPI 3.0 (All 93 Endpoints) | 🟢 **Live** |
-| **Managed Spatial Database** | Supabase PostgreSQL 17.11 + PostGIS (`ap-south-1`) | 138 Tables • 22 JPA Repos • RLS | 🟢 **Live** |
-| **Owner Android Release APK** | `releases/UPTIME-Owner-release.apk` (`48.42 MB`) | Flutter 3 • Cloud-Wired HTTPS/WSS | 🟢 **Built** |
-| **Technician Android Release APK** | `releases/UPTIME-Technician-release.apk` (`48.34 MB`) | Flutter 3 • Cloud-Wired HTTPS/WSS | 🟢 **Built** |
-| **3 React Web Portals** | `apps/owner-web`, `apps/tech-web`, `apps/admin-web` | Vercel Ready (Pre-configured `vercel.json`) | 🔵 **Deploy Ready** |
+| **Managed Spatial Database** | Supabase PostgreSQL 17.11 + PostGIS (`ap-south-1`) | **148 Tables** • 22 JPA Repos • RLS | 🟢 **Live** |
+| **Owner Android Release APK** | `releases/UPTIME-Owner-release.apk` (`48.49 MB`) | Flutter 3 • Cloud-Wired HTTPS/WSS | 🟢 **Built** |
+| **Technician Android Release APK** | `releases/UPTIME-Technician-release.apk` (`48.50 MB`) | Flutter 3 • Cloud-Wired HTTPS/WSS | 🟢 **Built** |
 
 > [!TIP]
 > **Always-On Free Tier:** Render Free containers spin down after 15 minutes of inactivity. Point a free **UptimeRobot** HTTP monitor at `https://uptime-backend-38vn.onrender.com/actuator/health` every **10 minutes** to keep the API warm 24/7 within Render's 750 free monthly hours.
@@ -82,13 +86,13 @@ Unplanned breakdowns in **Indian MSME factories**, **commercial vehicle fleets**
 
 UPTIME ships **5 tailored client applications** powered by a single backend and shared design/SDK foundation—each with an intentional persona-specific visual identity:
 
-| Client Application | Brand Theme | Tech Stack | Core Capabilities | Module Docs |
+| Client Application | Live URL / Brand Theme | Tech Stack | Core Capabilities | Module Docs |
 | :--- | :--- | :--- | :--- | :---: |
-| **Owner Web Portal** | ![#1E3A8A](https://placehold.co/12x12/1E3A8A/1E3A8A.png) Cobalt & ![#F97316](https://placehold.co/12x12/F97316/F97316.png) Orange | React 18 • TS • Vite 6 • Tailwind | 18 pages: AI Triage, 3-Path Dispatch, OSM Live Map, Agora Calls, Digital Twin, OEM Spares, 18% GST Wallet | [`owner-web`](apps/owner-web/README.md) |
-| **Technician Workstation** | ![#0F766E](https://placehold.co/12x12/0F766E/0F766E.png) Pine Teal & ![#EA580C](https://placehold.co/12x12/EA580C/EA580C.png) Copper | React 18 • TS • Vite 6 • Tailwind | 7 pages: SOS Radar, 3-Step Aadhaar e-KYC, Fatigue Guard, 415V LOTO, Arrival OTP, Agora Calls, IMPS Earnings | [`tech-web`](apps/tech-web/README.md) |
-| **Admin Ops Console** | ![#111827](https://placehold.co/12x12/111827/111827.png) Obsidian & ![#6B7280](https://placehold.co/12x12/6B7280/6B7280.png) Minimal White | React 18 • TS • Vite 6 • Tailwind | 7 pages: 2-Step 2FA Auth, SVG Analytics, KYC Approval Queue, Live Dispatch Overrides, Escrow Ledger, Immutable Audit | [`admin-web`](apps/admin-web/README.md) |
-| **Owner Mobile App** | Material 3 Cobalt / Orange | Flutter 3.x • Riverpod 2.x • Dio | Live 2Factor OTP, Gemini Triage, 40/60 Dispatch, Agora Calls, Before/After Cloudinary Evidence Viewer | [`owner-app`](apps/owner-app/README.md) |
-| **Technician Mobile App** | Material 3 Pine Teal / Copper | Flutter 3.x • Riverpod 2.x • Dio | Enforced OTP Auth, 3-Step Aadhaar e-KYC, SOS Radar, 415V LOTO, Agora Calls, Notifications Center | [`technician-app`](apps/technician-app/README.md) |
+| **Owner Web Portal** | [Live App](https://uptime-owner-web.vercel.app/) &bull; ![#0D9488](https://placehold.co/12x12/0D9488/0D9488.png) Light Teal & ![#D97706](https://placehold.co/12x12/D97706/D97706.png) Amber | React 18 • TS • Vite 6 • Tailwind | 18 pages: AI Triage, 3-Path Dispatch, OSM Live Map, Agora Calls, Digital Twin, OEM Spares, 18% GST Wallet | [`owner-web`](apps/owner-web/README.md) |
+| **Technician Workstation** | [Live App](https://uptime-tech-web.vercel.app/) &bull; ![#0D9488](https://placehold.co/12x12/0D9488/0D9488.png) Light Teal & ![#D97706](https://placehold.co/12x12/D97706/D97706.png) Amber | React 18 • TS • Vite 6 • Tailwind | 9 pages: Landing, Specialist Signup, SOS Radar, 3-Step Aadhaar e-KYC, Fatigue Guard, 415V LOTO, Agora Calls, IMPS | [`tech-web`](apps/tech-web/README.md) |
+| **Admin Ops Console** | [Live App](https://uptime-admin-web.vercel.app/login) &bull; ![#111827](https://placehold.co/12x12/111827/111827.png) Minimal White & Brass | React 18 • TS • Vite 6 • Tailwind | 7 pages: 2-Step 2FA Auth, SVG Analytics, KYC Approval Queue, Live Dispatch Overrides, Escrow Ledger, Immutable Audit | [`admin-web`](apps/admin-web/README.md) |
+| **Owner Mobile App** | Android Release APK (`48.49 MB`) | Flutter 3.x • Riverpod 2.x • Dio | UPTIME App Icon, Sign In / New Register, Live OTP, Gemini Triage, 40/60 Dispatch, Agora Calls, Cloudinary Proof | [`owner-app`](apps/owner-app/README.md) |
+| **Technician Mobile App** | Android Release APK (`48.50 MB`) | Flutter 3.x • Riverpod 2.x • Dio | UPTIME App Icon, Sign In / New Register, 3-Step Aadhaar e-KYC, SOS Radar, 415V LOTO, Agora Calls, Notifications | [`technician-app`](apps/technician-app/README.md) |
 
 ### Real Application Screenshots
 
@@ -142,7 +146,7 @@ flowchart TD
     end
 
     subgraph Data["Managed Persistence & Distributed Cache"]
-        PG[("Supabase PostgreSQL 17.11 + PostGIS<br/>138 Tables (Flyway V1–V20) • 22 JPA Repos • RLS")]
+        PG[("Supabase PostgreSQL 17.11 + PostGIS<br/>148 Tables (Flyway V1–V20) • 22 JPA Repos • RLS")]
         RD[("Upstash Redis REST<br/>BCrypt OTPs • 30m Lockouts • Refresh Tokens • Calls")]
     end
 
@@ -380,7 +384,7 @@ $$S_i = w_d \cdot \max\left(0,\; 1 - \frac{d_i}{R_{\max}}\right) + w_s \cdot \te
 
 ## 9. Database Architecture (Supabase PostgreSQL 17.11 + PostGIS)
 
-Schema evolution is strictly version-controlled via **20 Flyway SQL migrations (`V1`–`V20`)** defining **138 normalized PostgreSQL tables**, PostGIS GiST spatial indexes, triggers, views, and Supabase Row-Level Security (RLS), accessed through **22 Spring Data JPA repositories**.
+Schema evolution is strictly version-controlled via **20 Flyway SQL migrations (`V1`–`V20`)** alongside Supabase managed schemas totaling **148 PostgreSQL tables**, PostGIS GiST spatial indexes, triggers, views, and Supabase Row-Level Security (RLS), accessed through **22 Spring Data JPA repositories**.
 
 | Domain Cluster | Migrations | Representative Tables |
 | :--- | :---: | :--- |
@@ -438,7 +442,7 @@ Schema evolution is strictly version-controlled via **20 Flyway SQL migrations (
 | Layer | Technologies | Role in UPTIME |
 | :--- | :--- | :--- |
 | **Backend Core** | Java 17 • Spring Boot 3.3.5 • Spring Security • Spring Data JPA • Maven | 18 REST Controllers, 93 APIs, STOMP WebSocket, Flyway |
-| **Database & Geospatial** | Supabase PostgreSQL 17.11 • PostGIS • HikariCP | 138 tables (`V1`–`V20`), `ST_DWithin` radius search, RLS |
+| **Database & Geospatial** | Supabase PostgreSQL 17.11 • PostGIS • HikariCP | 148 tables (Flyway `V1`–`V20` + Supabase schemas), `ST_DWithin` radius search, RLS |
 | **Cache & Session Store** | Upstash Redis REST API (with local TTL fallback) | OTP hashes, brute-force lockouts, refresh tokens, call sessions |
 | **Web Portals (3 Apps)** | React 18 • TypeScript • Vite 6 • Tailwind CSS • npm Workspaces | `owner-web`, `tech-web`, `admin-web`, `@uptime/shared` |
 | **Mobile Apps (2 APKs)** | Flutter 3.x • Dart • Material 3 • Riverpod 2.x • Dio | Cloud-connected Android Release APKs (Owner & Technician) |
@@ -558,14 +562,19 @@ npm run dev:admin   # Admin Ops Console       -> http://localhost:3002
 - Connect `PavanCodeNexus/uptime` via **Render &rarr; New &rarr; Blueprint** — auto-detects [`render.yaml`](render.yaml) and [`backend/Dockerfile`](backend/Dockerfile) (`maven:3.9.9-eclipse-temurin-17-alpine` build stage + `eclipse-temurin:17-jre-alpine` non-root runtime with `-XX:MaxRAMPercentage=70.0 -XX:+UseSerialGC`).
 - Add your environment variables and include all live Vercel URLs inside `CORS_ALLOWED_ORIGINS`.
 
-### 2. Three React Web Portals on Vercel
-Import `PavanCodeNexus/uptime` three times on Vercel (each portal has a pre-configured `vercel.json` for monorepo installs and SPA rewrites):
+### 2. Three React Web Portals Live on Vercel
+All three portals are deployed on Vercel with pre-configured monorepo `vercel.json` files (`installCommand: "cd ../.. && npm install --include=dev"` + SPA rewrites):
 
-| Vercel Project | Root Directory | Required Environment Variables |
-| :--- | :--- | :--- |
-| **UPTIME Owner Web** | `apps/owner-web` | `VITE_API_BASE_URL=https://uptime-backend-38vn.onrender.com`<br>`VITE_WS_URL=https://uptime-backend-38vn.onrender.com/ws` |
-| **UPTIME Tech Web** | `apps/tech-web` | Same 2 variables |
-| **UPTIME Admin Console** | `apps/admin-web` | Same 2 variables |
+| Vercel Project | Live URL | Root Directory | Required Environment Variables |
+| :--- | :--- | :--- | :--- |
+| **UPTIME Owner Web** | https://uptime-owner-web.vercel.app/ | `apps/owner-web` | `VITE_API_BASE_URL=https://uptime-backend-38vn.onrender.com`<br>`VITE_WS_URL=https://uptime-backend-38vn.onrender.com/ws` |
+| **UPTIME Tech Web** | https://uptime-tech-web.vercel.app/ | `apps/tech-web` | Same 2 variables |
+| **UPTIME Admin Console** | https://uptime-admin-web.vercel.app/login | `apps/admin-web` | Same 2 variables |
+
+**Render `CORS_ALLOWED_ORIGINS` Configuration:**
+```text
+https://uptime-owner-web.vercel.app,https://uptime-tech-web.vercel.app,https://uptime-admin-web.vercel.app,http://localhost:3000,http://localhost:3001,http://localhost:3002
+```
 
 ### 3. Cloud-Connected Android Release APKs
 ```bash
@@ -589,6 +598,7 @@ flutter build apk --release --dart-define=FLAVOR=production \
 - **Module READMEs:** [`backend`](backend/README.md) &bull; [`owner-web`](apps/owner-web/README.md) &bull; [`tech-web`](apps/tech-web/README.md) &bull; [`admin-web`](apps/admin-web/README.md) &bull; [`owner-app`](apps/owner-app/README.md) &bull; [`technician-app`](apps/technician-app/README.md) &bull; [`@uptime/shared`](packages/shared/README.md)
 - **Engineering Specs (`/docs`):** [`PRD.md`](docs/PRD.md) &bull; [`ARCHITECTURE.md`](docs/ARCHITECTURE.md) &bull; [`DATABASE.md`](docs/DATABASE.md) &bull; [`API.md`](docs/API.md) &bull; [`TECHNICIAN_VERIFICATION.md`](docs/TECHNICIAN_VERIFICATION.md) &bull; [`SECURITY.md`](docs/SECURITY.md) &bull; [`DESIGN.md`](docs/DESIGN.md) &bull; [`TESTING.md`](docs/TESTING.md)
 - **VTU / DSATM PBL Final Report (`BCS306`, 41 Pages):** Complete editable `.docx` & print-ready `.pdf` with 17 original architecture diagrams, 5 real-data Matplotlib charts, and live UI screenshots.
+- **Interactive 3D Reveal.js Presentation & 16:9 PDF (`15 Slides`):** `UPTIME_Presentation/index.html` (3D Convex/Concave/Zoom transitions, 3D tilt cards, 4 live Chart.js charts, speaker notes) & `UPTIME_PBL_3D_Presentation.pdf`.
 - **IEEE Research Paper Package:** 10-page two-column `IEEEtran` manuscript (`.pdf`, `.docx`, `.tex`, 11 figures, verified BibTeX).
 
 ---

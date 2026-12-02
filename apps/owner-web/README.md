@@ -1,7 +1,8 @@
 # UPTIME Owner Web Portal (`apps/owner-web`)
 
 > Asset Owner & Factory Supervisor Web Application — React 18 + TypeScript + Vite 6 + Tailwind CSS  
-> **Brand Palette:** Precision Cobalt (`#1E3A8A`) & Signal Orange (`#F97316`)
+> **Live Production URL (Vercel):** https://uptime-owner-web.vercel.app/  
+> **Brand Palette:** Light & Airy White (`#FFFFFF` / `#F7FAF9`), Emerald Teal (`#0D9488`) & Warm Amber (`#D97706`)
 
 ---
 

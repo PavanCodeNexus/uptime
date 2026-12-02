@@ -1,6 +1,7 @@
 # UPTIME Admin Operations Console (`apps/admin-web`)
 
 > Executive Operations, KYC Governance & Escrow Audit Console — React 18 + TypeScript + Vite 6 + Tailwind CSS  
+> **Live Production URL (Vercel):** https://uptime-admin-web.vercel.app/login  
 > **Brand Palette:** Minimal White Surface, Obsidian Black (`#111827`), Olive & Brass Accents
 
 ---
