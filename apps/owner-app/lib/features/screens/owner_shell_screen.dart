@@ -1,58 +1,209 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../core/config/app_config.dart';
+import '../../core/config/theme.dart';
+import '../../core/services/owner_auth_service.dart';
 import '../../core/utils/format_utils.dart';
 import '../../shared/widgets/uptime_brand_logo.dart';
 import '../models/owner_models.dart';
 import '../providers/owner_providers.dart';
 
-const _kCobalt = Color(0xFF1E40AF);
-const _kSafetyOrange = Color(0xFFEA580C);
-const _kTeal = Color(0xFF00D4AA);
-const _kInk = Color(0xFF0F172A);
-const _kMuted = Color(0xFF64748B);
+class _SectorMeta {
+  final String code;
+  final String shortName;
+  final String fullName;
+  final String badge;
+  final String heroTitle;
+  final String heroSub;
+  final String searchHint;
+  final IconData icon;
+  final Color accent;
+  final Color softBg;
+  final List<_CategoryTileData> categories;
+  final String defaultAsset;
+  final String defaultSymptom;
 
-class _OwnerLocalJob {
-  final String id;
-  final String assetName;
-  final String industry;
-  final String symptom;
-  final String technicianName;
-  final String arrivalOtp;
-  final int costInr;
-  String status; // MATCHED -> EN_ROUTE -> ARRIVED -> IN_PROGRESS -> COMPLETED
-  bool paid;
-  int? rating;
-
-  _OwnerLocalJob({
-    required this.id,
-    required this.assetName,
-    required this.industry,
-    required this.symptom,
-    required this.technicianName,
-    required this.arrivalOtp,
-    required this.costInr,
-    this.status = 'EN_ROUTE',
-    this.paid = false,
-    this.rating,
+  const _SectorMeta({
+    required this.code,
+    required this.shortName,
+    required this.fullName,
+    required this.badge,
+    required this.heroTitle,
+    required this.heroSub,
+    required this.searchHint,
+    required this.icon,
+    required this.accent,
+    required this.softBg,
+    required this.categories,
+    required this.defaultAsset,
+    required this.defaultSymptom,
   });
 }
 
-class _OwnerAsset {
-  final String id;
-  final String name;
-  final String sector;
-  final int healthPct;
-  final String note;
+class _CategoryTileData {
+  final String title;
+  final String subtitle;
+  final String techCount;
+  final IconData icon;
+  final Color accent;
+  final Color bg;
 
-  const _OwnerAsset({
-    required this.id,
-    required this.name,
-    required this.sector,
-    required this.healthPct,
-    required this.note,
+  const _CategoryTileData({
+    required this.title,
+    required this.subtitle,
+    required this.techCount,
+    required this.icon,
+    required this.accent,
+    required this.bg,
   });
 }
+
+const Map<String, _SectorMeta> _kSectors = {
+  'INDUSTRIAL': _SectorMeta(
+    code: 'INDUSTRIAL',
+    shortName: 'Industries',
+    fullName: 'Industrial Machinery',
+    badge: '1,151+ Heavy Machines',
+    heroTitle: 'Factory Breakdown? Spindle or Boiler Down?',
+    heroSub: 'Certified Fanuc, Siemens, IBR Boiler & PLC specialists at your plant in under 18 mins.',
+    searchHint: "Search 'CNC Spindle', 'IBR Boiler', 'Hydraulic Press', 'ABB VFD'...",
+    icon: Icons.precision_manufacturing_rounded,
+    accent: UptimeTheme.industrial,
+    softBg: UptimeTheme.industrialBg,
+    defaultAsset: 'Siemens Sinumerik 828D CNC',
+    defaultSymptom: 'F30002 DC Link Overvoltage alarm during spindle deceleration',
+    categories: [
+      _CategoryTileData(
+        title: 'CNC & VMC Machines',
+        subtitle: 'Fanuc • Siemens • Haas',
+        techCount: '342 Techs',
+        icon: Icons.settings_suggest_rounded,
+        accent: Color(0xFF7C3AED),
+        bg: Color(0xFFF5F3FF),
+      ),
+      _CategoryTileData(
+        title: 'IBR Boilers & Burners',
+        subtitle: 'Thermax • Steam • Valves',
+        techCount: '189 Techs',
+        icon: Icons.local_fire_department_rounded,
+        accent: Color(0xFFD97706),
+        bg: Color(0xFFFFFBEB),
+      ),
+      _CategoryTileData(
+        title: 'Hydraulic & Pneumatics',
+        subtitle: 'Rexroth • Cylinders • Seals',
+        techCount: '276 Techs',
+        icon: Icons.compress_rounded,
+        accent: Color(0xFF0284C7),
+        bg: Color(0xFFF0F9FF),
+      ),
+      _CategoryTileData(
+        title: '3-Phase Motors & VFDs',
+        subtitle: 'ABB • Rewinding • Bearings',
+        techCount: '412 Techs',
+        icon: Icons.bolt_rounded,
+        accent: Color(0xFF0D9488),
+        bg: Color(0xFFF0FDFA),
+      ),
+    ],
+  ),
+  'AUTOMOBILE': _SectorMeta(
+    code: 'AUTOMOBILE',
+    shortName: 'Automobile',
+    fullName: 'Automobile & EV Fleet',
+    badge: '24/7 Roadside & EV SOS',
+    heroTitle: 'Stranded on Highway or Vehicle Breakdown?',
+    heroSub: '60-Second SOS Live Auction, OBD-II Scanner, EV High-Voltage Rescue & Battery Jump.',
+    searchHint: "Search 'Battery Jumpstart', 'EV Charging', 'Flat Tyre', 'Clutch'...",
+    icon: Icons.directions_car_filled_rounded,
+    accent: UptimeTheme.automobile,
+    softBg: UptimeTheme.automobileBg,
+    defaultAsset: 'Tata Nexon EV Empowered+ LR',
+    defaultSymptom: 'HV System Critical Alert & 12V auxiliary voltage drop on highway',
+    categories: [
+      _CategoryTileData(
+        title: 'Roadside Battery Jump',
+        subtitle: '15-min SOS • Exide / Amaron',
+        techCount: '520 Techs',
+        icon: Icons.battery_charging_full_rounded,
+        accent: Color(0xFFE11D48),
+        bg: Color(0xFFFFF1F2),
+      ),
+      _CategoryTileData(
+        title: 'EV Battery & Motor BMS',
+        subtitle: 'Tata • Ola • Ather • MG',
+        techCount: '164 Techs',
+        icon: Icons.ev_station_rounded,
+        accent: Color(0xFF0D9488),
+        bg: Color(0xFFF0FDFA),
+      ),
+      _CategoryTileData(
+        title: 'Engine & Transmission',
+        subtitle: 'OBD-II • Diesel & Petrol',
+        techCount: '390 Techs',
+        icon: Icons.car_repair_rounded,
+        accent: Color(0xFF0284C7),
+        bg: Color(0xFFF0F9FF),
+      ),
+      _CategoryTileData(
+        title: 'Heavy Trucks & Fleet',
+        subtitle: 'BS6 • Air Brakes • Injectors',
+        techCount: '215 Techs',
+        icon: Icons.local_shipping_rounded,
+        accent: Color(0xFFD97706),
+        bg: Color(0xFFFFFBEB),
+      ),
+    ],
+  ),
+  'ELECTRONICS': _SectorMeta(
+    code: 'ELECTRONICS',
+    shortName: 'Electronics',
+    fullName: 'Electronics & HVAC',
+    badge: 'Home & Office Appliances',
+    heroTitle: 'Inverter AC Not Cooling or Board Fault?',
+    heroSub: 'Doorstep chip-level repair with Privacy Data Lock & transparent 90-day spare warranty.',
+    searchHint: "Search 'Inverter AC Gas', 'Fridge PCB', 'Laptop Board', 'UPS'...",
+    icon: Icons.memory_rounded,
+    accent: UptimeTheme.electronics,
+    softBg: UptimeTheme.electronicsBg,
+    defaultAsset: 'Daikin 1.8T VRV Smart Inverter AC',
+    defaultSymptom: 'Error Code U4 / L5 outdoor inverter IPM communication fault',
+    categories: [
+      _CategoryTileData(
+        title: 'Inverter AC & HVAC',
+        subtitle: 'Daikin • LG • R32 Gas Refill',
+        techCount: '610 Techs',
+        icon: Icons.ac_unit_rounded,
+        accent: Color(0xFF0891B2),
+        bg: Color(0xFFECFEFF),
+      ),
+      _CategoryTileData(
+        title: 'Commercial Cooling',
+        subtitle: 'Deep Freezers • Compressors',
+        techCount: '298 Techs',
+        icon: Icons.kitchen_rounded,
+        accent: Color(0xFF0284C7),
+        bg: Color(0xFFF0F9FF),
+      ),
+      _CategoryTileData(
+        title: 'Laptops, Servers & UPS',
+        subtitle: 'Motherboard • Data Lock',
+        techCount: '430 Techs',
+        icon: Icons.laptop_mac_rounded,
+        accent: Color(0xFF4F46E5),
+        bg: Color(0xFFEEF2FF),
+      ),
+      _CategoryTileData(
+        title: 'Solar Inverters & RO',
+        subtitle: 'Hybrid Inverters • Membranes',
+        techCount: '185 Techs',
+        icon: Icons.solar_power_rounded,
+        accent: Color(0xFFD97706),
+        bg: Color(0xFFFFFBEB),
+      ),
+    ],
+  ),
+};
 
 class OwnerRootScreen extends ConsumerStatefulWidget {
   const OwnerRootScreen({super.key});
@@ -62,116 +213,17 @@ class OwnerRootScreen extends ConsumerStatefulWidget {
 }
 
 class _OwnerRootScreenState extends ConsumerState<OwnerRootScreen> {
-  bool _authenticated = false;
-  bool _isRegisterMode = false;
-  bool _otpSent = false;
-  final _companyCtrl = TextEditingController();
-  final _coordinatorCtrl = TextEditingController();
-  final _phoneCtrl = TextEditingController(text: '9845088210');
-  final _otpCtrl = TextEditingController();
-  String _registerSector = 'INDUSTRIAL';
-  String? _authError;
-
   int _tabIndex = 0;
-  int _walletBalanceInr = 32500;
-  final String _amcTier = 'PRO';
-  bool _proPassActive = true;
-
-  // Report & AI Triage state
+  final _searchCtrl = TextEditingController();
   final _assetCtrl = TextEditingController(text: 'Siemens Sinumerik 828D CNC');
   final _symptomCtrl = TextEditingController(
     text: 'F30002 DC Link Overvoltage alarm during spindle deceleration',
   );
-  String _urgency = 'EMERGENCY';
+  String _urgency = 'HIGH';
   bool _triageRan = false;
   String _aiCause = 'Braking resistor open-circuit or DC bus capacitor drift';
-  String _aiCostBand = '₹6,500 – ₹11,500';
+  String _aiCostBand = '₹850 – ₹1,650';
   String _aiSafety = 'Mandatory 415V Lockout-Tagout (LOTO) required before opening drive cabinet.';
-
-  final List<_OwnerLocalJob> _jobs = [
-    _OwnerLocalJob(
-      id: 'JOB-9941',
-      assetName: 'Siemens Sinumerik 828D CNC',
-      industry: 'INDUSTRIAL',
-      symptom: 'Spindle thermal alarm above 4500 RPM',
-      technicianName: 'Raju Kumar Sharma (L2 Senior)',
-      arrivalOtp: '884192',
-      costInr: 9850,
-      status: 'EN_ROUTE',
-    ),
-    _OwnerLocalJob(
-      id: 'JOB-9918',
-      assetName: 'APC Galaxy 250kVA 3-Phase UPS',
-      industry: 'ELECTRONICS',
-      symptom: 'Rectifier cooling blower fault & bypass warning',
-      technicianName: 'Syed Mahmood (L3 Master)',
-      arrivalOtp: '412095',
-      costInr: 14200,
-      status: 'COMPLETED',
-      paid: true,
-      rating: 5,
-    ),
-  ];
-
-  final List<_OwnerAsset> _assets = [
-    const _OwnerAsset(
-      id: 'AST-01',
-      name: 'Siemens Sinumerik 828D CNC',
-      sector: 'INDUSTRIAL',
-      healthPct: 82,
-      note: '84.2 dB vibration drift • Est. RUL 18 hrs',
-    ),
-    const _OwnerAsset(
-      id: 'AST-02',
-      name: 'Tata Ace EV Fleet #14',
-      sector: 'AUTOMOTIVE',
-      healthPct: 95,
-      note: 'OBD-II & BMS telemetry nominal',
-    ),
-    const _OwnerAsset(
-      id: 'AST-03',
-      name: 'APC Galaxy 250kVA 3-Phase UPS',
-      sector: 'ELECTRONICS',
-      healthPct: 98,
-      note: '415V bus balanced • Load 64%',
-    ),
-  ];
-
-  final List<MarketplaceItem> _catalogParts = const [
-    MarketplaceItem(
-      id: 'PART-101',
-      name: 'SKF 7210 ACD Spindle Bearing Kit',
-      category: 'SPARE_PART',
-      industry: 'INDUSTRIAL',
-      qualityBadge: 'OEM Genuine',
-      compatibility: 'Siemens 828D / Haas VF-2',
-      priceInr: 4850,
-      mrpInr: 5600,
-      warrantyMonths: 12,
-    ),
-    MarketplaceItem(
-      id: 'PART-102',
-      name: '47Ω 2kW Dynamic Braking Resistor',
-      category: 'SPARE_PART',
-      industry: 'INDUSTRIAL',
-      qualityBadge: 'Siemens OEM',
-      compatibility: 'Sinamics / Sinumerik 415V',
-      priceInr: 3200,
-      mrpInr: 3800,
-      warrantyMonths: 12,
-    ),
-    MarketplaceItem(
-      id: 'PART-103',
-      name: '24V Axial Rectifier Cooling Blower',
-      category: 'SPARE_PART',
-      industry: 'ELECTRONICS',
-      qualityBadge: 'ISO Certified',
-      compatibility: 'APC Galaxy 250kVA UPS',
-      priceInr: 2450,
-      mrpInr: 2950,
-      warrantyMonths: 6,
-    ),
-  ];
 
   static const _facilities = [
     SelectedLocation(
@@ -192,443 +244,393 @@ class _OwnerRootScreenState extends ConsumerState<OwnerRootScreen> {
       areaCluster: 'Bommasandra Hub',
       etaBadge: '15 mins SLA',
     ),
+    SelectedLocation(
+      label: 'Indiranagar 100ft Rd Office',
+      addressLine: 'Level 3, Tech Park Towers, Indiranagar, Bengaluru 560038',
+      areaCluster: 'Central Bengaluru',
+      etaBadge: '10 mins SLA',
+    ),
+  ];
+
+  static const _languages = [
+    'EN • English',
+    'HI • हिन्दी',
+    'KN • ಕನ್ನಡ',
+    'TA • தமிழ்',
+    'TE • తెలుగు',
   ];
 
   @override
   void dispose() {
-    _companyCtrl.dispose();
-    _coordinatorCtrl.dispose();
-    _phoneCtrl.dispose();
-    _otpCtrl.dispose();
+    _searchCtrl.dispose();
     _assetCtrl.dispose();
     _symptomCtrl.dispose();
     super.dispose();
   }
 
-  void _sendOtp() {
-    if (_isRegisterMode && _companyCtrl.text.trim().length < 2) {
-      setState(() => _authError = 'Enter your company or factory name to register.');
-      return;
-    }
-    final digits = _phoneCtrl.text.replaceAll(RegExp(r'\D'), '');
-    if (digits.length < 10) {
-      setState(() => _authError = 'Enter a valid 10-digit mobile number.');
-      return;
-    }
+  _SectorMeta _metaFor(String industry) {
+    final key = industry.toUpperCase() == 'AUTOMOTIVE' ? 'AUTOMOBILE' : industry.toUpperCase();
+    return _kSectors[key] ?? _kSectors['INDUSTRIAL']!;
+  }
+
+  void _selectSector(String sectorCode) {
+    final meta = _metaFor(sectorCode);
+    ref.read(selectedIndustryProvider.notifier).select(meta.code);
     setState(() {
-      _authError = null;
-      _otpSent = true;
+      _assetCtrl.text = meta.defaultAsset;
+      _symptomCtrl.text = meta.defaultSymptom;
+      _triageRan = false;
     });
   }
 
-  void _verifyOtp() {
-    final code = _otpCtrl.text.replaceAll(RegExp(r'\D'), '');
-    if (code.length != 6) {
-      setState(() => _authError = 'Enter the 6-digit OTP sent to your mobile.');
+  /// Core Guest-First Gate (matching design-system/index.html):
+  /// - If already signed in -> runs [onAuthorized] immediately!
+  /// - If guest -> slides up Service Auth Sheet with real Render OTP verification.
+  ///   Once verified, persists session permanently and immediately executes [onAuthorized].
+  Future<void> _requireAuthForService({
+    required String actionLabel,
+    required VoidCallback onAuthorized,
+    bool startInRegister = false,
+  }) async {
+    final currentUser = ref.read(ownerAuthProvider).valueOrNull;
+    if (currentUser != null) {
+      onAuthorized();
       return;
     }
-    if (_isRegisterMode) {
-      ref.read(selectedIndustryProvider.notifier).state = _registerSector;
+
+    final signedInUser = await showModalBottomSheet<OwnerUser>(
+      context: context,
+      isScrollControlled: true,
+      useSafeArea: true,
+      backgroundColor: Colors.transparent,
+      builder: (ctx) => _OwnerServiceAuthSheet(
+        actionLabel: actionLabel,
+        initialSector: ref.read(selectedIndustryProvider),
+        startInRegister: startInRegister,
+      ),
+    );
+
+    if (signedInUser != null && mounted) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text('Welcome, ${signedInUser.fullName}! Session saved.'),
+          backgroundColor: UptimeTheme.teal600,
+          behavior: SnackBarBehavior.floating,
+        ),
+      );
+      onAuthorized();
     }
-    setState(() {
-      _authError = null;
-      _authenticated = true;
-    });
   }
 
-  void _runAiTriage(String industry) {
+  void _runAiTriage(String sectorCode) {
     setState(() {
       _triageRan = true;
-      if (industry == 'AUTOMOTIVE') {
-        _aiCause = 'EV BMS contactor isolation fault or 12V auxiliary voltage drop';
-        _aiCostBand = '₹3,200 – ₹6,800';
-        _aiSafety = 'Engage HV service disconnect before probing traction harness.';
-      } else if (industry == 'ELECTRONICS') {
-        _aiCause = 'IGBT rectifier thermal latch or aged DC bus filter capacitors';
-        _aiCostBand = '₹4,500 – ₹9,200';
-        _aiSafety = 'Isolate dual AC/battery feeds and verify zero-energy state.';
+      if (sectorCode == 'AUTOMOBILE') {
+        _aiCause = 'EV BMS contactor isolation fault or 12V auxiliary AGM battery sag';
+        _aiCostBand = '₹850 – ₹2,400';
+        _aiSafety = 'Engage HV service disconnect and wear Class 0 insulated gloves before probing.';
+      } else if (sectorCode == 'ELECTRONICS') {
+        _aiCause = 'Outdoor inverter IPM communication drop (Error U4/L5) or aged DC filter cap';
+        _aiCostBand = '₹650 – ₹1,950';
+        _aiSafety = 'Isolate main 230V MCB and discharge DC link capacitors before touching PCB.';
       } else {
-        _aiCause = 'Braking resistor open-circuit or DC bus capacitor drift';
-        _aiCostBand = '₹6,500 – ₹11,500';
-        _aiSafety = 'Mandatory 415V Lockout-Tagout (LOTO) required before opening cabinet.';
+        _aiCause = 'Spindle angular bearing harmonic drift (+4.2 dB) & M65 contactor coil wear';
+        _aiCostBand = '₹850 – ₹1,650';
+        _aiSafety = 'Mandatory 415V Lockout-Tagout (LOTO) required before opening drive cabinet.';
       }
     });
   }
 
-  void _bookTechnician(TechnicianCandidate tech, String industry) {
-    final newId = 'JOB-${9950 + _jobs.length}';
-    final otp = '${400000 + (_jobs.length * 13721) % 500000}';
-    setState(() {
-      _jobs.insert(
-        0,
-        _OwnerLocalJob(
-          id: newId,
-          assetName: _assetCtrl.text.trim().isEmpty ? 'Industrial Asset' : _assetCtrl.text.trim(),
-          industry: industry,
-          symptom: _symptomCtrl.text.trim().isEmpty ? 'Breakdown reported' : _symptomCtrl.text.trim(),
-          technicianName: '${tech.fullName} (L${tech.verificationLevel})',
-          arrivalOtp: otp,
-          costInr: 8900,
-          status: 'MATCHED',
+  Future<void> _bookTechnician(TechnicianCandidate tech, String sectorCode, {String path = 'PATH_C_DIRECT_TECH'}) async {
+    await _requireAuthForService(
+      actionLabel: 'Book ${tech.fullName} (${FormatUtils.formatInr(tech.estimatedQuoteInr)})',
+      onAuthorized: () async {
+        final job = await ref.read(ownerJobsProvider.notifier).createJobWithPath(
+              title: '${_assetCtrl.text.trim().isNotEmpty ? _assetCtrl.text.trim() : _metaFor(sectorCode).defaultAsset} — Field Repair',
+              industry: sectorCode,
+              urgency: _urgency,
+              resolutionPath: path,
+              technician: tech,
+              videoConsultCredited: path == 'ESCALATED_FROM_VIDEO',
+            );
+        if (!mounted) return;
+        setState(() => _tabIndex = 1);
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text('Booked ${tech.fullName} • Job ${job.jobNumber} • Arrival OTP: ${job.arrivalOtp}'),
+            backgroundColor: UptimeTheme.teal600,
+            behavior: SnackBarBehavior.floating,
+          ),
+        );
+      },
+    );
+  }
+
+  Future<void> _startVideoConsult(String sectorCode) async {
+    await _requireAuthForService(
+      actionLabel: 'Start ₹199 Live HD Video Consultation',
+      onAuthorized: () {
+        showDialog<void>(
+          context: context,
+          builder: (ctx) => AlertDialog(
+            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
+            title: const Row(
+              children: [
+                Icon(Icons.videocam_rounded, color: UptimeTheme.teal600),
+                SizedBox(width: 10),
+                Expanded(child: Text('Agora HD Video Consult', style: TextStyle(fontSize: 17, fontWeight: FontWeight.w800))),
+              ],
+            ),
+            content: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  'Connecting you to a certified ${_metaFor(sectorCode).shortName} Level-3 Engineer with live AR pointer.',
+                  style: const TextStyle(fontSize: 13, color: UptimeTheme.gray700),
+                ),
+                const SizedBox(height: 12),
+                Container(
+                  padding: const EdgeInsets.all(12),
+                  decoration: BoxDecoration(
+                    color: UptimeTheme.teal50,
+                    borderRadius: BorderRadius.circular(12),
+                    border: Border.all(color: UptimeTheme.teal100),
+                  ),
+                  child: const Row(
+                    children: [
+                      Icon(Icons.verified_rounded, color: UptimeTheme.teal600, size: 18),
+                      SizedBox(width: 8),
+                      Expanded(
+                        child: Text(
+                          '₹199 fee is 100% credited if an on-site visit is required.',
+                          style: TextStyle(fontSize: 12, fontWeight: FontWeight.w600, color: UptimeTheme.teal900),
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ],
+            ),
+            actions: [
+              TextButton(onPressed: () => Navigator.pop(ctx), child: const Text('Close')),
+              ElevatedButton(
+                onPressed: () {
+                  Navigator.pop(ctx);
+                  ScaffoldMessenger.of(context).showSnackBar(
+                    const SnackBar(
+                      content: Text('Video consult room queued • Engineer joining in ~25 seconds.'),
+                      backgroundColor: UptimeTheme.teal600,
+                      behavior: SnackBarBehavior.floating,
+                    ),
+                  );
+                },
+                child: const Text('Join Room'),
+              ),
+            ],
+          ),
+        );
+      },
+    );
+  }
+
+  Future<void> _triggerHighwaySos() async {
+    await _requireAuthForService(
+      actionLabel: 'Broadcast 60-Second Highway SOS Auction',
+      onAuthorized: () {
+        showDialog<void>(
+          context: context,
+          builder: (ctx) => AlertDialog(
+            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
+            title: const Row(
+              children: [
+                Icon(Icons.sos_rounded, color: UptimeTheme.automobile),
+                SizedBox(width: 10),
+                Expanded(child: Text('60s Highway SOS Live', style: TextStyle(fontSize: 17, fontWeight: FontWeight.w800))),
+              ],
+            ),
+            content: const Text(
+              'Broadcasting your GPS pin to 14 verified EV & Roadside rescue vans within 8 km. Average arrival: 14 minutes.',
+              style: TextStyle(fontSize: 13, height: 1.4),
+            ),
+            actions: [
+              TextButton(onPressed: () => Navigator.pop(ctx), child: const Text('Cancel')),
+              ElevatedButton(
+                style: ElevatedButton.styleFrom(backgroundColor: UptimeTheme.automobile),
+                onPressed: () {
+                  Navigator.pop(ctx);
+                  setState(() => _tabIndex = 1);
+                  ScaffoldMessenger.of(context).showSnackBar(
+                    const SnackBar(
+                      content: Text('SOS Broadcast Active! Arun Prakash (9 min ETA) accepted.'),
+                      backgroundColor: UptimeTheme.automobile,
+                      behavior: SnackBarBehavior.floating,
+                    ),
+                  );
+                },
+                child: const Text('Confirm SOS'),
+              ),
+            ],
+          ),
+        );
+      },
+    );
+  }
+
+  void _openLocationPicker() {
+    final current = ref.read(selectedLocationProvider);
+    showModalBottomSheet<void>(
+      context: context,
+      useSafeArea: true,
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
+      ),
+      builder: (ctx) => Padding(
+        padding: const EdgeInsets.fromLTRB(20, 16, 20, 24),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Center(
+              child: Container(
+                width: 40,
+                height: 4,
+                decoration: BoxDecoration(color: UptimeTheme.gray300, borderRadius: BorderRadius.circular(2)),
+              ),
+            ),
+            const SizedBox(height: 16),
+            const Text('Select Service Location', style: TextStyle(fontSize: 18, fontWeight: FontWeight.w800)),
+            const SizedBox(height: 4),
+            const Text('Choose your plant, fleet yard, or home address for 15-min SLA dispatch.',
+                style: TextStyle(fontSize: 12, color: UptimeTheme.gray500)),
+            const SizedBox(height: 14),
+            ..._facilities.map((loc) {
+              final active = loc.label == current.label;
+              return Padding(
+                padding: const EdgeInsets.only(bottom: 10),
+                child: InkWell(
+                  borderRadius: BorderRadius.circular(14),
+                  onTap: () {
+                    ref.read(selectedLocationProvider.notifier).selectLocation(loc);
+                    Navigator.pop(ctx);
+                  },
+                  child: Container(
+                    padding: const EdgeInsets.all(14),
+                    decoration: BoxDecoration(
+                      color: active ? UptimeTheme.teal50 : Colors.white,
+                      borderRadius: BorderRadius.circular(14),
+                      border: Border.all(
+                        color: active ? UptimeTheme.teal600 : UptimeTheme.gray200,
+                        width: active ? 1.5 : 1,
+                      ),
+                    ),
+                    child: Row(
+                      children: [
+                        Icon(
+                          active ? Icons.location_on_rounded : Icons.location_on_outlined,
+                          color: active ? UptimeTheme.teal600 : UptimeTheme.gray500,
+                        ),
+                        const SizedBox(width: 12),
+                        Expanded(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Text(loc.label, style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 14)),
+                              const SizedBox(height: 2),
+                              Text(loc.addressLine, style: const TextStyle(fontSize: 11, color: UptimeTheme.gray500)),
+                            ],
+                          ),
+                        ),
+                        Container(
+                          padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+                          decoration: BoxDecoration(
+                            color: UptimeTheme.teal100,
+                            borderRadius: BorderRadius.circular(8),
+                          ),
+                          child: Text(loc.etaBadge,
+                              style: const TextStyle(fontSize: 10, fontWeight: FontWeight.w700, color: UptimeTheme.teal900)),
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
+              );
+            }),
+          ],
         ),
-      );
-      _tabIndex = 2;
-    });
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(
-        content: Text('Dispatched ${tech.fullName} ($newId) • Arrival OTP: $otp'),
-        backgroundColor: _kCobalt,
       ),
     );
   }
 
-  void _openAgoraCallSheet(_OwnerLocalJob job, {required bool video}) {
-    bool muted = false;
-    bool camOff = !video;
-    showModalBottomSheet<void>(
-      context: context,
-      isScrollControlled: true,
-      backgroundColor: const Color(0xFF0F172A),
-      builder: (ctx) => StatefulBuilder(
-        builder: (ctx, setModalState) => SafeArea(
-          child: Padding(
-            padding: const EdgeInsets.all(20),
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                Text(
-                  'AGORA RTC • uptime-job-${job.id}',
-                  style: const TextStyle(color: _kTeal, fontSize: 11, fontWeight: FontWeight.w800, letterSpacing: 1),
-                ),
-                const SizedBox(height: 8),
-                Text(
-                  job.technicianName,
-                  style: const TextStyle(color: Colors.white, fontSize: 20, fontWeight: FontWeight.w900),
-                ),
-                Text(
-                  '${job.assetName} • ${camOff ? "Audio Diagnostic Call" : "Live Video Diagnostic Call"}',
-                  style: const TextStyle(color: Colors.white70, fontSize: 12),
-                ),
-                const SizedBox(height: 20),
-                Container(
-                  height: 150,
-                  width: double.infinity,
-                  decoration: BoxDecoration(
-                    color: const Color(0xFF1E293B),
-                    borderRadius: BorderRadius.circular(16),
-                    border: Border.all(color: _kTeal.withValues(alpha: 0.4)),
+  void _cycleLanguage() {
+    final current = ref.read(selectedLanguageProvider);
+    final idx = _languages.indexOf(current);
+    final next = _languages[(idx + 1) % _languages.length];
+    ref.read(selectedLanguageProvider.notifier).select(next);
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(
+        content: Text('Language switched to $next'),
+        duration: const Duration(seconds: 1),
+        behavior: SnackBarBehavior.floating,
+      ),
+    );
+  }
+
+  void _openAddAssetDialog() {
+    _requireAuthForService(
+      actionLabel: 'Register Machine, Vehicle, or Appliance Digital Twin',
+      onAuthorized: () {
+        final nameCtrl = TextEditingController();
+        final modelCtrl = TextEditingController();
+        String sector = ref.read(selectedIndustryProvider);
+        showDialog<void>(
+          context: context,
+          builder: (ctx) => StatefulBuilder(
+            builder: (ctx, setLocal) => AlertDialog(
+              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
+              title: const Text('Register New Asset', style: TextStyle(fontWeight: FontWeight.w800)),
+              content: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  DropdownButtonFormField<String>(
+                    value: sector,
+                    decoration: const InputDecoration(labelText: 'Sector'),
+                    items: const [
+                      DropdownMenuItem(value: 'INDUSTRIAL', child: Text('Industrial Machinery')),
+                      DropdownMenuItem(value: 'AUTOMOBILE', child: Text('Automobile & EV Fleet')),
+                      DropdownMenuItem(value: 'ELECTRONICS', child: Text('Electronics & HVAC')),
+                    ],
+                    onChanged: (v) => setLocal(() => sector = v ?? 'INDUSTRIAL'),
                   ),
-                  child: Center(
-                    child: Icon(
-                      camOff ? Icons.graphic_eq : Icons.videocam,
-                      color: _kTeal,
-                      size: 48,
-                    ),
+                  const SizedBox(height: 12),
+                  TextField(
+                    controller: nameCtrl,
+                    decoration: const InputDecoration(labelText: 'Asset Name', hintText: 'e.g. Haas VF-2 CNC Mill'),
                   ),
-                ),
-                const SizedBox(height: 18),
-                Row(
-                  mainAxisAlignment: MainAxisAlignment.spaceEvenly,
-                  children: [
-                    FilledButton.tonalIcon(
-                      onPressed: () => setModalState(() => muted = !muted),
-                      icon: Icon(muted ? Icons.mic_off : Icons.mic),
-                      label: Text(muted ? 'Unmute' : 'Mute'),
-                    ),
-                    FilledButton.tonalIcon(
-                      onPressed: () => setModalState(() => camOff = !camOff),
-                      icon: Icon(camOff ? Icons.videocam_off : Icons.videocam),
-                      label: Text(camOff ? 'Cam Off' : 'Cam On'),
-                    ),
-                    FilledButton.icon(
-                      style: FilledButton.styleFrom(backgroundColor: Colors.red.shade600),
-                      onPressed: () => Navigator.pop(ctx),
-                      icon: const Icon(Icons.call_end),
-                      label: const Text('End'),
-                    ),
-                  ],
+                  const SizedBox(height: 12),
+                  TextField(
+                    controller: modelCtrl,
+                    decoration: const InputDecoration(labelText: 'Model / Serial Number', hintText: 'e.g. SN-2026-4410'),
+                  ),
+                ],
+              ),
+              actions: [
+                TextButton(onPressed: () => Navigator.pop(ctx), child: const Text('Cancel')),
+                ElevatedButton(
+                  onPressed: () {
+                    if (nameCtrl.text.trim().isEmpty) return;
+                    ref.read(ownerAssetsProvider.notifier).addAsset(
+                          name: nameCtrl.text.trim(),
+                          category: sector,
+                          modelNumber: modelCtrl.text.trim().isEmpty ? 'UPT-REG-2026' : modelCtrl.text.trim(),
+                        );
+                    Navigator.pop(ctx);
+                  },
+                  child: const Text('Save Asset'),
                 ),
               ],
             ),
           ),
-        ),
-      ),
-    );
-  }
-
-  void _openJobDetail(_OwnerLocalJob job) {
-    showModalBottomSheet<void>(
-      context: context,
-      isScrollControlled: true,
-      shape: const RoundedRectangleBorder(
-        borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
-      ),
-      builder: (ctx) {
-        return StatefulBuilder(
-          builder: (ctx, setModalState) {
-            final gst = (job.costInr * 0.18).round();
-            final total = job.costInr + gst;
-            return Padding(
-              padding: const EdgeInsets.fromLTRB(20, 16, 20, 28),
-              child: Column(
-                mainAxisSize: MainAxisSize.min,
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Center(
-                    child: Container(
-                      width: 40,
-                      height: 4,
-                      decoration: BoxDecoration(
-                        color: Colors.grey.shade300,
-                        borderRadius: BorderRadius.circular(2),
-                      ),
-                    ),
-                  ),
-                  const SizedBox(height: 14),
-                  Row(
-                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                    children: [
-                      Text(
-                        job.id,
-                        style: const TextStyle(fontWeight: FontWeight.w800, color: _kCobalt),
-                      ),
-                      Chip(
-                        label: Text(
-                          job.status.replaceAll('_', ' '),
-                          style: const TextStyle(fontSize: 11, fontWeight: FontWeight.w700),
-                        ),
-                        backgroundColor: _kTeal.withOpacity(0.18),
-                      ),
-                    ],
-                  ),
-                  Text(
-                    job.assetName,
-                    style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w800),
-                  ),
-                  const SizedBox(height: 4),
-                  Text(job.symptom, style: const TextStyle(color: _kMuted, fontSize: 13)),
-                  const SizedBox(height: 12),
-                  Container(
-                    padding: const EdgeInsets.all(14),
-                    decoration: BoxDecoration(
-                      color: _kInk,
-                      borderRadius: BorderRadius.circular(14),
-                    ),
-                    child: Row(
-                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                      children: [
-                        Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            const Text(
-                              'ASSIGNED SPECIALIST',
-                              style: TextStyle(color: Colors.white60, fontSize: 10, letterSpacing: 1),
-                            ),
-                            const SizedBox(height: 2),
-                            Text(
-                              job.technicianName,
-                              style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w700),
-                            ),
-                          ],
-                        ),
-                        Column(
-                          crossAxisAlignment: CrossAxisAlignment.end,
-                          children: [
-                            const Text(
-                              'ARRIVAL OTP',
-                              style: TextStyle(color: _kTeal, fontSize: 10, letterSpacing: 1),
-                            ),
-                            Text(
-                              job.arrivalOtp,
-                              style: const TextStyle(
-                                color: Colors.white,
-                                fontSize: 18,
-                                fontWeight: FontWeight.w900,
-                                letterSpacing: 2,
-                              ),
-                            ),
-                          ],
-                        ),
-                      ],
-                    ),
-                  ),
-                  const SizedBox(height: 12),
-                  Row(
-                    children: [
-                      Expanded(
-                        child: FilledButton.icon(
-                          style: FilledButton.styleFrom(backgroundColor: const Color(0xFF059669)),
-                          onPressed: () => _openAgoraCallSheet(job, video: true),
-                          icon: const Icon(Icons.videocam_outlined, size: 18),
-                          label: const Text('Video Call'),
-                        ),
-                      ),
-                      const SizedBox(width: 8),
-                      Expanded(
-                        child: OutlinedButton.icon(
-                          onPressed: () => _openAgoraCallSheet(job, video: false),
-                          icon: const Icon(Icons.call_outlined, size: 18),
-                          label: const Text('Audio Call'),
-                        ),
-                      ),
-                    ],
-                  ),
-                  const SizedBox(height: 14),
-                  Container(
-                    padding: const EdgeInsets.all(12),
-                    decoration: BoxDecoration(
-                      color: const Color(0xFFF8FAFC),
-                      borderRadius: BorderRadius.circular(12),
-                      border: Border.all(color: const Color(0xFFE2E8F0)),
-                    ),
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        const Row(
-                          children: [
-                            Icon(Icons.photo_camera_outlined, size: 16, color: _kCobalt),
-                            SizedBox(width: 6),
-                            Text(
-                              'Before / After Repair Evidence (Cloudinary)',
-                              style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w800, color: _kInk),
-                            ),
-                          ],
-                        ),
-                        const SizedBox(height: 8),
-                        Row(
-                          children: [
-                            Expanded(
-                              child: Container(
-                                padding: const EdgeInsets.all(10),
-                                decoration: BoxDecoration(
-                                  color: Colors.white,
-                                  borderRadius: BorderRadius.circular(10),
-                                  border: Border.all(color: const Color(0xFFE2E8F0)),
-                                ),
-                                child: const Column(
-                                  crossAxisAlignment: CrossAxisAlignment.start,
-                                  children: [
-                                    Icon(Icons.warning_amber_rounded, color: _kSafetyOrange, size: 20),
-                                    SizedBox(height: 4),
-                                    Text('Pre-Repair Fault', style: TextStyle(fontSize: 11, fontWeight: FontWeight.w700)),
-                                    Text('Uploaded • LOTO Verified', style: TextStyle(fontSize: 10, color: _kMuted)),
-                                  ],
-                                ),
-                              ),
-                            ),
-                            const SizedBox(width: 8),
-                            Expanded(
-                              child: Container(
-                                padding: const EdgeInsets.all(10),
-                                decoration: BoxDecoration(
-                                  color: Colors.white,
-                                  borderRadius: BorderRadius.circular(10),
-                                  border: Border.all(color: const Color(0xFFE2E8F0)),
-                                ),
-                                child: Column(
-                                  crossAxisAlignment: CrossAxisAlignment.start,
-                                  children: [
-                                    Icon(
-                                      job.status == 'COMPLETED' ? Icons.verified : Icons.hourglass_bottom,
-                                      color: job.status == 'COMPLETED' ? _kTeal : _kMuted,
-                                      size: 20,
-                                    ),
-                                    const SizedBox(height: 4),
-                                    const Text('Post-Repair Proof', style: TextStyle(fontSize: 11, fontWeight: FontWeight.w700)),
-                                    Text(
-                                      job.status == 'COMPLETED' ? 'Verified • Cloudinary' : 'Awaiting completion',
-                                      style: const TextStyle(fontSize: 10, color: _kMuted),
-                                    ),
-                                  ],
-                                ),
-                              ),
-                            ),
-                          ],
-                        ),
-                      ],
-                    ),
-                  ),
-                  const SizedBox(height: 14),
-                  if (job.status != 'COMPLETED')
-                    SizedBox(
-                      width: double.infinity,
-                      child: FilledButton(
-                        style: FilledButton.styleFrom(backgroundColor: _kCobalt),
-                        onPressed: () {
-                          const order = ['MATCHED', 'EN_ROUTE', 'ARRIVED', 'IN_PROGRESS', 'COMPLETED'];
-                          final idx = order.indexOf(job.status);
-                          if (idx >= 0 && idx < order.length - 1) {
-                            setState(() => job.status = order[idx + 1]);
-                            setModalState(() {});
-                          }
-                        },
-                        child: Text(
-                          job.status == 'MATCHED'
-                              ? 'Mark Specialist En Route'
-                              : job.status == 'EN_ROUTE'
-                                  ? 'Confirm 500m Geofence Arrival'
-                                  : job.status == 'ARRIVED'
-                                      ? 'Verify OTP & Start Repair'
-                                      : 'Complete Handover & Seal SHA-256',
-                        ),
-                      ),
-                    ),
-                  if (job.status == 'COMPLETED' && !job.paid) ...[
-                    const SizedBox(height: 8),
-                    Row(
-                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                      children: [
-                        Text('Total incl. 18% GST (${FormatUtils.formatInr(gst)})'),
-                        Text(
-                          FormatUtils.formatInr(total),
-                          style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 16),
-                        ),
-                      ],
-                    ),
-                    const SizedBox(height: 8),
-                    SizedBox(
-                      width: double.infinity,
-                      child: FilledButton(
-                        style: FilledButton.styleFrom(backgroundColor: _kSafetyOrange),
-                        onPressed: () {
-                          setState(() {
-                            job.paid = true;
-                            _walletBalanceInr = (_walletBalanceInr - total).clamp(0, 9999999);
-                          });
-                          setModalState(() {});
-                        },
-                        child: Text('Pay ${FormatUtils.formatInr(total)} via Corporate Wallet'),
-                      ),
-                    ),
-                  ],
-                  if (job.status == 'COMPLETED' && job.paid && job.rating == null) ...[
-                    const SizedBox(height: 10),
-                    const Text('Sealed 48h Double-Blind Rating', style: TextStyle(fontWeight: FontWeight.w700)),
-                    Row(
-                      children: List.generate(
-                        5,
-                        (i) => IconButton(
-                          icon: const Icon(Icons.star_rounded, color: Colors.amber),
-                          onPressed: () {
-                            setState(() => job.rating = i + 1);
-                            setModalState(() {});
-                          },
-                        ),
-                      ),
-                    ),
-                  ],
-                  if (job.rating != null)
-                    Padding(
-                      padding: const EdgeInsets.only(top: 8),
-                      child: Text(
-                        '✓ Escrow settled & rated ${job.rating}/5 stars',
-                        style: const TextStyle(color: Colors.green, fontWeight: FontWeight.w700),
-                      ),
-                    ),
-                ],
-              ),
-            );
-          },
         );
       },
     );
@@ -636,57 +638,126 @@ class _OwnerRootScreenState extends ConsumerState<OwnerRootScreen> {
 
   @override
   Widget build(BuildContext context) {
-    if (!_authenticated) {
-      return _buildLoginScreen(context);
-    }
-
+    final authAsync = ref.watch(ownerAuthProvider);
+    final user = authAsync.valueOrNull;
     final location = ref.watch(selectedLocationProvider);
+    final sectorCode = ref.watch(selectedIndustryProvider);
+    final meta = _metaFor(sectorCode);
+    final lang = ref.watch(selectedLanguageProvider);
     final cart = ref.watch(cartProvider);
 
     return Scaffold(
       appBar: AppBar(
-        titleSpacing: 16,
-        title: GestureDetector(
-          onTap: () => _showFacilityPicker(context),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Row(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  const Icon(Icons.location_on_rounded, size: 16, color: _kCobalt),
-                  const SizedBox(width: 4),
-                  Flexible(
-                    child: Text(
-                      location.label,
-                      overflow: TextOverflow.ellipsis,
-                      style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w800),
-                    ),
+        backgroundColor: Colors.white,
+        surfaceTintColor: Colors.transparent,
+        elevation: 0,
+        toolbarHeight: 66,
+        bottom: const PreferredSize(
+          preferredSize: Size.fromHeight(1),
+          child: Divider(height: 1, color: UptimeTheme.gray200),
+        ),
+        titleSpacing: 14,
+        title: InkWell(
+          onTap: _openLocationPicker,
+          borderRadius: BorderRadius.circular(12),
+          child: Padding(
+            padding: const EdgeInsets.symmetric(vertical: 4),
+            child: Row(
+              children: [
+                Container(
+                  width: 36,
+                  height: 36,
+                  decoration: BoxDecoration(
+                    color: UptimeTheme.teal50,
+                    borderRadius: BorderRadius.circular(11),
+                    border: Border.all(color: UptimeTheme.teal100),
                   ),
-                  const Icon(Icons.keyboard_arrow_down_rounded, size: 18),
-                ],
-              ),
-              Text(
-                '${location.areaCluster} • ${location.etaBadge}',
-                style: const TextStyle(fontSize: 11, color: _kMuted),
-              ),
-            ],
+                  child: const Icon(Icons.location_on_rounded, color: UptimeTheme.teal600, size: 20),
+                ),
+                const SizedBox(width: 10),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Row(
+                        children: [
+                          Flexible(
+                            child: Text(
+                              location.label,
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: const TextStyle(
+                                fontSize: 14,
+                                fontWeight: FontWeight.w800,
+                                color: UptimeTheme.dark,
+                              ),
+                            ),
+                          ),
+                          const Icon(Icons.keyboard_arrow_down_rounded, size: 18, color: UptimeTheme.teal600),
+                        ],
+                      ),
+                      Text(
+                        '${location.areaCluster} • ${location.etaBadge}',
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: const TextStyle(fontSize: 11, color: UptimeTheme.gray500, fontWeight: FontWeight.w500),
+                      ),
+                    ],
+                  ),
+                ),
+              ],
+            ),
           ),
         ),
         actions: [
-          IconButton(
-            tooltip: 'Toggle theme',
-            icon: const Icon(Icons.brightness_6_outlined),
-            onPressed: () => ref.read(themeModeProvider.notifier).toggle(),
+          InkWell(
+            onTap: _cycleLanguage,
+            borderRadius: BorderRadius.circular(10),
+            child: Container(
+              padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 6),
+              decoration: BoxDecoration(
+                color: UptimeTheme.gray100,
+                borderRadius: BorderRadius.circular(10),
+                border: Border.all(color: UptimeTheme.gray200),
+              ),
+              child: Text(
+                lang.split(' ').first,
+                style: const TextStyle(fontSize: 11, fontWeight: FontWeight.w800, color: UptimeTheme.gray700),
+              ),
+            ),
           ),
-          if (cart.isNotEmpty)
+          const SizedBox(width: 8),
+          if (user == null)
             Padding(
               padding: const EdgeInsets.only(right: 12),
-              child: Badge(
-                label: Text('${cart.length}'),
-                child: IconButton(
-                  icon: const Icon(Icons.shopping_cart_outlined),
-                  onPressed: () => setState(() => _tabIndex = 3),
+              child: TextButton(
+                style: TextButton.styleFrom(
+                  backgroundColor: UptimeTheme.teal600,
+                  foregroundColor: Colors.white,
+                  padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+                  minimumSize: const Size(64, 36),
+                  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
+                ),
+                onPressed: () => _requireAuthForService(
+                  actionLabel: 'Sign in to manage bookings, escrow & assets',
+                  onAuthorized: () {},
+                ),
+                child: const Text('Sign In', style: TextStyle(fontSize: 12, fontWeight: FontWeight.w800)),
+              ),
+            )
+          else
+            Padding(
+              padding: const EdgeInsets.only(right: 12),
+              child: InkWell(
+                onTap: () => setState(() => _tabIndex = 4),
+                borderRadius: BorderRadius.circular(20),
+                child: CircleAvatar(
+                  radius: 17,
+                  backgroundColor: UptimeTheme.teal600,
+                  child: Text(
+                    user.fullName.trim().isNotEmpty ? user.fullName.trim()[0].toUpperCase() : 'U',
+                    style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w800, fontSize: 14),
+                  ),
                 ),
               ),
             ),
@@ -695,420 +766,819 @@ class _OwnerRootScreenState extends ConsumerState<OwnerRootScreen> {
       body: IndexedStack(
         index: _tabIndex,
         children: [
-          _buildHomeTab(context),
-          _buildReportTab(context),
-          _buildJobsTab(context),
-          _buildAssetsAndPartsTab(context),
-          _buildAccountTab(context),
+          _buildHomeTab(meta, user),
+          _buildJobsTab(meta, user),
+          _buildAssetsTab(meta),
+          _buildSparesTab(meta, cart),
+          _buildAccountTab(user, location, lang),
         ],
       ),
+      floatingActionButton: _tabIndex == 0 && meta.code == 'AUTOMOBILE'
+          ? FloatingActionButton.extended(
+              backgroundColor: UptimeTheme.automobile,
+              foregroundColor: Colors.white,
+              onPressed: _triggerHighwaySos,
+              icon: const Icon(Icons.sos_rounded),
+              label: const Text('60s Highway SOS', style: TextStyle(fontWeight: FontWeight.w800)),
+            )
+          : null,
       bottomNavigationBar: NavigationBar(
         selectedIndex: _tabIndex,
+        backgroundColor: Colors.white,
+        surfaceTintColor: Colors.transparent,
+        indicatorColor: UptimeTheme.teal100,
         onDestinationSelected: (i) => setState(() => _tabIndex = i),
-        destinations: const [
-          NavigationDestination(icon: Icon(Icons.home_outlined), selectedIcon: Icon(Icons.home), label: 'Home'),
-          NavigationDestination(icon: Icon(Icons.bolt_outlined), selectedIcon: Icon(Icons.bolt), label: 'AI Triage'),
-          NavigationDestination(icon: Icon(Icons.assignment_outlined), selectedIcon: Icon(Icons.assignment), label: 'Jobs'),
-          NavigationDestination(icon: Icon(Icons.precision_manufacturing_outlined), selectedIcon: Icon(Icons.precision_manufacturing), label: 'Assets'),
-          NavigationDestination(icon: Icon(Icons.person_outline), selectedIcon: Icon(Icons.person), label: 'Account'),
+        destinations: [
+          const NavigationDestination(
+            icon: Icon(Icons.home_outlined),
+            selectedIcon: Icon(Icons.home_rounded, color: UptimeTheme.teal700),
+            label: 'Home',
+          ),
+          const NavigationDestination(
+            icon: Icon(Icons.engineering_outlined),
+            selectedIcon: Icon(Icons.engineering_rounded, color: UptimeTheme.teal700),
+            label: 'Jobs',
+          ),
+          const NavigationDestination(
+            icon: Icon(Icons.memory_outlined),
+            selectedIcon: Icon(Icons.memory_rounded, color: UptimeTheme.teal700),
+            label: 'Assets',
+          ),
+          NavigationDestination(
+            icon: Badge(
+              isLabelVisible: cart.isNotEmpty,
+              label: Text('${cart.length}'),
+              child: const Icon(Icons.shopping_bag_outlined),
+            ),
+            selectedIcon: Badge(
+              isLabelVisible: cart.isNotEmpty,
+              label: Text('${cart.length}'),
+              child: const Icon(Icons.shopping_bag_rounded, color: UptimeTheme.teal700),
+            ),
+            label: 'Spares',
+          ),
+          const NavigationDestination(
+            icon: Icon(Icons.person_outline_rounded),
+            selectedIcon: Icon(Icons.person_rounded, color: UptimeTheme.teal700),
+            label: 'Account',
+          ),
         ],
       ),
     );
   }
 
-  void _showFacilityPicker(BuildContext context) {
-    showModalBottomSheet<void>(
-      context: context,
-      builder: (ctx) => SafeArea(
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            const Padding(
-              padding: EdgeInsets.all(16),
-              child: Text('Select Active Facility', style: TextStyle(fontSize: 16, fontWeight: FontWeight.w800)),
-            ),
-            ..._facilities.map(
-              (f) => ListTile(
-                leading: const Icon(Icons.factory_outlined, color: _kCobalt),
-                title: Text(f.label, style: const TextStyle(fontWeight: FontWeight.w700)),
-                subtitle: Text(f.addressLine, maxLines: 1, overflow: TextOverflow.ellipsis),
-                trailing: Text(f.etaBadge, style: const TextStyle(color: _kCobalt, fontWeight: FontWeight.w700, fontSize: 12)),
-                onTap: () {
-                  ref.read(selectedLocationProvider.notifier).selectLocation(f);
-                  Navigator.pop(ctx);
-                },
-              ),
-            ),
-          ],
-        ),
-      ),
-    );
-  }
+  // ── TAB 0: 3-PORTAL HOME COMMAND HUB (Guest-First Free Browse) ───────────
+  Widget _buildHomeTab(_SectorMeta meta, OwnerUser? user) {
+    final techsAsync = ref.watch(rankedTechniciansProvider(meta.code));
+    final wikiArticles = ref.watch(wikiArticlesProvider);
 
-  Widget _buildLoginScreen(BuildContext context) {
-    return Scaffold(
-      body: SafeArea(
-        child: Center(
-          child: SingleChildScrollView(
-            padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 14),
-            child: ConstrainedBox(
-              constraints: const BoxConstraints(maxWidth: 420),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  const Align(
-                    alignment: Alignment.centerLeft,
-                    child: UptimeBrandLogo(size: 48),
+    return ListView(
+      padding: const EdgeInsets.fromLTRB(16, 10, 16, 90),
+      children: [
+        // Guest Banner (Friendly, non-blocking)
+        if (user == null) ...[
+          Container(
+            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+            decoration: BoxDecoration(
+              color: UptimeTheme.teal50,
+              borderRadius: BorderRadius.circular(12),
+              border: Border.all(color: UptimeTheme.teal100),
+            ),
+            child: Row(
+              children: [
+                const Icon(Icons.explore_rounded, color: UptimeTheme.teal600, size: 18),
+                const SizedBox(width: 8),
+                const Expanded(
+                  child: Text(
+                    'Guest Mode • Browse freely, sign in only to book.',
+                    style: TextStyle(fontSize: 11, fontWeight: FontWeight.w700, color: UptimeTheme.teal900),
                   ),
-                  const SizedBox(height: 10),
-                  Text(
-                    AppConfig.appName,
-                    style: const TextStyle(fontSize: 24, fontWeight: FontWeight.w900, letterSpacing: -0.5),
+                ),
+                TextButton(
+                  style: TextButton.styleFrom(
+                    minimumSize: const Size(52, 30),
+                    padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
+                    tapTargetSize: MaterialTapTargetSize.shrinkWrap,
                   ),
-                  const SizedBox(height: 2),
-                  const Text(
-                    AppConfig.tagline,
-                    style: TextStyle(fontSize: 13, color: _kMuted, fontWeight: FontWeight.w600),
+                  onPressed: () => _requireAuthForService(
+                    actionLabel: 'Sign in or create your UPTIME Owner account',
+                    onAuthorized: () {},
                   ),
-                  const SizedBox(height: 10),
-                  Wrap(
-                    spacing: 6,
-                    runSpacing: 6,
-                    children: [
-                      _authPill('15-Min SLA', _kCobalt),
-                      _authPill('Gemini AI Triage', _kSafetyOrange),
-                      _authPill('18% GST Escrow', const Color(0xFF059669)),
-                    ],
-                  ),
-                  const SizedBox(height: 12),
-                  SegmentedButton<bool>(
-                    segments: const [
-                      ButtonSegment<bool>(value: false, label: Text('Sign In'), icon: Icon(Icons.login, size: 16)),
-                      ButtonSegment<bool>(
-                        value: true,
-                        label: Text('New Register'),
-                        icon: Icon(Icons.person_add_alt_1, size: 16),
-                      ),
-                    ],
-                    selected: {_isRegisterMode},
-                    onSelectionChanged: (s) {
-                      setState(() {
-                        _isRegisterMode = s.first;
-                        _otpSent = false;
-                        _authError = null;
-                        _otpCtrl.clear();
-                      });
-                    },
-                  ),
-                  const SizedBox(height: 12),
-                  if (_authError != null)
-                    Container(
-                      margin: const EdgeInsets.only(bottom: 10),
-                      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
-                      decoration: BoxDecoration(
-                        color: Colors.red.shade50,
-                        borderRadius: BorderRadius.circular(10),
-                        border: Border.all(color: Colors.red.shade200),
-                      ),
-                      child: Text(_authError!, style: TextStyle(color: Colors.red.shade800, fontSize: 12)),
-                    ),
-                  if (_isRegisterMode) ...[
-                    TextField(
-                      controller: _companyCtrl,
-                      decoration: const InputDecoration(
-                        labelText: 'Company / Factory / Fleet Name *',
-                        prefixIcon: Icon(Icons.business_outlined),
-                        border: OutlineInputBorder(),
-                      ),
-                    ),
-                    const SizedBox(height: 12),
-                    TextField(
-                      controller: _coordinatorCtrl,
-                      decoration: const InputDecoration(
-                        labelText: 'Coordinator Name',
-                        prefixIcon: Icon(Icons.person_outline),
-                        border: OutlineInputBorder(),
-                      ),
-                    ),
-                    const SizedBox(height: 12),
-                    DropdownButtonFormField<String>(
-                      value: _registerSector,
-                      decoration: const InputDecoration(
-                        labelText: 'Primary Equipment Sector',
-                        prefixIcon: Icon(Icons.precision_manufacturing_outlined),
-                        border: OutlineInputBorder(),
-                      ),
-                      items: const [
-                        DropdownMenuItem(value: 'INDUSTRIAL', child: Text('Industrial Machinery & CNC')),
-                        DropdownMenuItem(value: 'AUTOMOTIVE', child: Text('Commercial & EV Fleets')),
-                        DropdownMenuItem(value: 'ELECTRONICS', child: Text('Cleanroom & Power UPS')),
-                      ],
-                      onChanged: (v) {
-                        if (v != null) setState(() => _registerSector = v);
-                      },
-                    ),
-                    const SizedBox(height: 12),
-                  ],
-                  TextField(
-                    controller: _phoneCtrl,
-                    keyboardType: TextInputType.phone,
-                    decoration: const InputDecoration(
-                      labelText: 'Mobile Number (+91)',
-                      prefixIcon: Icon(Icons.phone_outlined),
-                      border: OutlineInputBorder(),
-                    ),
-                  ),
-                  if (_otpSent) ...[
-                    const SizedBox(height: 14),
-                    TextField(
-                      controller: _otpCtrl,
-                      keyboardType: TextInputType.number,
-                      maxLength: 6,
-                      decoration: const InputDecoration(
-                        labelText: '6-Digit OTP',
-                        prefixIcon: Icon(Icons.lock_outline),
-                        border: OutlineInputBorder(),
-                      ),
-                    ),
-                  ],
-                  const SizedBox(height: 18),
-                  FilledButton(
-                    style: FilledButton.styleFrom(
-                      backgroundColor: _otpSent ? _kSafetyOrange : _kCobalt,
-                      padding: const EdgeInsets.symmetric(vertical: 15),
-                    ),
-                    onPressed: _otpSent ? _verifyOtp : _sendOtp,
-                    child: Text(
-                      _otpSent
-                          ? 'Verify OTP & Continue'
-                          : (_isRegisterMode ? 'Register & Send OTP' : 'Send OTP'),
-                      style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 15),
-                    ),
-                  ),
-                ],
-              ),
+                  child: const Text('Sign In', style: TextStyle(fontSize: 12, fontWeight: FontWeight.w800, color: UptimeTheme.teal700)),
+                ),
+              ],
+            ),
+          ),
+          const SizedBox(height: 10),
+        ],
+
+        // Search Bar (Urban Company / Zomato style)
+        TextField(
+          controller: _searchCtrl,
+          onSubmitted: (q) {
+            if (q.trim().isNotEmpty) {
+              _symptomCtrl.text = q.trim();
+              setState(() => _tabIndex = 1);
+            }
+          },
+          decoration: InputDecoration(
+            isDense: true,
+            hintText: meta.searchHint,
+            hintStyle: const TextStyle(fontSize: 13, color: UptimeTheme.gray500),
+            prefixIcon: const Icon(Icons.search_rounded, color: UptimeTheme.gray500),
+            suffixIcon: IconButton(
+              tooltip: 'AI Fault Triage',
+              icon: const Icon(Icons.mic_rounded, color: UptimeTheme.teal600),
+              onPressed: () => setState(() => _tabIndex = 1),
             ),
           ),
         ),
-      ),
-    );
-  }
+        const SizedBox(height: 10),
 
-  Widget _authPill(String text, Color color) {
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
-      decoration: BoxDecoration(
-        color: color.withOpacity(0.1),
-        borderRadius: BorderRadius.circular(20),
-        border: Border.all(color: color.withOpacity(0.25)),
-      ),
-      child: Text(
-        text,
-        style: TextStyle(fontSize: 11, fontWeight: FontWeight.w700, color: color),
-      ),
-    );
-  }
-
-  Widget _buildHomeTab(BuildContext context) {
-    final activeJob = _jobs.where((j) => j.status != 'COMPLETED').firstOrNull;
-    return ListView(
-      padding: const EdgeInsets.all(16),
-      children: [
+        // Explicit 3-Sector Portal Switcher: Industries | Automobile | Electronics
+        const Text(
+          'CHOOSE SERVICE SECTOR',
+          style: TextStyle(fontSize: 10, fontWeight: FontWeight.w800, letterSpacing: 0.8, color: UptimeTheme.gray500),
+        ),
+        const SizedBox(height: 6),
         Container(
-          padding: const EdgeInsets.all(18),
+          padding: const EdgeInsets.all(4),
           decoration: BoxDecoration(
-            gradient: const LinearGradient(colors: [_kCobalt, Color(0xFF1E3A8A)]),
+            color: UptimeTheme.gray100,
+            borderRadius: BorderRadius.circular(14),
+            border: Border.all(color: UptimeTheme.gray200),
+          ),
+          child: Row(
+            children: ['INDUSTRIAL', 'AUTOMOBILE', 'ELECTRONICS'].map((code) {
+              final item = _kSectors[code]!;
+              final active = meta.code == code;
+              return Expanded(
+                child: InkWell(
+                  borderRadius: BorderRadius.circular(10),
+                  onTap: () => _selectSector(code),
+                  child: AnimatedContainer(
+                    duration: const Duration(milliseconds: 180),
+                    padding: const EdgeInsets.symmetric(vertical: 8, horizontal: 6),
+                    decoration: BoxDecoration(
+                      color: active ? Colors.white : Colors.transparent,
+                      borderRadius: BorderRadius.circular(10),
+                      border: active ? Border.all(color: item.accent.withValues(alpha: 0.35)) : null,
+                      boxShadow: active
+                          ? const [BoxShadow(color: Color(0x0D0F172A), blurRadius: 8, offset: Offset(0, 2))]
+                          : null,
+                    ),
+                    child: Column(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Icon(item.icon, size: 19, color: active ? item.accent : UptimeTheme.gray500),
+                        const SizedBox(height: 3),
+                        Text(
+                          item.shortName,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: TextStyle(
+                            fontSize: 12,
+                            fontWeight: active ? FontWeight.w800 : FontWeight.w600,
+                            color: active ? UptimeTheme.dark : UptimeTheme.gray500,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
+              );
+            }).toList(),
+          ),
+        ),
+        const SizedBox(height: 10),
+
+        // Luminous Light-Theme Sector Hero Card (Zero dark black blocks!)
+        Container(
+          padding: const EdgeInsets.all(15),
+          decoration: BoxDecoration(
+            gradient: UptimeTheme.industryGradient(meta.code),
             borderRadius: BorderRadius.circular(20),
+            border: Border.all(color: meta.accent.withValues(alpha: 0.25)),
           ),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              const Text(
-                'Machine, Vehicle or Device Down?',
-                style: TextStyle(color: Colors.white, fontSize: 19, fontWeight: FontWeight.w800),
+              Row(
+                children: [
+                  Container(
+                    padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+                    decoration: BoxDecoration(
+                      color: meta.softBg,
+                      borderRadius: BorderRadius.circular(20),
+                      border: Border.all(color: meta.accent.withValues(alpha: 0.3)),
+                    ),
+                    child: Text(
+                      meta.badge.toUpperCase(),
+                      style: TextStyle(fontSize: 10, fontWeight: FontWeight.w800, color: meta.accent, letterSpacing: 0.5),
+                    ),
+                  ),
+                  const Spacer(),
+                  Icon(meta.icon, color: meta.accent, size: 24),
+                ],
+              ),
+              const SizedBox(height: 10),
+              Text(
+                meta.heroTitle,
+                style: const TextStyle(fontSize: 19, fontWeight: FontWeight.w900, color: UptimeTheme.dark, height: 1.2),
               ),
               const SizedBox(height: 6),
-              const Text(
-                'Run AI fault triage or dispatch a verified 415V specialist with 15-minute arrival SLA.',
-                style: TextStyle(color: Colors.white70, fontSize: 13),
+              Text(
+                meta.heroSub,
+                style: const TextStyle(fontSize: 13, color: UptimeTheme.gray700, height: 1.4),
               ),
               const SizedBox(height: 14),
               Row(
                 children: [
                   Expanded(
-                    child: FilledButton.icon(
-                      style: FilledButton.styleFrom(backgroundColor: _kSafetyOrange),
-                      onPressed: () => setState(() => _tabIndex = 1),
-                      icon: const Icon(Icons.bolt_rounded, size: 18),
-                      label: const Text('Report Breakdown'),
+                    child: ElevatedButton.icon(
+                      style: ElevatedButton.styleFrom(
+                        backgroundColor: UptimeTheme.teal600,
+                        foregroundColor: Colors.white,
+                      ),
+                      onPressed: () {
+                        final list = techsAsync.valueOrNull;
+                        if (list != null && list.isNotEmpty) {
+                          _bookTechnician(list.first, meta.code);
+                        } else {
+                          setState(() => _tabIndex = 1);
+                        }
+                      },
+                      icon: const Icon(Icons.flash_on_rounded, size: 18),
+                      label: const Text('Book Technician'),
                     ),
+                  ),
+                  const SizedBox(width: 10),
+                  OutlinedButton(
+                    onPressed: () {
+                      _runAiTriage(meta.code);
+                      setState(() => _tabIndex = 1);
+                    },
+                    child: const Text('Free AI Triage'),
                   ),
                 ],
               ),
             ],
           ),
         ),
-        const SizedBox(height: 16),
-        if (activeJob != null) ...[
-          const Text('Active Dispatch', style: TextStyle(fontSize: 15, fontWeight: FontWeight.w800)),
-          const SizedBox(height: 8),
-          Card(
-            child: ListTile(
-              onTap: () => _openJobDetail(activeJob),
-              leading: const CircleAvatar(
-                backgroundColor: _kCobalt,
-                child: Icon(Icons.engineering_rounded, color: Colors.white),
-              ),
-              title: Text(activeJob.assetName, style: const TextStyle(fontWeight: FontWeight.w700)),
-              subtitle: Text('${activeJob.technicianName} • OTP: ${activeJob.arrivalOtp}'),
-              trailing: Chip(
-                label: Text(activeJob.status.replaceAll('_', ' '), style: const TextStyle(fontSize: 10)),
-              ),
-            ),
-          ),
-          const SizedBox(height: 16),
-        ],
+        const SizedBox(height: 14),
+
+        // 3-Path Quick Resolution Shortcuts (matching design-system/index.html S04)
         Row(
           children: [
             Expanded(
-              child: _kpiTile('Corporate Wallet', FormatUtils.formatInr(_walletBalanceInr), _kCobalt),
+              child: _QuickShortcutCard(
+                icon: Icons.auto_awesome_rounded,
+                title: 'AI Triage',
+                subtitle: 'Free diagnosis',
+                color: UptimeTheme.industrial,
+                bg: UptimeTheme.industrialBg,
+                onTap: () {
+                  _runAiTriage(meta.code);
+                  setState(() => _tabIndex = 1);
+                },
+              ),
             ),
             const SizedBox(width: 10),
             Expanded(
-              child: _kpiTile('Assets Monitored', '${_assets.length} Units', _kTeal),
+              child: _QuickShortcutCard(
+                icon: Icons.videocam_rounded,
+                title: 'Video Call',
+                subtitle: '₹199 consult',
+                color: UptimeTheme.teal600,
+                bg: UptimeTheme.teal50,
+                onTap: () => _startVideoConsult(meta.code),
+              ),
+            ),
+            const SizedBox(width: 10),
+            Expanded(
+              child: _QuickShortcutCard(
+                icon: Icons.handyman_rounded,
+                title: 'On-Site Tech',
+                subtitle: '18-min SLA',
+                color: UptimeTheme.amber600,
+                bg: UptimeTheme.amber50,
+                onTap: () {
+                  final list = techsAsync.valueOrNull;
+                  if (list != null && list.isNotEmpty) {
+                    _bookTechnician(list.first, meta.code);
+                  } else {
+                    setState(() => _tabIndex = 1);
+                  }
+                },
+              ),
             ),
           ],
         ),
-        const SizedBox(height: 16),
-        const Text('Recent Service History', style: TextStyle(fontSize: 15, fontWeight: FontWeight.w800)),
-        const SizedBox(height: 8),
-        ..._jobs.map(
-          (j) => Card(
-            child: ListTile(
-              onTap: () => _openJobDetail(j),
-              title: Text('${j.id} • ${j.assetName}', style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 14)),
-              subtitle: Text(j.symptom, maxLines: 1, overflow: TextOverflow.ellipsis),
-              trailing: Text(FormatUtils.formatInr(j.costInr), style: const TextStyle(fontWeight: FontWeight.w800)),
+        const SizedBox(height: 20),
+
+        // Top Service Categories Grid (Sector-Specific — 4 Cards!)
+        Row(
+          mainAxisAlignment: MainAxisAlignment.spaceBetween,
+          children: [
+            Text(
+              '${meta.shortName} Service Categories',
+              style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w800, color: UptimeTheme.dark),
             ),
+            TextButton(
+              onPressed: () => setState(() => _tabIndex = 1),
+              child: const Text('AI Studio →', style: TextStyle(fontWeight: FontWeight.w700, color: UptimeTheme.teal700)),
+            ),
+          ],
+        ),
+        const SizedBox(height: 8),
+        GridView.builder(
+          shrinkWrap: true,
+          physics: const NeverScrollableScrollPhysics(),
+          itemCount: meta.categories.length,
+          gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
+            crossAxisCount: 2,
+            mainAxisSpacing: 10,
+            crossAxisSpacing: 10,
+            childAspectRatio: 1.55,
+          ),
+          itemBuilder: (_, idx) {
+            final cat = meta.categories[idx];
+            return InkWell(
+              borderRadius: BorderRadius.circular(16),
+              onTap: () {
+                _assetCtrl.text = cat.title;
+                _runAiTriage(meta.code);
+                setState(() => _tabIndex = 1);
+              },
+              child: Container(
+                padding: const EdgeInsets.all(12),
+                decoration: BoxDecoration(
+                  color: Colors.white,
+                  borderRadius: BorderRadius.circular(16),
+                  border: Border.all(color: UptimeTheme.gray200),
+                ),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                  children: [
+                    Row(
+                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                      children: [
+                        Container(
+                          width: 36,
+                          height: 36,
+                          decoration: BoxDecoration(color: cat.bg, borderRadius: BorderRadius.circular(10)),
+                          child: Icon(cat.icon, color: cat.accent, size: 20),
+                        ),
+                        Container(
+                          padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 3),
+                          decoration: BoxDecoration(color: UptimeTheme.teal50, borderRadius: BorderRadius.circular(8)),
+                          child: Text(cat.techCount,
+                              style: const TextStyle(fontSize: 10, fontWeight: FontWeight.w700, color: UptimeTheme.teal700)),
+                        ),
+                      ],
+                    ),
+                    Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(cat.title,
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w800, color: UptimeTheme.dark)),
+                        Text(cat.subtitle,
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: const TextStyle(fontSize: 11, color: UptimeTheme.gray500)),
+                      ],
+                    ),
+                  ],
+                ),
+              ),
+            );
+          },
+        ),
+        const SizedBox(height: 20),
+
+        // Verified Master Engineers Nearby (Matching Active Sector)
+        Row(
+          mainAxisAlignment: MainAxisAlignment.spaceBetween,
+          children: [
+            Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  'Verified ${meta.shortName} Engineers Nearby',
+                  style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w800, color: UptimeTheme.dark),
+                ),
+                const Text('60% Skill + 40% Distance • Fatigue-Restricted Excluded',
+                    style: TextStyle(fontSize: 11, color: UptimeTheme.gray500)),
+              ],
+            ),
+            Container(
+              padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+              decoration: BoxDecoration(color: UptimeTheme.teal50, borderRadius: BorderRadius.circular(10)),
+              child: const Text('24 Online',
+                  style: TextStyle(fontSize: 11, fontWeight: FontWeight.w800, color: UptimeTheme.teal700)),
+            ),
+          ],
+        ),
+        const SizedBox(height: 10),
+        techsAsync.when(
+          loading: () => const Center(child: Padding(padding: EdgeInsets.all(20), child: CircularProgressIndicator())),
+          error: (e, _) => Text('Unable to load engineers: $e'),
+          data: (techs) => Column(
+            children: techs.take(3).map((tech) => _buildTechCard(tech, meta.code)).toList(),
           ),
         ),
+        const SizedBox(height: 16),
+
+        // Repair Wiki Spotlight
+        if (wikiArticles.isNotEmpty) ...[
+          const Text('Crowdsourced Repair Wiki',
+              style: TextStyle(fontSize: 15, fontWeight: FontWeight.w800, color: UptimeTheme.dark)),
+          const SizedBox(height: 8),
+          ...wikiArticles
+              .where((w) => w.industry == meta.code || wikiArticles.indexOf(w) == 0)
+              .take(2)
+              .map((article) => Card(
+                    margin: const EdgeInsets.only(bottom: 10),
+                    child: ListTile(
+                      contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 6),
+                      leading: Container(
+                        width: 40,
+                        height: 40,
+                        decoration: BoxDecoration(color: UptimeTheme.amber50, borderRadius: BorderRadius.circular(12)),
+                        child: const Icon(Icons.menu_book_rounded, color: UptimeTheme.amber600, size: 20),
+                      ),
+                      title: Text(article.title,
+                          maxLines: 2,
+                          overflow: TextOverflow.ellipsis,
+                          style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w700)),
+                      subtitle: Text('${article.authorTech} • ${article.readTime}',
+                          style: const TextStyle(fontSize: 11, color: UptimeTheme.gray500)),
+                      trailing: const Icon(Icons.chevron_right_rounded, color: UptimeTheme.gray500),
+                      onTap: () => _openWikiArticle(article),
+                    ),
+                  )),
+        ],
       ],
     );
   }
 
-  Widget _kpiTile(String label, String value, Color accent) {
+  Widget _buildTechCard(TechnicianCandidate tech, String sectorCode) {
+    final initials = tech.fullName.split(' ').take(2).map((e) => e.isNotEmpty ? e[0] : '').join().toUpperCase();
     return Container(
+      margin: const EdgeInsets.only(bottom: 10),
       padding: const EdgeInsets.all(14),
       decoration: BoxDecoration(
-        color: accent.withOpacity(0.08),
+        color: Colors.white,
         borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: accent.withOpacity(0.25)),
+        border: Border.all(color: UptimeTheme.gray200),
       ),
       child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Text(label, style: const TextStyle(fontSize: 11, color: _kMuted, fontWeight: FontWeight.w600)),
-          const SizedBox(height: 4),
-          Text(value, style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w900)),
+          Row(
+            children: [
+              CircleAvatar(
+                radius: 22,
+                backgroundColor: UptimeTheme.teal50,
+                child: Text(initials,
+                    style: const TextStyle(color: UptimeTheme.teal700, fontWeight: FontWeight.w800, fontSize: 14)),
+              ),
+              const SizedBox(width: 12),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Row(
+                      children: [
+                        Flexible(
+                          child: Text(tech.fullName,
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w800)),
+                        ),
+                        const SizedBox(width: 6),
+                        Container(
+                          padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+                          decoration: BoxDecoration(
+                            color: UptimeTheme.teal50,
+                            borderRadius: BorderRadius.circular(6),
+                            border: Border.all(color: UptimeTheme.teal100),
+                          ),
+                          child: Text('L${tech.verificationLevel}',
+                              style: const TextStyle(
+                                  fontSize: 10, fontWeight: FontWeight.w800, color: UptimeTheme.teal700)),
+                        ),
+                      ],
+                    ),
+                    Text(tech.tradeTitle,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: const TextStyle(fontSize: 12, color: UptimeTheme.gray500)),
+                    const SizedBox(height: 4),
+                    Row(
+                      children: [
+                        const Icon(Icons.star_rounded, size: 14, color: UptimeTheme.amber600),
+                        Text(' ${tech.rating} (${tech.jobsCompleted}) • ',
+                            style: const TextStyle(fontSize: 11, fontWeight: FontWeight.w700)),
+                        Text('${tech.distanceKm} km • ${tech.etaMinutes} min ETA',
+                            style: const TextStyle(
+                                fontSize: 11, fontWeight: FontWeight.w700, color: UptimeTheme.teal700)),
+                      ],
+                    ),
+                  ],
+                ),
+              ),
+              Column(
+                crossAxisAlignment: CrossAxisAlignment.end,
+                children: [
+                  Text(FormatUtils.formatInr(tech.estimatedQuoteInr),
+                      style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w900, color: UptimeTheme.dark)),
+                  const Text('base visit', style: TextStyle(fontSize: 10, color: UptimeTheme.gray500)),
+                ],
+              ),
+            ],
+          ),
+          const SizedBox(height: 10),
+          const Divider(height: 1, color: UptimeTheme.gray100),
+          const SizedBox(height: 10),
+          Row(
+            children: [
+              Expanded(
+                child: Wrap(
+                  spacing: 6,
+                  runSpacing: 4,
+                  children: tech.badges
+                      .take(2)
+                      .map((b) => Container(
+                            padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+                            decoration: BoxDecoration(color: UptimeTheme.gray100, borderRadius: BorderRadius.circular(8)),
+                            child: Text(b, style: const TextStyle(fontSize: 10, fontWeight: FontWeight.w600)),
+                          ))
+                      .toList(),
+                ),
+              ),
+              const SizedBox(width: 8),
+              ElevatedButton(
+                style: ElevatedButton.styleFrom(
+                  minimumSize: const Size(96, 38),
+                  padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
+                ),
+                onPressed: () => _bookTechnician(tech, sectorCode),
+                child: const Text('Book Now', style: TextStyle(fontSize: 12)),
+              ),
+            ],
+          ),
         ],
       ),
     );
   }
 
-  Widget _buildReportTab(BuildContext context) {
-    final industry = ref.watch(selectedIndustryProvider);
-    final rankedAsync = ref.watch(rankedTechniciansProvider(industry));
+  // ── TAB 1: AI FAULT TRIAGE & ACTIVE JOBS ─────────────────────────────────
+  Widget _buildJobsTab(_SectorMeta meta, OwnerUser? user) {
+    final jobsAsync = ref.watch(ownerJobsProvider);
+    final techsAsync = ref.watch(rankedTechniciansProvider(meta.code));
 
     return ListView(
-      padding: const EdgeInsets.all(16),
+      padding: const EdgeInsets.fromLTRB(16, 14, 16, 40),
       children: [
-        const Text('AI Fault Triage & Dispatch', style: TextStyle(fontSize: 18, fontWeight: FontWeight.w800)),
-        const SizedBox(height: 10),
-        Wrap(
-          spacing: 8,
-          children: ['INDUSTRIAL', 'AUTOMOTIVE', 'ELECTRONICS'].map((ind) {
-            final selected = industry == ind;
-            return ChoiceChip(
-              label: Text(ind),
-              selected: selected,
-              onSelected: (_) => ref.read(selectedIndustryProvider.notifier).select(ind),
-            );
-          }).toList(),
-        ),
-        const SizedBox(height: 12),
-        TextField(
-          controller: _assetCtrl,
-          decoration: const InputDecoration(labelText: 'Machine / Vehicle / Device', border: OutlineInputBorder()),
-        ),
-        const SizedBox(height: 12),
-        TextField(
-          controller: _symptomCtrl,
-          maxLines: 2,
-          decoration: const InputDecoration(labelText: 'Fault Symptoms or Error Code', border: OutlineInputBorder()),
-        ),
-        const SizedBox(height: 10),
-        Row(
-          children: [
-            Expanded(
-              child: SegmentedButton<String>(
-                segments: const [
-                  ButtonSegment(value: 'STANDARD', label: Text('Standard')),
-                  ButtonSegment(value: 'EMERGENCY', label: Text('SOS Emergency')),
+        // AI Fault Triage Studio Card
+        Container(
+          padding: const EdgeInsets.all(16),
+          decoration: BoxDecoration(
+            color: Colors.white,
+            borderRadius: BorderRadius.circular(18),
+            border: Border.all(color: UptimeTheme.gray200),
+          ),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Row(
+                children: [
+                  Container(
+                    padding: const EdgeInsets.all(8),
+                    decoration: BoxDecoration(color: UptimeTheme.teal50, borderRadius: BorderRadius.circular(10)),
+                    child: const Icon(Icons.auto_awesome_rounded, color: UptimeTheme.teal600, size: 20),
+                  ),
+                  const SizedBox(width: 10),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text('Gemini AI Fault Triage (${meta.shortName})',
+                            style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w800)),
+                        const Text('Free diagnosis • 3-Path resolution choice',
+                            style: TextStyle(fontSize: 11, color: UptimeTheme.gray500)),
+                      ],
+                    ),
+                  ),
                 ],
-                selected: {_urgency},
-                onSelectionChanged: (s) => setState(() => _urgency = s.first),
               ),
-            ),
+              const SizedBox(height: 12),
+              TextField(
+                controller: _assetCtrl,
+                decoration: const InputDecoration(labelText: 'Machine / Vehicle / Appliance'),
+              ),
+              const SizedBox(height: 10),
+              TextField(
+                controller: _symptomCtrl,
+                maxLines: 2,
+                decoration: const InputDecoration(labelText: 'Fault Symptom or Alarm Code'),
+              ),
+              const SizedBox(height: 10),
+              Wrap(
+                spacing: 8,
+                children: ['NORMAL', 'HIGH', 'EMERGENCY'].map((u) {
+                  final active = _urgency == u;
+                  return ChoiceChip(
+                    label: Text(u, style: TextStyle(fontSize: 11, fontWeight: FontWeight.w700, color: active ? Colors.white : UptimeTheme.dark)),
+                    selected: active,
+                    selectedColor: u == 'EMERGENCY' ? UptimeTheme.automobile : UptimeTheme.teal600,
+                    onSelected: (_) => setState(() => _urgency = u),
+                  );
+                }).toList(),
+              ),
+              const SizedBox(height: 12),
+              SizedBox(
+                width: double.infinity,
+                child: ElevatedButton.icon(
+                  onPressed: () => _runAiTriage(meta.code),
+                  icon: const Icon(Icons.analytics_rounded, size: 18),
+                  label: const Text('Run Free AI Diagnosis'),
+                ),
+              ),
+              if (_triageRan) ...[
+                const SizedBox(height: 14),
+                Container(
+                  padding: const EdgeInsets.all(14),
+                  decoration: BoxDecoration(
+                    color: UptimeTheme.teal50,
+                    borderRadius: BorderRadius.circular(14),
+                    border: Border.all(color: UptimeTheme.teal100),
+                  ),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      const Text('AI ROOT CAUSE ESTIMATE (92% CONFIDENCE)',
+                          style: TextStyle(fontSize: 10, fontWeight: FontWeight.w800, color: UptimeTheme.teal700)),
+                      const SizedBox(height: 4),
+                      Text(_aiCause, style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w700)),
+                      const SizedBox(height: 6),
+                      Text('Fair-Price Band: $_aiCostBand',
+                          style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w800, color: UptimeTheme.amber700)),
+                      const SizedBox(height: 6),
+                      Text(_aiSafety, style: const TextStyle(fontSize: 11, color: UptimeTheme.gray700)),
+                      const SizedBox(height: 12),
+                      Row(
+                        children: [
+                          Expanded(
+                            child: OutlinedButton(
+                              onPressed: () => _startVideoConsult(meta.code),
+                              child: const Text('₹199 Video', style: TextStyle(fontSize: 12)),
+                            ),
+                          ),
+                          const SizedBox(width: 8),
+                          Expanded(
+                            child: ElevatedButton(
+                              onPressed: () {
+                                final list = techsAsync.valueOrNull;
+                                if (list != null && list.isNotEmpty) {
+                                  _bookTechnician(list.first, meta.code);
+                                }
+                              },
+                              child: const Text('Dispatch Tech', style: TextStyle(fontSize: 12)),
+                            ),
+                          ),
+                        ],
+                      ),
+                    ],
+                  ),
+                ),
+              ],
+            ],
+          ),
+        ),
+        const SizedBox(height: 20),
+
+        // Active & Past Bookings Section
+        Row(
+          mainAxisAlignment: MainAxisAlignment.spaceBetween,
+          children: [
+            const Text('Your Service Bookings', style: TextStyle(fontSize: 16, fontWeight: FontWeight.w800)),
+            if (user == null)
+              TextButton(
+                onPressed: () => _requireAuthForService(
+                  actionLabel: 'Sign in to sync your live bookings',
+                  onAuthorized: () {},
+                ),
+                child: const Text('Sign in to Sync', style: TextStyle(fontWeight: FontWeight.w700, color: UptimeTheme.teal700)),
+              ),
           ],
         ),
-        const SizedBox(height: 12),
-        FilledButton.icon(
-          style: FilledButton.styleFrom(backgroundColor: _kCobalt),
-          onPressed: () => _runAiTriage(industry),
-          icon: const Icon(Icons.auto_awesome),
-          label: const Text('Run AI First-Look Diagnosis'),
-        ),
-        if (_triageRan) ...[
-          const SizedBox(height: 14),
-          Container(
-            padding: const EdgeInsets.all(14),
-            decoration: BoxDecoration(
-              color: Colors.amber.shade50,
-              borderRadius: BorderRadius.circular(14),
-              border: Border.all(color: Colors.amber.shade300),
-            ),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                const Text('AI Preliminary Triage', style: TextStyle(fontWeight: FontWeight.w800, color: _kInk)),
-                const SizedBox(height: 4),
-                Text('Probable Cause: $_aiCause', style: const TextStyle(fontSize: 13)),
-                Text('Estimated Cost: $_aiCostBand', style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 13)),
-                const SizedBox(height: 4),
-                Text('Safety: $_aiSafety', style: TextStyle(fontSize: 12, color: Colors.orange.shade900)),
-              ],
-            ),
-          ),
-        ],
-        const SizedBox(height: 18),
-        const Text('Eligible Verified Specialists (40/60 Match)', style: TextStyle(fontSize: 15, fontWeight: FontWeight.w800)),
         const SizedBox(height: 8),
-        rankedAsync.when(
-          loading: () => const Center(child: Padding(padding: EdgeInsets.all(16), child: CircularProgressIndicator())),
-          error: (e, _) => Text('Unable to load specialists: $e'),
-          data: (techs) => Column(
-            children: techs.map((t) {
-              return Card(
-                child: ListTile(
-                  title: Text(t.fullName, style: const TextStyle(fontWeight: FontWeight.w700)),
-                  subtitle: Text(
-                    'L${t.verificationLevel} • ${t.distanceKm.toStringAsFixed(1)} km • Score ${t.matchScore.toStringAsFixed(0)}/100',
-                  ),
-                  trailing: FilledButton(
-                    style: FilledButton.styleFrom(backgroundColor: _kSafetyOrange),
-                    onPressed: () => _bookTechnician(t, industry),
-                    child: const Text('Book'),
-                  ),
+        jobsAsync.when(
+          loading: () => const Center(child: CircularProgressIndicator()),
+          error: (e, _) => Text('Error loading jobs: $e'),
+          data: (jobs) => Column(
+            children: jobs.map((job) {
+              final statusColor = UptimeTheme.statusColor(job.status);
+              return Container(
+                margin: const EdgeInsets.only(bottom: 12),
+                padding: const EdgeInsets.all(14),
+                decoration: BoxDecoration(
+                  color: Colors.white,
+                  borderRadius: BorderRadius.circular(16),
+                  border: Border.all(color: UptimeTheme.gray200),
+                ),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Row(
+                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                      children: [
+                        Text(job.jobNumber,
+                            style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w800, color: UptimeTheme.gray500)),
+                        Container(
+                          padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+                          decoration: BoxDecoration(
+                            color: statusColor.withValues(alpha: 0.12),
+                            borderRadius: BorderRadius.circular(8),
+                          ),
+                          child: Text(job.status,
+                              style: TextStyle(fontSize: 10, fontWeight: FontWeight.w800, color: statusColor)),
+                        ),
+                      ],
+                    ),
+                    const SizedBox(height: 6),
+                    Text(job.title, style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w800)),
+                    const SizedBox(height: 4),
+                    Text('Technician: ${job.technicianName} • ★ ${job.technicianRating}',
+                        style: const TextStyle(fontSize: 12, color: UptimeTheme.gray500)),
+                    const SizedBox(height: 10),
+                    if (job.status == 'EN_ROUTE') ...[
+                      Container(
+                        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+                        decoration: BoxDecoration(
+                          color: UptimeTheme.amber50,
+                          borderRadius: BorderRadius.circular(10),
+                          border: Border.all(color: UptimeTheme.amber100),
+                        ),
+                        child: Row(
+                          mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                          children: [
+                            const Text('Arrival OTP (Share at gate)',
+                                style: TextStyle(fontSize: 12, fontWeight: FontWeight.w700, color: UptimeTheme.amber700)),
+                            Text(job.arrivalOtp,
+                                style: const TextStyle(
+                                    fontSize: 15, fontWeight: FontWeight.w900, letterSpacing: 2, color: UptimeTheme.dark)),
+                          ],
+                        ),
+                      ),
+                      const SizedBox(height: 10),
+                    ],
+                    Row(
+                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                      children: [
+                        Text(
+                          'Escrow Total: ${FormatUtils.formatInr(job.totalAmount)}',
+                          style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w800, color: UptimeTheme.dark),
+                        ),
+                        if (job.status != 'COMPLETED')
+                          ElevatedButton(
+                            style: ElevatedButton.styleFrom(
+                              minimumSize: const Size(110, 36),
+                              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+                            ),
+                            onPressed: () {
+                              _requireAuthForService(
+                                actionLabel: 'Verify & release escrow payment',
+                                onAuthorized: () {
+                                  ref.read(ownerJobsProvider.notifier).completeAndLockJob(job.id);
+                                  ScaffoldMessenger.of(context).showSnackBar(
+                                    const SnackBar(
+                                      content: Text('Job completed & SHA-256 warranty certificate issued!'),
+                                      backgroundColor: UptimeTheme.teal600,
+                                      behavior: SnackBarBehavior.floating,
+                                    ),
+                                  );
+                                },
+                              );
+                            },
+                            child: const Text('Release Escrow', style: TextStyle(fontSize: 12)),
+                          )
+                        else
+                          const Row(
+                            children: [
+                              Icon(Icons.verified_rounded, size: 16, color: UptimeTheme.success),
+                              SizedBox(width: 4),
+                              Text('SHA-256 Sealed',
+                                  style: TextStyle(fontSize: 11, fontWeight: FontWeight.w800, color: UptimeTheme.success)),
+                            ],
+                          ),
+                      ],
+                    ),
+                  ],
                 ),
               );
             }).toList(),
@@ -1118,157 +1588,929 @@ class _OwnerRootScreenState extends ConsumerState<OwnerRootScreen> {
     );
   }
 
-  Widget _buildJobsTab(BuildContext context) {
-    return ListView(
-      padding: const EdgeInsets.all(16),
-      children: [
-        const Text('My Jobs & Live Tracking', style: TextStyle(fontSize: 18, fontWeight: FontWeight.w800)),
-        const SizedBox(height: 10),
-        ..._jobs.map(
-          (j) => Card(
-            child: ListTile(
-              onTap: () => _openJobDetail(j),
-              title: Text('${j.id} • ${j.assetName}', style: const TextStyle(fontWeight: FontWeight.w700)),
-              subtitle: Text('${j.technicianName}\nStatus: ${j.status.replaceAll('_', ' ')} • OTP ${j.arrivalOtp}'),
-              isThreeLine: true,
-              trailing: const Icon(Icons.chevron_right),
-            ),
-          ),
-        ),
-      ],
-    );
-  }
-
-  Widget _buildAssetsAndPartsTab(BuildContext context) {
-    final cart = ref.watch(cartProvider);
-    final cartTotal = cart.fold<int>(0, (sum, i) => sum + i.priceInr.round());
+  // ── TAB 2: DIGITAL TWIN ASSETS HUB ───────────────────────────────────────
+  Widget _buildAssetsTab(_SectorMeta meta) {
+    final assetsAsync = ref.watch(ownerAssetsProvider);
 
     return ListView(
-      padding: const EdgeInsets.all(16),
+      padding: const EdgeInsets.fromLTRB(16, 14, 16, 40),
       children: [
-        const Text('Registered Plant & Fleet Assets', style: TextStyle(fontSize: 17, fontWeight: FontWeight.w800)),
-        const SizedBox(height: 8),
-        ..._assets.map(
-          (a) => Card(
-            child: ListTile(
-              title: Text(a.name, style: const TextStyle(fontWeight: FontWeight.w700)),
-              subtitle: Text('${a.sector} • ${a.note}'),
-              trailing: TextButton(
-                onPressed: () {
-                  _assetCtrl.text = a.name;
-                  ref.read(selectedIndustryProvider.notifier).select(a.sector);
-                  setState(() => _tabIndex = 1);
-                },
-                child: const Text('Report'),
-              ),
-            ),
-          ),
-        ),
-        const SizedBox(height: 18),
         Row(
           mainAxisAlignment: MainAxisAlignment.spaceBetween,
           children: [
-            const Text('OEM Spare Parts Store', style: TextStyle(fontSize: 17, fontWeight: FontWeight.w800)),
-            if (cart.isNotEmpty)
-              FilledButton(
-                style: FilledButton.styleFrom(backgroundColor: _kCobalt),
-                onPressed: () {
-                  ref.read(cartProvider.notifier).clear();
-                  setState(() => _walletBalanceInr = (_walletBalanceInr - cartTotal).clamp(0, 9999999));
-                  ScaffoldMessenger.of(context).showSnackBar(
-                    SnackBar(content: Text('Order placed for ${FormatUtils.formatInr(cartTotal)} • Express 60m delivery!')),
-                  );
-                },
-                child: Text('Checkout (${FormatUtils.formatInr(cartTotal)})'),
+            const Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text('Digital Twin Asset Vault', style: TextStyle(fontSize: 17, fontWeight: FontWeight.w900)),
+                Text('Machines, EV Fleet & Appliances Health Radar',
+                    style: TextStyle(fontSize: 12, color: UptimeTheme.gray500)),
+              ],
+            ),
+            ElevatedButton.icon(
+              style: ElevatedButton.styleFrom(
+                minimumSize: const Size(96, 40),
+                padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
               ),
+              onPressed: _openAddAssetDialog,
+              icon: const Icon(Icons.add_rounded, size: 18),
+              label: const Text('Add Asset', style: TextStyle(fontSize: 12)),
+            ),
           ],
         ),
-        const SizedBox(height: 8),
-        ..._catalogParts.map(
-          (p) => Card(
-            child: ListTile(
-              title: Text(p.name, style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 14)),
-              subtitle: Text('${p.qualityBadge} • ${p.compatibility}'),
-              trailing: OutlinedButton(
-                onPressed: () => ref.read(cartProvider.notifier).addItem(p),
-                child: Text('+ ${FormatUtils.formatInr(p.priceInr)}'),
-              ),
-            ),
+        const SizedBox(height: 14),
+        assetsAsync.when(
+          loading: () => const Center(child: CircularProgressIndicator()),
+          error: (e, _) => Text('Error: $e'),
+          data: (assets) => Column(
+            children: assets.map((asset) {
+              final accent = UptimeTheme.industryColor(asset.category);
+              return Container(
+                margin: const EdgeInsets.only(bottom: 12),
+                padding: const EdgeInsets.all(15),
+                decoration: BoxDecoration(
+                  color: Colors.white,
+                  borderRadius: BorderRadius.circular(18),
+                  border: Border.all(color: UptimeTheme.gray200),
+                ),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Row(
+                      children: [
+                        Container(
+                          width: 44,
+                          height: 44,
+                          decoration: BoxDecoration(
+                            color: UptimeTheme.industrySoftBg(asset.category),
+                            borderRadius: BorderRadius.circular(12),
+                          ),
+                          child: Center(
+                            child: Text('${asset.healthScore}%',
+                                style: TextStyle(fontSize: 13, fontWeight: FontWeight.w900, color: accent)),
+                          ),
+                        ),
+                        const SizedBox(width: 12),
+                        Expanded(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Text(asset.name, style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w800)),
+                              Text('${asset.category} • ${asset.modelNumber}',
+                                  style: const TextStyle(fontSize: 11, color: UptimeTheme.gray500)),
+                            ],
+                          ),
+                        ),
+                      ],
+                    ),
+                    const SizedBox(height: 10),
+                    Container(
+                      padding: const EdgeInsets.all(10),
+                      decoration: BoxDecoration(
+                        color: UptimeTheme.amber50,
+                        borderRadius: BorderRadius.circular(10),
+                        border: Border.all(color: UptimeTheme.amber100),
+                      ),
+                      child: Row(
+                        children: [
+                          const Icon(Icons.warning_amber_rounded, size: 16, color: UptimeTheme.amber600),
+                          const SizedBox(width: 8),
+                          Expanded(
+                            child: Text(asset.silentKillerAlert,
+                                style: const TextStyle(fontSize: 11, fontWeight: FontWeight.w600, color: UptimeTheme.amber700)),
+                          ),
+                        ],
+                      ),
+                    ),
+                    const SizedBox(height: 10),
+                    ...asset.components.take(2).map((c) => Padding(
+                          padding: const EdgeInsets.only(bottom: 6),
+                          child: Row(
+                            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                            children: [
+                              Expanded(
+                                child: Text('${c.name} (${c.telemetryReading})',
+                                    style: const TextStyle(fontSize: 12, color: UptimeTheme.gray700)),
+                              ),
+                              Text('${c.healthPercent}%',
+                                  style: TextStyle(
+                                    fontSize: 12,
+                                    fontWeight: FontWeight.w800,
+                                    color: c.status == 'WARNING' ? UptimeTheme.amber600 : UptimeTheme.teal700,
+                                  )),
+                            ],
+                          ),
+                        )),
+                  ],
+                ),
+              );
+            }).toList(),
           ),
         ),
       ],
     );
   }
 
-  Widget _buildAccountTab(BuildContext context) {
-    final lang = ref.watch(selectedLanguageProvider);
+  // ── TAB 3: OEM SPARE PARTS STORE & WIKI ──────────────────────────────────
+  Widget _buildSparesTab(_SectorMeta meta, List<MarketplaceItem> cart) {
+    final catalog = ref.watch(marketplaceCatalogProvider);
+    final cartTotal = cart.fold<double>(0, (sum, item) => sum + item.priceInr);
+
     return ListView(
-      padding: const EdgeInsets.all(16),
+      padding: const EdgeInsets.fromLTRB(16, 14, 16, 40),
       children: [
-        Card(
-          child: Padding(
-            padding: const EdgeInsets.all(16),
+        const Text('OEM Spare Parts Marketplace', style: TextStyle(fontSize: 17, fontWeight: FontWeight.w900)),
+        const Text('QR-Verified Parts • GST Input Credit • Site Express Delivery',
+            style: TextStyle(fontSize: 12, color: UptimeTheme.gray500)),
+        const SizedBox(height: 12),
+        if (cart.isNotEmpty) ...[
+          Container(
+            padding: const EdgeInsets.all(14),
+            margin: const EdgeInsets.only(bottom: 14),
+            decoration: BoxDecoration(
+              color: UptimeTheme.teal50,
+              borderRadius: BorderRadius.circular(16),
+              border: Border.all(color: UptimeTheme.teal600),
+            ),
             child: Row(
               mainAxisAlignment: MainAxisAlignment.spaceBetween,
               children: [
                 Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    const Text('Corporate Wallet', style: TextStyle(color: _kMuted, fontSize: 12)),
-                    Text(
-                      FormatUtils.formatInr(_walletBalanceInr),
-                      style: const TextStyle(fontSize: 22, fontWeight: FontWeight.w900, color: _kCobalt),
-                    ),
+                    Text('${cart.length} item(s) in cart',
+                        style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w700, color: UptimeTheme.teal900)),
+                    Text(FormatUtils.formatInr(cartTotal),
+                        style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w900, color: UptimeTheme.dark)),
                   ],
                 ),
-                FilledButton(
-                  style: FilledButton.styleFrom(backgroundColor: _kCobalt),
-                  onPressed: () => setState(() => _walletBalanceInr += 5000),
-                  child: const Text('+ Add ₹5,000'),
+                ElevatedButton(
+                  onPressed: () {
+                    _requireAuthForService(
+                      actionLabel: 'Checkout ${FormatUtils.formatInr(cartTotal)} OEM Spares',
+                      onAuthorized: () {
+                        ref.read(cartProvider.notifier).clear();
+                        ScaffoldMessenger.of(context).showSnackBar(
+                          const SnackBar(
+                            content: Text('Order confirmed! Express delivery dispatched to your facility.'),
+                            backgroundColor: UptimeTheme.teal600,
+                            behavior: SnackBarBehavior.floating,
+                          ),
+                        );
+                      },
+                    );
+                  },
+                  child: const Text('Checkout'),
                 ),
               ],
             ),
           ),
-        ),
-        const SizedBox(height: 12),
+        ],
+        ...catalog.map((item) => Container(
+              margin: const EdgeInsets.only(bottom: 10),
+              padding: const EdgeInsets.all(14),
+              decoration: BoxDecoration(
+                color: Colors.white,
+                borderRadius: BorderRadius.circular(16),
+                border: Border.all(color: UptimeTheme.gray200),
+              ),
+              child: Row(
+                children: [
+                  Container(
+                    width: 48,
+                    height: 48,
+                    decoration: BoxDecoration(
+                      color: UptimeTheme.industrySoftBg(item.industry),
+                      borderRadius: BorderRadius.circular(12),
+                    ),
+                    child: Icon(Icons.inventory_2_rounded, color: UptimeTheme.industryColor(item.industry)),
+                  ),
+                  const SizedBox(width: 12),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(item.name, style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w800)),
+                        const SizedBox(height: 2),
+                        Text(item.compatibility,
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: const TextStyle(fontSize: 11, color: UptimeTheme.gray500)),
+                        const SizedBox(height: 4),
+                        Row(
+                          children: [
+                            Text(FormatUtils.formatInr(item.priceInr),
+                                style: const TextStyle(
+                                    fontSize: 14, fontWeight: FontWeight.w900, color: UptimeTheme.teal700)),
+                            const SizedBox(width: 8),
+                            Text('${item.warrantyMonths}m warranty',
+                                style: const TextStyle(fontSize: 10, color: UptimeTheme.gray500)),
+                          ],
+                        ),
+                      ],
+                    ),
+                  ),
+                  const SizedBox(width: 8),
+                  OutlinedButton(
+                    style: OutlinedButton.styleFrom(
+                      minimumSize: const Size(72, 36),
+                      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+                    ),
+                    onPressed: () {
+                      ref.read(cartProvider.notifier).addItem(item);
+                      ScaffoldMessenger.of(context).showSnackBar(
+                        SnackBar(
+                          content: Text('Added ${item.name} to cart'),
+                          duration: const Duration(seconds: 1),
+                          behavior: SnackBarBehavior.floating,
+                        ),
+                      );
+                    },
+                    child: const Text('Add', style: TextStyle(fontSize: 12)),
+                  ),
+                ],
+              ),
+            )),
+      ],
+    );
+  }
+
+  // ── TAB 4: ACCOUNT & SESSION MANAGEMENT ──────────────────────────────────
+  Widget _buildAccountTab(OwnerUser? user, SelectedLocation location, String lang) {
+    return ListView(
+      padding: const EdgeInsets.fromLTRB(16, 16, 16, 40),
+      children: [
+        if (user == null)
+          Container(
+            padding: const EdgeInsets.all(20),
+            decoration: BoxDecoration(
+              gradient: const LinearGradient(
+                colors: [UptimeTheme.teal50, Colors.white],
+                begin: Alignment.topLeft,
+                end: Alignment.bottomRight,
+              ),
+              borderRadius: BorderRadius.circular(20),
+              border: Border.all(color: UptimeTheme.teal100),
+            ),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                const Row(
+                  children: [
+                    UptimeBrandLogo(size: 46),
+                    SizedBox(width: 12),
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text('Welcome to UPTIME', style: TextStyle(fontSize: 18, fontWeight: FontWeight.w900)),
+                          Text('Downtime ends here.', style: TextStyle(fontSize: 12, color: UptimeTheme.gray500)),
+                        ],
+                      ),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 14),
+                const Text(
+                  'You are currently exploring in Guest Mode. Sign in once with real SMS OTP verification to book engineers, hold Razorpay escrow safely, and sync your equipment Digital Twins permanently.',
+                  style: TextStyle(fontSize: 13, color: UptimeTheme.gray700, height: 1.45),
+                ),
+                const SizedBox(height: 16),
+                Row(
+                  children: [
+                    Expanded(
+                      child: ElevatedButton(
+                        onPressed: () => _requireAuthForService(
+                          actionLabel: 'Sign in with your mobile number',
+                          onAuthorized: () {},
+                        ),
+                        child: const Text('Sign In'),
+                      ),
+                    ),
+                    const SizedBox(width: 10),
+                    Expanded(
+                      child: OutlinedButton(
+                        onPressed: () => _requireAuthForService(
+                          actionLabel: 'Create your UPTIME Owner account',
+                          startInRegister: true,
+                          onAuthorized: () {},
+                        ),
+                        child: const Text('Create Account'),
+                      ),
+                    ),
+                  ],
+                ),
+              ],
+            ),
+          )
+        else
+          Container(
+            padding: const EdgeInsets.all(18),
+            decoration: BoxDecoration(
+              color: Colors.white,
+              borderRadius: BorderRadius.circular(20),
+              border: Border.all(color: UptimeTheme.gray200),
+            ),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Row(
+                  children: [
+                    CircleAvatar(
+                      radius: 26,
+                      backgroundColor: UptimeTheme.teal600,
+                      child: Text(
+                        user.fullName.trim().isNotEmpty ? user.fullName.trim()[0].toUpperCase() : 'U',
+                        style: const TextStyle(color: Colors.white, fontSize: 20, fontWeight: FontWeight.w900),
+                      ),
+                    ),
+                    const SizedBox(width: 14),
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(user.fullName, style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w900)),
+                          Text('+91 ${user.phone}', style: const TextStyle(fontSize: 13, color: UptimeTheme.gray500)),
+                          const SizedBox(height: 4),
+                          Container(
+                            padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+                            decoration: BoxDecoration(color: UptimeTheme.teal50, borderRadius: BorderRadius.circular(8)),
+                            child: const Text('VERIFIED SESSION • STAY SIGNED IN',
+                                style: TextStyle(fontSize: 10, fontWeight: FontWeight.w800, color: UptimeTheme.teal700)),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 16),
+                const Divider(height: 1, color: UptimeTheme.gray100),
+                const SizedBox(height: 12),
+                Row(
+                  children: [
+                    Expanded(
+                      child: _StatPill(
+                        label: 'Escrow Wallet',
+                        value: FormatUtils.formatInr(user.walletBalance),
+                        color: UptimeTheme.teal700,
+                      ),
+                    ),
+                    const SizedBox(width: 10),
+                    Expanded(
+                      child: _StatPill(
+                        label: 'CO₂ Saved',
+                        value: '${user.carbonCreditsKg} kg',
+                        color: UptimeTheme.amber700,
+                      ),
+                    ),
+                  ],
+                ),
+              ],
+            ),
+          ),
+        const SizedBox(height: 16),
         Card(
           child: Column(
             children: [
-              SwitchListTile(
-                title: const Text('UPTIME Pro Pass (Priority 15m SLA)'),
-                subtitle: Text('Active AMC Tier: $_amcTier'),
-                value: _proPassActive,
-                onChanged: (v) => setState(() => _proPassActive = v),
-              ),
               ListTile(
-                title: const Text('App Language'),
-                subtitle: Text(lang),
-                trailing: DropdownButton<String>(
-                  value: lang,
-                  underline: const SizedBox.shrink(),
-                  items: const [
-                    DropdownMenuItem(value: 'EN • English', child: Text('English')),
-                    DropdownMenuItem(value: 'KN • ಕನ್ನಡ', child: Text('ಕನ್ನಡ')),
-                    DropdownMenuItem(value: 'HI • हिन्दी', child: Text('हिन्दी')),
-                    DropdownMenuItem(value: 'TA • தமிழ்', child: Text('தமிழ்')),
-                  ],
-                  onChanged: (v) {
-                    if (v != null) ref.read(selectedLanguageProvider.notifier).select(v);
-                  },
-                ),
+                leading: const Icon(Icons.location_on_outlined, color: UptimeTheme.teal600),
+                title: const Text('Active Facility Address', style: TextStyle(fontWeight: FontWeight.w700, fontSize: 14)),
+                subtitle: Text(location.label, style: const TextStyle(fontSize: 12)),
+                trailing: const Icon(Icons.chevron_right_rounded),
+                onTap: _openLocationPicker,
               ),
+              const Divider(height: 1),
               ListTile(
-                leading: const Icon(Icons.logout, color: Colors.red),
-                title: const Text('Sign Out', style: TextStyle(color: Colors.red, fontWeight: FontWeight.w700)),
-                onTap: () => setState(() {
-                  _authenticated = false;
-                  _otpSent = false;
-                }),
+                leading: const Icon(Icons.translate_rounded, color: UptimeTheme.teal600),
+                title: const Text('App Language', style: TextStyle(fontWeight: FontWeight.w700, fontSize: 14)),
+                subtitle: Text(lang, style: const TextStyle(fontSize: 12)),
+                trailing: const Icon(Icons.chevron_right_rounded),
+                onTap: _cycleLanguage,
+              ),
+              const Divider(height: 1),
+              ListTile(
+                leading: const Icon(Icons.cloud_done_outlined, color: UptimeTheme.teal600),
+                title: const Text('Cloud API Server', style: TextStyle(fontWeight: FontWeight.w700, fontSize: 14)),
+                subtitle: Text(AppConfig.apiUrl, style: const TextStyle(fontSize: 11)),
               ),
             ],
           ),
         ),
+        if (user != null) ...[
+          const SizedBox(height: 16),
+          SizedBox(
+            width: double.infinity,
+            child: OutlinedButton.icon(
+              style: OutlinedButton.styleFrom(
+                foregroundColor: UptimeTheme.danger,
+                side: const BorderSide(color: UptimeTheme.danger),
+              ),
+              onPressed: () async {
+                await ref.read(ownerAuthProvider.notifier).logout();
+                if (!mounted) return;
+                ScaffoldMessenger.of(context).showSnackBar(
+                  const SnackBar(
+                    content: Text('Signed out. You can still browse in Guest Mode.'),
+                    behavior: SnackBarBehavior.floating,
+                  ),
+                );
+              },
+              icon: const Icon(Icons.logout_rounded, size: 18),
+              label: const Text('Sign Out'),
+            ),
+          ),
+        ],
       ],
+    );
+  }
+
+  void _openWikiArticle(WikiArticleItem article) {
+    showModalBottomSheet<void>(
+      context: context,
+      useSafeArea: true,
+      isScrollControlled: true,
+      shape: const RoundedRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(24))),
+      builder: (ctx) => Padding(
+        padding: const EdgeInsets.fromLTRB(20, 16, 20, 28),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(article.title, style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w900)),
+            const SizedBox(height: 4),
+            Text('${article.authorTech} • ${article.readTime} • ${article.helpfulCount} helpful',
+                style: const TextStyle(fontSize: 12, color: UptimeTheme.gray500)),
+            const SizedBox(height: 12),
+            Text(article.summary, style: const TextStyle(fontSize: 13, height: 1.4)),
+            const SizedBox(height: 12),
+            ...article.steps.asMap().entries.map((e) => Padding(
+                  padding: const EdgeInsets.only(bottom: 8),
+                  child: Row(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      CircleAvatar(
+                        radius: 10,
+                        backgroundColor: UptimeTheme.teal100,
+                        child: Text('${e.key + 1}',
+                            style: const TextStyle(fontSize: 11, fontWeight: FontWeight.w800, color: UptimeTheme.teal900)),
+                      ),
+                      const SizedBox(width: 10),
+                      Expanded(child: Text(e.value, style: const TextStyle(fontSize: 13))),
+                    ],
+                  ),
+                )),
+            const SizedBox(height: 10),
+            SizedBox(
+              width: double.infinity,
+              child: ElevatedButton(
+                onPressed: () => Navigator.pop(ctx),
+                child: const Text('Got It'),
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class _QuickShortcutCard extends StatelessWidget {
+  final IconData icon;
+  final String title;
+  final String subtitle;
+  final Color color;
+  final Color bg;
+  final VoidCallback onTap;
+
+  const _QuickShortcutCard({
+    required this.icon,
+    required this.title,
+    required this.subtitle,
+    required this.color,
+    required this.bg,
+    required this.onTap,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return InkWell(
+      borderRadius: BorderRadius.circular(16),
+      onTap: onTap,
+      child: Container(
+        padding: const EdgeInsets.symmetric(vertical: 12, horizontal: 8),
+        decoration: BoxDecoration(
+          color: Colors.white,
+          borderRadius: BorderRadius.circular(16),
+          border: Border.all(color: UptimeTheme.gray200),
+        ),
+        child: Column(
+          children: [
+            Container(
+              width: 38,
+              height: 38,
+              decoration: BoxDecoration(color: bg, borderRadius: BorderRadius.circular(12)),
+              child: Icon(icon, color: color, size: 20),
+            ),
+            const SizedBox(height: 8),
+            Text(title, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w800)),
+            Text(subtitle, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 10, color: UptimeTheme.gray500)),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class _StatPill extends StatelessWidget {
+  final String label;
+  final String value;
+  final Color color;
+
+  const _StatPill({required this.label, required this.value, required this.color});
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      padding: const EdgeInsets.all(12),
+      decoration: BoxDecoration(
+        color: UptimeTheme.gray50,
+        borderRadius: BorderRadius.circular(12),
+        border: Border.all(color: UptimeTheme.gray200),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(label, style: const TextStyle(fontSize: 11, color: UptimeTheme.gray500)),
+          const SizedBox(height: 2),
+          Text(value, style: TextStyle(fontSize: 15, fontWeight: FontWeight.w900, color: color)),
+        ],
+      ),
+    );
+  }
+}
+
+// ── SERVICE-TRIGGERED REAL BACKEND OTP AUTH BOTTOM SHEET ───────────────────
+class _OwnerServiceAuthSheet extends ConsumerStatefulWidget {
+  final String actionLabel;
+  final String initialSector;
+  final bool startInRegister;
+
+  const _OwnerServiceAuthSheet({
+    required this.actionLabel,
+    required this.initialSector,
+    this.startInRegister = false,
+  });
+
+  @override
+  ConsumerState<_OwnerServiceAuthSheet> createState() => _OwnerServiceAuthSheetState();
+}
+
+class _OwnerServiceAuthSheetState extends ConsumerState<_OwnerServiceAuthSheet> {
+  final _formKey = GlobalKey<FormState>();
+  final _nameCtrl = TextEditingController();
+  final _phoneCtrl = TextEditingController();
+  final _otpCtrl = TextEditingController();
+
+  late bool _isRegister;
+  late String _sector;
+  bool _otpSent = false;
+  bool _sendingOtp = false;
+  bool _verifying = false;
+  String? _errorMsg;
+  String? _infoMsg;
+
+  @override
+  void initState() {
+    super.initState();
+    _isRegister = widget.startInRegister;
+    _sector = widget.initialSector;
+  }
+
+  @override
+  void dispose() {
+    _nameCtrl.dispose();
+    _phoneCtrl.dispose();
+    _otpCtrl.dispose();
+    super.dispose();
+  }
+
+  Future<void> _handleSendOtp() async {
+    setState(() {
+      _errorMsg = null;
+      _infoMsg = null;
+    });
+    if (_isRegister && _nameCtrl.text.trim().length < 2) {
+      setState(() => _errorMsg = 'Enter your full name or company name first.');
+      return;
+    }
+    final phone = _phoneCtrl.text.trim();
+    if (!LiveOwnerAuthApi.isValidIndianMobile(phone)) {
+      setState(() => _errorMsg = 'Enter a valid 10-digit Indian mobile number (starts with 6-9).');
+      return;
+    }
+    setState(() => _sendingOtp = true);
+    try {
+      final msg = await ref.read(ownerAuthProvider.notifier).sendOtp(
+            phone,
+            purpose: _isRegister ? 'SIGNUP' : 'LOGIN',
+          );
+      if (!mounted) return;
+      setState(() {
+        _otpSent = true;
+        _infoMsg = '$msg. Enter the 6-digit OTP sent to +91 ${LiveOwnerAuthApi.normalizePhone(phone)}.';
+      });
+    } on AuthApiException catch (e) {
+      if (!mounted) return;
+      setState(() => _errorMsg = e.message);
+    } catch (_) {
+      if (!mounted) return;
+      setState(() => _errorMsg = 'Unable to send OTP right now. Check your internet connection.');
+    } finally {
+      if (mounted) setState(() => _sendingOtp = false);
+    }
+  }
+
+  Future<void> _handleVerifyOtp() async {
+    setState(() => _errorMsg = null);
+    final phone = _phoneCtrl.text.trim();
+    final otp = _otpCtrl.text.trim();
+    if (!_otpSent) {
+      setState(() => _errorMsg = 'Please tap Send OTP first before verifying.');
+      return;
+    }
+    if (!RegExp(r'^\d{6}$').hasMatch(otp)) {
+      setState(() => _errorMsg = 'Enter the exact 6-digit OTP sent to your mobile.');
+      return;
+    }
+    if (_isRegister && _nameCtrl.text.trim().length < 2) {
+      setState(() => _errorMsg = 'Enter your full name or company name to register.');
+      return;
+    }
+    setState(() => _verifying = true);
+    try {
+      final notifier = ref.read(ownerAuthProvider.notifier);
+      final OwnerUser user = _isRegister
+          ? await notifier.signup(
+              phone: phone,
+              otp: otp,
+              fullName: _nameCtrl.text.trim(),
+              industryPreference: _sector,
+            )
+          : await notifier.verifyOtp(
+              phone: phone,
+              otp: otp,
+              industryPreference: _sector,
+            );
+      if (!mounted) return;
+      Navigator.of(context).pop(user);
+    } on AuthApiException catch (e) {
+      if (!mounted) return;
+      setState(() => _errorMsg = e.message);
+    } catch (_) {
+      if (!mounted) return;
+      setState(() => _errorMsg = 'Verification failed. Check your OTP and try again.');
+    } finally {
+      if (mounted) setState(() => _verifying = false);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final bottomInset = MediaQuery.of(context).viewInsets.bottom;
+    return Container(
+      decoration: const BoxDecoration(
+        color: Colors.white,
+        borderRadius: BorderRadius.vertical(top: Radius.circular(26)),
+      ),
+      padding: EdgeInsets.fromLTRB(20, 14, 20, bottomInset + 20),
+      child: SingleChildScrollView(
+        child: Form(
+          key: _formKey,
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Center(
+                child: Container(
+                  width: 42,
+                  height: 4,
+                  decoration: BoxDecoration(color: UptimeTheme.gray300, borderRadius: BorderRadius.circular(2)),
+                ),
+              ),
+              const SizedBox(height: 14),
+              Row(
+                children: [
+                  const UptimeBrandLogo(size: 40),
+                  const SizedBox(width: 12),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        const Text('Owner Verification',
+                            style: TextStyle(fontSize: 18, fontWeight: FontWeight.w900, color: UptimeTheme.dark)),
+                        Text(widget.actionLabel,
+                            maxLines: 2,
+                            overflow: TextOverflow.ellipsis,
+                            style: const TextStyle(fontSize: 12, color: UptimeTheme.gray500)),
+                      ],
+                    ),
+                  ),
+                ],
+              ),
+              const SizedBox(height: 14),
+              // Sign In / Create Account Switcher
+              Container(
+                padding: const EdgeInsets.all(4),
+                decoration: BoxDecoration(
+                  color: UptimeTheme.gray100,
+                  borderRadius: BorderRadius.circular(12),
+                ),
+                child: Row(
+                  children: [
+                    Expanded(
+                      child: InkWell(
+                        borderRadius: BorderRadius.circular(10),
+                        onTap: () => setState(() {
+                          _isRegister = false;
+                          _errorMsg = null;
+                        }),
+                        child: Container(
+                          padding: const EdgeInsets.symmetric(vertical: 9),
+                          decoration: BoxDecoration(
+                            color: !_isRegister ? Colors.white : Colors.transparent,
+                            borderRadius: BorderRadius.circular(10),
+                          ),
+                          alignment: Alignment.center,
+                          child: Text('Sign In',
+                              style: TextStyle(
+                                fontSize: 13,
+                                fontWeight: FontWeight.w800,
+                                color: !_isRegister ? UptimeTheme.teal700 : UptimeTheme.gray500,
+                              )),
+                        ),
+                      ),
+                    ),
+                    Expanded(
+                      child: InkWell(
+                        borderRadius: BorderRadius.circular(10),
+                        onTap: () => setState(() {
+                          _isRegister = true;
+                          _errorMsg = null;
+                        }),
+                        child: Container(
+                          padding: const EdgeInsets.symmetric(vertical: 9),
+                          decoration: BoxDecoration(
+                            color: _isRegister ? Colors.white : Colors.transparent,
+                            borderRadius: BorderRadius.circular(10),
+                          ),
+                          alignment: Alignment.center,
+                          child: Text('New Account',
+                              style: TextStyle(
+                                fontSize: 13,
+                                fontWeight: FontWeight.w800,
+                                color: _isRegister ? UptimeTheme.teal700 : UptimeTheme.gray500,
+                              )),
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+              const SizedBox(height: 14),
+              if (_isRegister) ...[
+                TextFormField(
+                  controller: _nameCtrl,
+                  decoration: const InputDecoration(
+                    labelText: 'Full Name or Plant / Company Name',
+                    prefixIcon: Icon(Icons.person_outline_rounded),
+                  ),
+                ),
+                const SizedBox(height: 10),
+                DropdownButtonFormField<String>(
+                  value: _sector,
+                  decoration: const InputDecoration(
+                    labelText: 'Primary Service Sector',
+                    prefixIcon: Icon(Icons.category_outlined),
+                  ),
+                  items: const [
+                    DropdownMenuItem(value: 'INDUSTRIAL', child: Text('Industrial Machinery')),
+                    DropdownMenuItem(value: 'AUTOMOBILE', child: Text('Automobile & EV Fleet')),
+                    DropdownMenuItem(value: 'ELECTRONICS', child: Text('Electronics & HVAC')),
+                  ],
+                  onChanged: (v) => setState(() => _sector = v ?? 'INDUSTRIAL'),
+                ),
+                const SizedBox(height: 10),
+              ],
+              TextFormField(
+                controller: _phoneCtrl,
+                keyboardType: TextInputType.phone,
+                maxLength: 10,
+                decoration: const InputDecoration(
+                  labelText: '10-Digit Mobile Number',
+                  prefixText: '+91 ',
+                  counterText: '',
+                  prefixIcon: Icon(Icons.phone_android_rounded),
+                  helperText: 'Verified via live SMS OTP — stays signed in on this device.',
+                ),
+              ),
+              const SizedBox(height: 10),
+              if (!_otpSent)
+                SizedBox(
+                  width: double.infinity,
+                  child: ElevatedButton(
+                    onPressed: _sendingOtp ? null : _handleSendOtp,
+                    child: _sendingOtp
+                        ? const SizedBox(
+                            height: 20,
+                            width: 20,
+                            child: CircularProgressIndicator(strokeWidth: 2.2, color: Colors.white),
+                          )
+                        : const Text('Send OTP'),
+                  ),
+                )
+              else ...[
+                TextFormField(
+                  controller: _otpCtrl,
+                  keyboardType: TextInputType.number,
+                  maxLength: 6,
+                  decoration: InputDecoration(
+                    labelText: 'Enter 6-Digit SMS OTP',
+                    counterText: '',
+                    prefixIcon: const Icon(Icons.lock_outline_rounded),
+                    suffixIcon: TextButton(
+                      onPressed: _sendingOtp ? null : _handleSendOtp,
+                      child: const Text('Resend', style: TextStyle(fontWeight: FontWeight.w800)),
+                    ),
+                  ),
+                ),
+                const SizedBox(height: 10),
+                SizedBox(
+                  width: double.infinity,
+                  child: ElevatedButton(
+                    onPressed: _verifying ? null : _handleVerifyOtp,
+                    child: _verifying
+                        ? const SizedBox(
+                            height: 20,
+                            width: 20,
+                            child: CircularProgressIndicator(strokeWidth: 2.2, color: Colors.white),
+                          )
+                        : Text(_isRegister ? 'Verify OTP & Create Account' : 'Verify OTP & Continue'),
+                  ),
+                ),
+              ],
+              if (_infoMsg != null) ...[
+                const SizedBox(height: 10),
+                Container(
+                  padding: const EdgeInsets.all(10),
+                  decoration: BoxDecoration(
+                    color: UptimeTheme.teal50,
+                    borderRadius: BorderRadius.circular(10),
+                    border: Border.all(color: UptimeTheme.teal100),
+                  ),
+                  child: Row(
+                    children: [
+                      const Icon(Icons.check_circle_outline_rounded, color: UptimeTheme.teal600, size: 18),
+                      const SizedBox(width: 8),
+                      Expanded(
+                        child: Text(_infoMsg!,
+                            style: const TextStyle(fontSize: 12, color: UptimeTheme.teal900, fontWeight: FontWeight.w600)),
+                      ),
+                    ],
+                  ),
+                ),
+              ],
+              if (_errorMsg != null) ...[
+                const SizedBox(height: 10),
+                Container(
+                  padding: const EdgeInsets.all(10),
+                  decoration: BoxDecoration(
+                    color: const Color(0xFFFEF2F2),
+                    borderRadius: BorderRadius.circular(10),
+                    border: Border.all(color: const Color(0xFFFECACA)),
+                  ),
+                  child: Row(
+                    children: [
+                      const Icon(Icons.error_outline_rounded, color: UptimeTheme.danger, size: 18),
+                      const SizedBox(width: 8),
+                      Expanded(
+                        child: Text(_errorMsg!,
+                            style: const TextStyle(fontSize: 12, color: UptimeTheme.danger, fontWeight: FontWeight.w700)),
+                      ),
+                    ],
+                  ),
+                ),
+              ],
+              const SizedBox(height: 8),
+              Center(
+                child: TextButton(
+                  onPressed: () => Navigator.of(context).pop(null),
+                  child: const Text('Continue browsing as Guest',
+                      style: TextStyle(fontSize: 12, fontWeight: FontWeight.w700, color: UptimeTheme.gray500)),
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
     );
   }
 }

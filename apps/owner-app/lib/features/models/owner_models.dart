@@ -5,6 +5,7 @@ class OwnerUser {
   final String email;
   final String industryPreference;
   final String city;
+  final String referralCode;
   final double walletBalance;
   final double carbonCreditsKg;
   final String subscriptionTier;
@@ -16,10 +17,37 @@ class OwnerUser {
     required this.email,
     required this.industryPreference,
     required this.city,
+    this.referralCode = '',
     this.walletBalance = 14500.0,
     this.carbonCreditsKg = 48.6,
     this.subscriptionTier = 'GOLD_AMC',
   });
+
+  Map<String, dynamic> toJson() => {
+        'id': id,
+        'fullName': fullName,
+        'phone': phone,
+        'email': email,
+        'industryPreference': industryPreference,
+        'city': city,
+        'referralCode': referralCode,
+        'walletBalance': walletBalance,
+        'carbonCreditsKg': carbonCreditsKg,
+        'subscriptionTier': subscriptionTier,
+      };
+
+  factory OwnerUser.fromJson(Map<String, dynamic> map) => OwnerUser(
+        id: (map['id'] as num?)?.toInt() ?? 0,
+        fullName: map['fullName']?.toString() ?? 'UPTIME Owner',
+        phone: map['phone']?.toString() ?? '',
+        email: map['email']?.toString() ?? '',
+        industryPreference: map['industryPreference']?.toString() ?? 'INDUSTRIAL',
+        city: map['city']?.toString() ?? 'Bengaluru, KA',
+        referralCode: map['referralCode']?.toString() ?? '',
+        walletBalance: (map['walletBalance'] as num?)?.toDouble() ?? 14500.0,
+        carbonCreditsKg: (map['carbonCreditsKg'] as num?)?.toDouble() ?? 48.6,
+        subscriptionTier: map['subscriptionTier']?.toString() ?? 'GOLD_AMC',
+      );
 }
 
 class ComponentHealth {

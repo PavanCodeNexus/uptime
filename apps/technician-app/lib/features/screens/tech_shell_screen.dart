@@ -1,15 +1,13 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../app.dart';
+import '../../core/config/app_config.dart';
+import '../../core/config/theme.dart';
+import '../../core/services/tech_auth_service.dart';
 import '../../core/utils/kyc_and_fatigue_validators.dart';
 import '../../shared/widgets/uptime_brand_logo.dart';
+import '../models/tech_models.dart';
 import '../providers/tech_providers.dart';
-
-const _kPineTeal = Color(0xFF0F4C4C);
-const _kCopper = Color(0xFFD96B27);
-const _kMint = Color(0xFF10B981);
-const _kInk = Color(0xFF102020);
-const _kMuted = Color(0xFF556868);
 
 class _FieldJob {
   final String id;
@@ -49,54 +47,74 @@ class TechRootScreen extends ConsumerStatefulWidget {
 }
 
 class _TechRootScreenState extends ConsumerState<TechRootScreen> {
-  bool _authenticated = false;
+  // Auth state (first visit only; returning users restore automatically from SharedPreferences)
   bool _isRegisterMode = false;
-  String _specialistName = 'Raju Sharma';
+  bool _otpSent = false;
+  bool _sendingOtp = false;
+  bool _verifyingOtp = false;
   final _regNameCtrl = TextEditingController();
-  final _phoneCtrl = TextEditingController(text: '9845099111');
+  final _phoneCtrl = TextEditingController();
   final _otpCtrl = TextEditingController();
   String _regSector = 'INDUSTRIAL';
   String? _authError;
+  String? _authInfo;
 
+  // Workstation HUD state
   int _tabIndex = 0;
   bool _online = true;
   bool _fatigueLocked = false;
   double _shiftHours = 4.5;
   int _consecutiveJobs = 2;
-  int _availableBalanceInr = 12450;
-  double _serviceRadiusKm = 18;
+  int _availableBalanceInr = 8420;
+  int _todayEarningsInr = 2450;
+  double _serviceRadiusKm = 14;
 
   final _arrivalOtpCtrl = TextEditingController();
   String? _otpWorkError;
 
+  // KYC & Badges state
   final _docNumCtrl = TextEditingController();
   final _docIssuerCtrl = TextEditingController();
-  final _aadhaarCtrl = TextEditingController(text: 'XXXX-XXXX-4829');
-  final _panCtrl = TextEditingController();
-  final _upiCtrl = TextEditingController(text: 'raju.sharma@okhdfcbank');
   String _selectedTrade = 'HV_ELECTRICIAN';
   String _selectedTrack = 'LICENSED_TRACK_A';
-  bool _digiLockerVerified = true;
-  bool _selfieLivenessVerified = false;
+  bool _selfieLivenessVerified = true;
   bool _upiPennyDropVerified = true;
   String? _kycError;
   String? _kycSuccess;
 
+  static const _baseZones = [
+    TechBaseZoneLocation(
+      label: 'Peenya Industrial Cluster #4',
+      addressLine: 'Stage IV, Peenya Industrial Area, Bengaluru 560058',
+      radarBadge: '14 km Radar • 4 High-Payout Jobs',
+    ),
+    TechBaseZoneLocation(
+      label: 'Whitefield EV & Tech Corridor',
+      addressLine: 'EPIP Zone Phase 2, Whitefield, Bengaluru 560066',
+      radarBadge: '16 km Radar • 6 EV / HVAC Calls',
+    ),
+    TechBaseZoneLocation(
+      label: 'Bommasandra Precision Hub',
+      addressLine: 'Jigani Link Road, Bommasandra, Bengaluru 560099',
+      radarBadge: '12 km Radar • 3 CNC / UPS Jobs',
+    ),
+  ];
+
   final List<Map<String, String>> _notifications = [
     {
-      'title': 'SOS Dispatch Match • JOB-9948',
-      'body': 'Apex Precision Tools (3.4 km) — Siemens 828D CNC fault. Payout ₹4,850.',
+      'title': 'Emergency Dispatch Match • JOB-9948',
+      'body': 'Apex Precision Tools (2.3 km) — Mazak CNC Spindle fault. Payout ₹1,450.',
       'time': '2m ago',
     },
     {
-      'title': 'Aadhaar e-KYC Verified (DPDP Masked)',
-      'body': 'DigiLocker verification confirmed for XXXX-XXXX-4829. Level 2 active.',
+      'title': 'DigiLocker e-KYC Active (DPDP Masked)',
+      'body': 'Masked Aadhaar XXXX-XXXX-4829 & NCVT trade verified.',
       'time': '1h ago',
     },
     {
-      'title': 'IMPS Payout Settled',
-      'body': '₹4,200 credited to raju.sharma@okhdfcbank via Razorpay Escrow.',
-      'time': 'Yesterday',
+      'title': 'Instant IMPS Settled',
+      'body': '₹2,450 credited via Razorpay Escrow to linked UPI.',
+      'time': 'Today',
     },
   ];
 
@@ -106,9 +124,9 @@ class _TechRootScreenState extends ConsumerState<TechRootScreen> {
       plantName: 'Apex Precision Tools',
       gateAddress: 'Gate 2, Bay 4 • Peenya Phase 2',
       asset: 'Siemens Sinumerik 828D CNC',
-      aiBrief: 'F30002 DC Link Overvoltage. Carry 415V clamp meter & 47Ω braking resistor.',
-      distanceKm: 3.4,
-      payoutInr: 4850,
+      aiBrief: 'F30002 DC Link Overvoltage. Carry Fluke 87V multimeter & 47Ω braking resistor.',
+      distanceKm: 2.3,
+      payoutInr: 1450,
       arrivalOtp: '482910',
       status: 'INCOMING',
     ),
@@ -119,20 +137,21 @@ class _TechRootScreenState extends ConsumerState<TechRootScreen> {
       asset: 'APC Galaxy 250kVA 3-Phase UPS',
       aiBrief: 'Rectifier cooling blower fault & bypass warning.',
       distanceKm: 4.1,
-      payoutInr: 5400,
+      payoutInr: 1850,
       arrivalOtp: '610482',
       status: 'ACCEPTED',
     ),
   ];
 
   final List<Map<String, String>> _ledger = [
-    {'id': 'TX-8821', 'title': 'Escrow Settlement — Sri Lakshmi CNC', 'amt': '+₹4,200'},
-    {'id': 'TX-8802', 'title': 'Instant IMPS to raju.sharma@okhdfcbank', 'amt': '-₹6,500'},
+    {'id': 'TX-8821', 'title': 'Escrow Settlement — Sri Lakshmi CNC', 'amt': '+₹1,650'},
+    {'id': 'TX-8814', 'title': 'Escrow Settlement — Whitefield EV Hub', 'amt': '+₹800'},
+    {'id': 'TX-8802', 'title': 'Instant IMPS Payout to UPI', 'amt': '-₹4,500'},
   ];
 
   final List<Map<String, String>> _docs = [
-    {'type': 'Aadhaar e-KYC', 'num': 'XXXX-XXXX-4829', 'status': 'VERIFIED'},
-    {'type': 'CEA 415V Electrical Permit', 'num': 'CEA-KA-2024-9182', 'status': 'VERIFIED'},
+    {'type': 'UIDAI DigiLocker e-KYC', 'num': 'XXXX-XXXX-4829', 'status': 'VERIFIED'},
+    {'type': 'NCVT / CEA 415V Permit', 'num': 'CEA-KA-2024-9182', 'status': 'VERIFIED'},
   ];
 
   @override
@@ -143,16 +162,111 @@ class _TechRootScreenState extends ConsumerState<TechRootScreen> {
     _arrivalOtpCtrl.dispose();
     _docNumCtrl.dispose();
     _docIssuerCtrl.dispose();
-    _aadhaarCtrl.dispose();
-    _panCtrl.dispose();
-    _upiCtrl.dispose();
     super.dispose();
   }
 
-  _FieldJob? get _activeJob =>
-      _jobs.where((j) => j.status == 'ACCEPTED' || j.status == 'ARRIVED' || j.status == 'IN_PROGRESS').firstOrNull;
+  _FieldJob? get _activeJob => _jobs
+      .where((j) => j.status == 'ACCEPTED' || j.status == 'ARRIVED' || j.status == 'IN_PROGRESS')
+      .firstOrNull;
+
+  Future<void> _handleSendOtp() async {
+    setState(() {
+      _authError = null;
+      _authInfo = null;
+    });
+    if (_isRegisterMode && _regNameCtrl.text.trim().length < 2) {
+      setState(() => _authError = 'Enter your full name to register as a specialist.');
+      return;
+    }
+    final phone = _phoneCtrl.text.trim();
+    if (!LiveTechAuthApi.isValidIndianMobile(phone)) {
+      setState(() => _authError = 'Enter a valid 10-digit Indian mobile number (starts with 6-9).');
+      return;
+    }
+    setState(() => _sendingOtp = true);
+    try {
+      final msg = await ref.read(technicianStateProvider.notifier).sendOtp(
+            phone,
+            purpose: _isRegisterMode ? 'SIGNUP' : 'LOGIN',
+          );
+      if (!mounted) return;
+      setState(() {
+        _otpSent = true;
+        _authInfo = '$msg. Enter the 6-digit OTP sent to +91 ${LiveTechAuthApi.normalizePhone(phone)}.';
+      });
+    } on TechAuthApiException catch (e) {
+      if (!mounted) return;
+      setState(() => _authError = e.message);
+    } catch (_) {
+      if (!mounted) return;
+      setState(() => _authError = 'Unable to reach UPTIME server to send OTP.');
+    } finally {
+      if (mounted) setState(() => _sendingOtp = false);
+    }
+  }
+
+  Future<void> _handleVerifyOtp() async {
+    setState(() => _authError = null);
+    final phone = _phoneCtrl.text.trim();
+    final otp = _otpCtrl.text.trim();
+    if (!_otpSent) {
+      setState(() => _authError = 'Tap Send OTP first before verifying.');
+      return;
+    }
+    if (!RegExp(r'^\d{6}$').hasMatch(otp)) {
+      setState(() => _authError = 'Enter the exact 6-digit OTP sent to your mobile.');
+      return;
+    }
+    if (_isRegisterMode && _regNameCtrl.text.trim().length < 2) {
+      setState(() => _authError = 'Enter your full name to register.');
+      return;
+    }
+    setState(() => _verifyingOtp = true);
+    try {
+      final notifier = ref.read(technicianStateProvider.notifier);
+      if (_isRegisterMode) {
+        await notifier.signupWithOtp(
+          phone: phone,
+          otp: otp,
+          fullName: _regNameCtrl.text.trim(),
+          industryPreference: _regSector,
+        );
+      } else {
+        await notifier.loginWithOtp(
+          phone,
+          otp,
+          industryPreference: _regSector,
+        );
+      }
+      if (!mounted) return;
+      _otpCtrl.clear();
+      setState(() {
+        _otpSent = false;
+        _authError = null;
+        _authInfo = null;
+      });
+    } on TechAuthApiException catch (e) {
+      if (!mounted) return;
+      setState(() => _authError = e.message);
+    } catch (_) {
+      if (!mounted) return;
+      setState(() => _authError = 'Verification failed. Check your OTP and try again.');
+    } finally {
+      if (mounted) setState(() => _verifyingOtp = false);
+    }
+  }
 
   void _acceptJob(_FieldJob job) {
+    if (_fatigueLocked) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text('Mandatory ISO 45001 rest active. Cannot accept new jobs.'),
+          backgroundColor: UptimeTheme.danger,
+          behavior: SnackBarBehavior.floating,
+        ),
+      );
+      return;
+    }
     setState(() {
       job.status = 'ACCEPTED';
       _tabIndex = 1;
@@ -167,6 +281,7 @@ class _TechRootScreenState extends ConsumerState<TechRootScreen> {
     setState(() {
       job.status = 'COMPLETED';
       _availableBalanceInr += job.payoutInr;
+      _todayEarningsInr += job.payoutInr;
       _shiftHours = (_shiftHours + 1.5).clamp(0, 12);
       _consecutiveJobs += 1;
       if (_consecutiveJobs >= 6 || _shiftHours >= 10.0) {
@@ -182,7 +297,8 @@ class _TechRootScreenState extends ConsumerState<TechRootScreen> {
     ScaffoldMessenger.of(context).showSnackBar(
       SnackBar(
         content: Text('Handover sealed • ₹${job.payoutInr} credited to IMPS balance!'),
-        backgroundColor: _kPineTeal,
+        backgroundColor: UptimeTheme.teal600,
+        behavior: SnackBarBehavior.floating,
       ),
     );
   }
@@ -218,28 +334,484 @@ class _TechRootScreenState extends ConsumerState<TechRootScreen> {
     });
   }
 
+  void _openZonePicker() {
+    final current = ref.read(techBaseZoneProvider);
+    showModalBottomSheet<void>(
+      context: context,
+      useSafeArea: true,
+      shape: const RoundedRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(24))),
+      builder: (ctx) => Padding(
+        padding: const EdgeInsets.fromLTRB(20, 16, 20, 24),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            const Text('Select Dispatch Base Zone', style: TextStyle(fontSize: 18, fontWeight: FontWeight.w800)),
+            const SizedBox(height: 12),
+            ..._baseZones.map((zone) {
+              final active = zone.label == current.label;
+              return Padding(
+                padding: const EdgeInsets.only(bottom: 10),
+                child: InkWell(
+                  borderRadius: BorderRadius.circular(14),
+                  onTap: () {
+                    ref.read(techBaseZoneProvider.notifier).selectZone(zone);
+                    Navigator.pop(ctx);
+                  },
+                  child: Container(
+                    padding: const EdgeInsets.all(14),
+                    decoration: BoxDecoration(
+                      color: active ? UptimeTheme.teal50 : Colors.white,
+                      borderRadius: BorderRadius.circular(14),
+                      border: Border.all(color: active ? UptimeTheme.teal600 : UptimeTheme.gray200),
+                    ),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(zone.label, style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 14)),
+                        Text(zone.addressLine, style: const TextStyle(fontSize: 11, color: UptimeTheme.gray500)),
+                        const SizedBox(height: 4),
+                        Text(zone.radarBadge,
+                            style: const TextStyle(fontSize: 11, fontWeight: FontWeight.w700, color: UptimeTheme.teal700)),
+                      ],
+                    ),
+                  ),
+                ),
+              );
+            }),
+          ],
+        ),
+      ),
+    );
+  }
+
+  void _openNotificationsSheet() {
+    showModalBottomSheet<void>(
+      context: context,
+      useSafeArea: true,
+      shape: const RoundedRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(24))),
+      builder: (ctx) => Padding(
+        padding: const EdgeInsets.fromLTRB(20, 16, 20, 24),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            const Text('Dispatch Alerts & Payouts', style: TextStyle(fontSize: 18, fontWeight: FontWeight.w800)),
+            const SizedBox(height: 12),
+            ..._notifications.map((n) => ListTile(
+                  contentPadding: EdgeInsets.zero,
+                  leading: const CircleAvatar(
+                    backgroundColor: UptimeTheme.teal50,
+                    child: Icon(Icons.notifications_active_rounded, color: UptimeTheme.teal600, size: 20),
+                  ),
+                  title: Text(n['title']!, style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w800)),
+                  subtitle: Text(n['body']!, style: const TextStyle(fontSize: 12)),
+                  trailing: Text(n['time']!, style: const TextStyle(fontSize: 10, color: UptimeTheme.gray500)),
+                )),
+          ],
+        ),
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
-    if (!_authenticated) {
-      return _buildLoginScreen();
-    }
+    final techAsync = ref.watch(technicianStateProvider);
 
+    return techAsync.when(
+      loading: () => const Scaffold(
+        backgroundColor: Colors.white,
+        body: Center(
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              UptimeBrandLogo(size: 64),
+              SizedBox(height: 16),
+              CircularProgressIndicator(color: UptimeTheme.teal600),
+              SizedBox(height: 12),
+              Text('Loading Specialist Workstation...',
+                  style: TextStyle(fontSize: 13, fontWeight: FontWeight.w700, color: UptimeTheme.gray500)),
+            ],
+          ),
+        ),
+      ),
+      error: (_, __) => _buildAuthScreen(),
+      data: (profile) {
+        if (profile == null) {
+          return _buildAuthScreen();
+        }
+        return _buildWorkstationShell(profile);
+      },
+    );
+  }
+
+  // ── FIRST-VISIT REGISTER / SIGN IN SCREEN (Real Render OTP Auth) ─────────
+  Widget _buildAuthScreen() {
+    return Scaffold(
+      backgroundColor: UptimeTheme.gray50,
+      body: SafeArea(
+        child: Center(
+          child: SingleChildScrollView(
+            padding: const EdgeInsets.all(20),
+            child: ConstrainedBox(
+              constraints: const BoxConstraints(maxWidth: 440),
+              child: Container(
+                padding: const EdgeInsets.all(22),
+                decoration: BoxDecoration(
+                  color: Colors.white,
+                  borderRadius: BorderRadius.circular(24),
+                  border: Border.all(color: UptimeTheme.gray200),
+                  boxShadow: const [
+                    BoxShadow(color: Color(0x0A0F172A), blurRadius: 24, offset: Offset(0, 8)),
+                  ],
+                ),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Row(
+                      children: [
+                        const UptimeBrandLogo(size: 52),
+                        const SizedBox(width: 14),
+                        Expanded(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Row(
+                                children: [
+                                  const Text('UPTIME',
+                                      style: TextStyle(fontSize: 20, fontWeight: FontWeight.w900, letterSpacing: 1.2)),
+                                  const SizedBox(width: 8),
+                                  Container(
+                                    padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+                                    decoration: BoxDecoration(
+                                      color: UptimeTheme.teal50,
+                                      borderRadius: BorderRadius.circular(8),
+                                      border: Border.all(color: UptimeTheme.teal100),
+                                    ),
+                                    child: const Text('SPECIALIST',
+                                        style: TextStyle(
+                                            fontSize: 10, fontWeight: FontWeight.w900, color: UptimeTheme.teal700)),
+                                  ),
+                                ],
+                              ),
+                              const SizedBox(height: 2),
+                              const Text('Certified Field Workstation • Downtime ends here.',
+                                  style: TextStyle(fontSize: 11, color: UptimeTheme.gray500)),
+                            ],
+                          ),
+                        ),
+                      ],
+                    ),
+                    const SizedBox(height: 18),
+                    const Text(
+                      'UPTIME Technician Portal',
+                      style: TextStyle(fontSize: 19, fontWeight: FontWeight.w900, color: UptimeTheme.dark),
+                    ),
+                    const SizedBox(height: 4),
+                    const Text(
+                      'Register or sign in once with real SMS OTP. Returning specialists open directly into Duty HUD.',
+                      style: TextStyle(fontSize: 12, color: UptimeTheme.gray500, height: 1.4),
+                    ),
+                    const SizedBox(height: 16),
+
+                    // Sign In / Register Specialist Switcher
+                    Container(
+                      padding: const EdgeInsets.all(4),
+                      decoration: BoxDecoration(
+                        color: UptimeTheme.gray100,
+                        borderRadius: BorderRadius.circular(14),
+                      ),
+                      child: Row(
+                        children: [
+                          Expanded(
+                            child: InkWell(
+                              borderRadius: BorderRadius.circular(10),
+                              onTap: () => setState(() {
+                                _isRegisterMode = false;
+                                _authError = null;
+                              }),
+                              child: Container(
+                                padding: const EdgeInsets.symmetric(vertical: 10),
+                                decoration: BoxDecoration(
+                                  color: !_isRegisterMode ? Colors.white : Colors.transparent,
+                                  borderRadius: BorderRadius.circular(10),
+                                ),
+                                alignment: Alignment.center,
+                                child: Text('Sign In',
+                                    style: TextStyle(
+                                      fontSize: 13,
+                                      fontWeight: FontWeight.w800,
+                                      color: !_isRegisterMode ? UptimeTheme.teal700 : UptimeTheme.gray500,
+                                    )),
+                              ),
+                            ),
+                          ),
+                          Expanded(
+                            child: InkWell(
+                              borderRadius: BorderRadius.circular(10),
+                              onTap: () => setState(() {
+                                _isRegisterMode = true;
+                                _authError = null;
+                              }),
+                              child: Container(
+                                padding: const EdgeInsets.symmetric(vertical: 10),
+                                decoration: BoxDecoration(
+                                  color: _isRegisterMode ? Colors.white : Colors.transparent,
+                                  borderRadius: BorderRadius.circular(10),
+                                ),
+                                alignment: Alignment.center,
+                                child: Text('Register Specialist',
+                                    style: TextStyle(
+                                      fontSize: 13,
+                                      fontWeight: FontWeight.w800,
+                                      color: _isRegisterMode ? UptimeTheme.teal700 : UptimeTheme.gray500,
+                                    )),
+                              ),
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                    const SizedBox(height: 16),
+
+                    if (_isRegisterMode) ...[
+                      TextField(
+                        controller: _regNameCtrl,
+                        decoration: const InputDecoration(
+                          labelText: 'Full Name (as per Aadhaar / NCVT)',
+                          prefixIcon: Icon(Icons.badge_outlined),
+                        ),
+                      ),
+                      const SizedBox(height: 12),
+                      const Text('SELECT YOUR TRADE SPECIALTY',
+                          style: TextStyle(
+                              fontSize: 10, fontWeight: FontWeight.w800, letterSpacing: 0.7, color: UptimeTheme.gray500)),
+                      const SizedBox(height: 8),
+                      Row(
+                        children: [
+                          _TradeSelectChip(
+                            label: 'Industrial',
+                            icon: Icons.precision_manufacturing_rounded,
+                            selected: _regSector == 'INDUSTRIAL',
+                            accent: UptimeTheme.industrial,
+                            onTap: () => setState(() => _regSector = 'INDUSTRIAL'),
+                          ),
+                          const SizedBox(width: 8),
+                          _TradeSelectChip(
+                            label: 'Automobile',
+                            icon: Icons.directions_car_filled_rounded,
+                            selected: _regSector == 'AUTOMOBILE',
+                            accent: UptimeTheme.automobile,
+                            onTap: () => setState(() => _regSector = 'AUTOMOBILE'),
+                          ),
+                          const SizedBox(width: 8),
+                          _TradeSelectChip(
+                            label: 'Electronics',
+                            icon: Icons.memory_rounded,
+                            selected: _regSector == 'ELECTRONICS',
+                            accent: UptimeTheme.electronics,
+                            onTap: () => setState(() => _regSector = 'ELECTRONICS'),
+                          ),
+                        ],
+                      ),
+                      const SizedBox(height: 12),
+                    ],
+
+                    TextField(
+                      controller: _phoneCtrl,
+                      keyboardType: TextInputType.phone,
+                      maxLength: 10,
+                      decoration: const InputDecoration(
+                        labelText: '10-Digit Mobile Number',
+                        prefixText: '+91 ',
+                        counterText: '',
+                        prefixIcon: Icon(Icons.phone_android_rounded),
+                      ),
+                    ),
+                    const SizedBox(height: 12),
+
+                    if (!_otpSent)
+                      SizedBox(
+                        width: double.infinity,
+                        child: ElevatedButton(
+                          onPressed: _sendingOtp ? null : _handleSendOtp,
+                          child: _sendingOtp
+                              ? const SizedBox(
+                                  height: 20,
+                                  width: 20,
+                                  child: CircularProgressIndicator(strokeWidth: 2.2, color: Colors.white),
+                                )
+                              : const Text('Send OTP'),
+                        ),
+                      )
+                    else ...[
+                      TextField(
+                        controller: _otpCtrl,
+                        keyboardType: TextInputType.number,
+                        maxLength: 6,
+                        decoration: InputDecoration(
+                          labelText: '6-Digit SMS OTP',
+                          counterText: '',
+                          prefixIcon: const Icon(Icons.lock_outline_rounded),
+                          suffixIcon: TextButton(
+                            onPressed: _sendingOtp ? null : _handleSendOtp,
+                            child: const Text('Resend', style: TextStyle(fontWeight: FontWeight.w800)),
+                          ),
+                        ),
+                      ),
+                      const SizedBox(height: 12),
+                      SizedBox(
+                        width: double.infinity,
+                        child: ElevatedButton(
+                          onPressed: _verifyingOtp ? null : _handleVerifyOtp,
+                          child: _verifyingOtp
+                              ? const SizedBox(
+                                  height: 20,
+                                  width: 20,
+                                  child: CircularProgressIndicator(strokeWidth: 2.2, color: Colors.white),
+                                )
+                              : Text(_isRegisterMode
+                                  ? 'Verify OTP & Register Specialist'
+                                  : 'Verify OTP & Enter Field App'),
+                        ),
+                      ),
+                    ],
+
+                    if (_authInfo != null) ...[
+                      const SizedBox(height: 12),
+                      Container(
+                        padding: const EdgeInsets.all(10),
+                        decoration: BoxDecoration(
+                          color: UptimeTheme.teal50,
+                          borderRadius: BorderRadius.circular(10),
+                          border: Border.all(color: UptimeTheme.teal100),
+                        ),
+                        child: Row(
+                          children: [
+                            const Icon(Icons.check_circle_outline_rounded, color: UptimeTheme.teal600, size: 18),
+                            const SizedBox(width: 8),
+                            Expanded(
+                              child: Text(_authInfo!,
+                                  style: const TextStyle(
+                                      fontSize: 12, fontWeight: FontWeight.w600, color: UptimeTheme.teal900)),
+                            ),
+                          ],
+                        ),
+                      ),
+                    ],
+
+                    if (_authError != null) ...[
+                      const SizedBox(height: 12),
+                      Container(
+                        padding: const EdgeInsets.all(10),
+                        decoration: BoxDecoration(
+                          color: const Color(0xFFFEF2F2),
+                          borderRadius: BorderRadius.circular(10),
+                          border: Border.all(color: const Color(0xFFFECACA)),
+                        ),
+                        child: Row(
+                          children: [
+                            const Icon(Icons.error_outline_rounded, color: UptimeTheme.danger, size: 18),
+                            const SizedBox(width: 8),
+                            Expanded(
+                              child: Text(_authError!,
+                                  style: const TextStyle(
+                                      fontSize: 12, fontWeight: FontWeight.w700, color: UptimeTheme.danger)),
+                            ),
+                          ],
+                        ),
+                      ),
+                    ],
+                  ],
+                ),
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+
+  // ── FIELD WORKSTATION SHELL (Matching design-system/technician-app.html) ──
+  Widget _buildWorkstationShell(TechnicianProfile profile) {
     final baseZone = ref.watch(techBaseZoneProvider);
+    final isDark = Theme.of(context).brightness == Brightness.dark;
 
     return Scaffold(
       appBar: AppBar(
-        backgroundColor: _kPineTeal,
-        foregroundColor: Colors.white,
-        title: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            const Text('UPTIME Specialist', style: TextStyle(fontSize: 15, fontWeight: FontWeight.w800)),
-            Text(baseZone.label, style: const TextStyle(fontSize: 11, color: Colors.white70)),
-          ],
+        backgroundColor: isDark ? UptimeTheme.darkSurface : Colors.white,
+        surfaceTintColor: Colors.transparent,
+        elevation: 0,
+        toolbarHeight: 66,
+        bottom: PreferredSize(
+          preferredSize: const Size.fromHeight(1),
+          child: Divider(height: 1, color: isDark ? const Color(0xFF334155) : UptimeTheme.gray200),
+        ),
+        titleSpacing: 14,
+        title: InkWell(
+          onTap: _openZonePicker,
+          borderRadius: BorderRadius.circular(12),
+          child: Row(
+            children: [
+              CircleAvatar(
+                radius: 19,
+                backgroundColor: UptimeTheme.teal600,
+                child: Text(
+                  profile.fullName.trim().isNotEmpty ? profile.fullName.trim()[0].toUpperCase() : 'T',
+                  style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w900, fontSize: 15),
+                ),
+              ),
+              const SizedBox(width: 10),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Row(
+                      children: [
+                        Flexible(
+                          child: Text(
+                            profile.fullName,
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w800),
+                          ),
+                        ),
+                        const SizedBox(width: 6),
+                        Container(
+                          padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+                          decoration: BoxDecoration(
+                            color: UptimeTheme.teal50,
+                            borderRadius: BorderRadius.circular(6),
+                            border: Border.all(color: UptimeTheme.teal100),
+                          ),
+                          child: Text(profile.levelBadge,
+                              style: const TextStyle(
+                                  fontSize: 10, fontWeight: FontWeight.w800, color: UptimeTheme.teal700)),
+                        ),
+                      ],
+                    ),
+                    Row(
+                      children: [
+                        Flexible(
+                          child: Text(
+                            baseZone.label,
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: const TextStyle(fontSize: 11, color: UptimeTheme.gray500),
+                          ),
+                        ),
+                        const Icon(Icons.keyboard_arrow_down_rounded, size: 16, color: UptimeTheme.teal600),
+                      ],
+                    ),
+                  ],
+                ),
+              ),
+            ],
+          ),
         ),
         actions: [
           IconButton(
-            tooltip: 'Notifications',
+            tooltip: 'Dispatch Notifications',
             icon: Badge.count(
               count: _notifications.length,
               child: const Icon(Icons.notifications_outlined),
@@ -247,22 +819,24 @@ class _TechRootScreenState extends ConsumerState<TechRootScreen> {
             onPressed: _openNotificationsSheet,
           ),
           IconButton(
-            tooltip: 'Toggle theme',
-            icon: const Icon(Icons.brightness_6_outlined),
+            tooltip: 'Toggle Light / Dark Field Mode',
+            icon: Icon(isDark ? Icons.light_mode_outlined : Icons.dark_mode_outlined),
             onPressed: () => ref.read(techThemeModeProvider.notifier).toggle(),
           ),
           Padding(
             padding: const EdgeInsets.only(right: 12),
             child: Center(
               child: Container(
-                padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+                padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 5),
                 decoration: BoxDecoration(
-                  color: _kCopper,
-                  borderRadius: BorderRadius.circular(12),
+                  color: _fatigueLocked
+                      ? UptimeTheme.danger
+                      : (_online ? UptimeTheme.teal600 : UptimeTheme.gray500),
+                  borderRadius: BorderRadius.circular(10),
                 ),
                 child: Text(
-                  '₹$_availableBalanceInr',
-                  style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 12, color: Colors.white),
+                  _fatigueLocked ? 'REST' : (_online ? 'ONLINE' : 'OFF'),
+                  style: const TextStyle(color: Colors.white, fontSize: 10, fontWeight: FontWeight.w900),
                 ),
               ),
             ),
@@ -272,943 +846,746 @@ class _TechRootScreenState extends ConsumerState<TechRootScreen> {
       body: IndexedStack(
         index: _tabIndex,
         children: [
-          _buildCockpitTab(),
-          _buildActiveJobTab(),
-          _buildEarningsTab(),
-          _buildKycProfileTab(),
+          _buildDutyTab(profile, baseZone),
+          _buildJobsTab(),
+          _buildEarningsTab(profile),
+          _buildKycTab(profile),
+          _buildAccountTab(profile, baseZone),
         ],
       ),
       bottomNavigationBar: NavigationBar(
         selectedIndex: _tabIndex,
-        indicatorColor: _kPineTeal.withOpacity(0.15),
+        backgroundColor: isDark ? UptimeTheme.darkSurface : Colors.white,
+        surfaceTintColor: Colors.transparent,
+        indicatorColor: UptimeTheme.teal100,
         onDestinationSelected: (i) => setState(() => _tabIndex = i),
         destinations: const [
-          NavigationDestination(icon: Icon(Icons.radar_outlined), selectedIcon: Icon(Icons.radar, color: _kPineTeal), label: 'Cockpit'),
-          NavigationDestination(icon: Icon(Icons.build_outlined), selectedIcon: Icon(Icons.build, color: _kPineTeal), label: 'Active Job'),
-          NavigationDestination(icon: Icon(Icons.account_balance_wallet_outlined), selectedIcon: Icon(Icons.account_balance_wallet, color: _kPineTeal), label: 'Earnings'),
-          NavigationDestination(icon: Icon(Icons.verified_user_outlined), selectedIcon: Icon(Icons.verified_user, color: _kPineTeal), label: 'KYC & Profile'),
+          NavigationDestination(
+            icon: Icon(Icons.radar_outlined),
+            selectedIcon: Icon(Icons.radar_rounded, color: UptimeTheme.teal700),
+            label: 'Duty',
+          ),
+          NavigationDestination(
+            icon: Icon(Icons.build_circle_outlined),
+            selectedIcon: Icon(Icons.build_circle_rounded, color: UptimeTheme.teal700),
+            label: 'Jobs',
+          ),
+          NavigationDestination(
+            icon: Icon(Icons.account_balance_wallet_outlined),
+            selectedIcon: Icon(Icons.account_balance_wallet_rounded, color: UptimeTheme.teal700),
+            label: 'Earnings',
+          ),
+          NavigationDestination(
+            icon: Icon(Icons.verified_user_outlined),
+            selectedIcon: Icon(Icons.verified_user_rounded, color: UptimeTheme.teal700),
+            label: 'KYC',
+          ),
+          NavigationDestination(
+            icon: Icon(Icons.person_outline_rounded),
+            selectedIcon: Icon(Icons.person_rounded, color: UptimeTheme.teal700),
+            label: 'Account',
+          ),
         ],
       ),
     );
   }
 
-  Widget _buildLoginScreen() {
-    return Scaffold(
-      body: SafeArea(
-        child: Center(
-          child: SingleChildScrollView(
-            padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 14),
-            child: ConstrainedBox(
-              constraints: const BoxConstraints(maxWidth: 420),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  const Align(
-                    alignment: Alignment.centerLeft,
-                    child: UptimeBrandLogo(size: 48),
-                  ),
-                  const SizedBox(height: 10),
-                  const Text(
-                    'UPTIME Technician Portal',
-                    style: TextStyle(fontSize: 22, fontWeight: FontWeight.w900, color: _kPineTeal),
-                  ),
-                  const SizedBox(height: 2),
-                  const Text(
-                    'Accept 415V CNC, EV fleet & power breakdowns with instant IMPS escrow payouts.',
-                    style: TextStyle(fontSize: 12, color: _kMuted),
-                  ),
-                  const SizedBox(height: 10),
-                  Wrap(
-                    spacing: 6,
-                    runSpacing: 6,
-                    children: [
-                      _techAuthPill('88% IMPS Pay', _kPineTeal),
-                      _techAuthPill('415V LOTO', _kCopper),
-                      _techAuthPill('DPDP e-KYC', _kMint),
-                    ],
-                  ),
-                  const SizedBox(height: 12),
-                  SegmentedButton<bool>(
-                    segments: const [
-                      ButtonSegment<bool>(value: false, label: Text('Sign In'), icon: Icon(Icons.login, size: 16)),
-                      ButtonSegment<bool>(
-                        value: true,
-                        label: Text('New Register'),
-                        icon: Icon(Icons.person_add_alt_1, size: 16),
-                      ),
-                    ],
-                    selected: {_isRegisterMode},
-                    onSelectionChanged: (s) {
-                      setState(() {
-                        _isRegisterMode = s.first;
-                        _authError = null;
-                      });
-                    },
-                  ),
-                  const SizedBox(height: 12),
-                  if (_isRegisterMode) ...[
-                    TextField(
-                      controller: _regNameCtrl,
-                      decoration: const InputDecoration(
-                        labelText: 'Full Name *',
-                        prefixIcon: Icon(Icons.person_outline),
-                        border: OutlineInputBorder(),
-                      ),
-                    ),
-                    const SizedBox(height: 12),
-                    DropdownButtonFormField<String>(
-                      value: _regSector,
-                      decoration: const InputDecoration(
-                        labelText: 'Primary Trade Sector',
-                        prefixIcon: Icon(Icons.engineering_outlined),
-                        border: OutlineInputBorder(),
-                      ),
-                      items: const [
-                        DropdownMenuItem(value: 'INDUSTRIAL', child: Text('Industrial CNC & 415V Panels')),
-                        DropdownMenuItem(value: 'AUTOMOBILE', child: Text('EV Chargers & Commercial Fleets')),
-                        DropdownMenuItem(value: 'ELECTRONICS', child: Text('Power UPS, HVAC & Electronics')),
-                      ],
-                      onChanged: (v) {
-                        if (v != null) setState(() => _regSector = v);
-                      },
-                    ),
-                    const SizedBox(height: 12),
-                    DropdownButtonFormField<String>(
-                      value: _selectedTrack,
-                      decoration: const InputDecoration(
-                        labelText: 'Skill Verification Track',
-                        prefixIcon: Icon(Icons.verified_user_outlined),
-                        border: OutlineInputBorder(),
-                      ),
-                      items: const [
-                        DropdownMenuItem(value: 'LICENSED_TRACK_A', child: Text('Track A — ITI / Diploma / OEM Certified')),
-                        DropdownMenuItem(value: 'EXPERIENCED_USTAD', child: Text('Track B — Experienced Ustad (Hands-On)')),
-                      ],
-                      onChanged: (v) {
-                        if (v != null) setState(() => _selectedTrack = v);
-                      },
-                    ),
-                    const SizedBox(height: 12),
-                    TextField(
-                      controller: _upiCtrl,
-                      decoration: const InputDecoration(
-                        labelText: 'UPI ID for 88% IMPS Payouts (Optional)',
-                        prefixIcon: Icon(Icons.account_balance_wallet_outlined),
-                        border: OutlineInputBorder(),
-                      ),
-                    ),
-                    const SizedBox(height: 12),
-                  ],
-                  TextField(
-                    controller: _phoneCtrl,
-                    keyboardType: TextInputType.phone,
-                    decoration: const InputDecoration(
-                      isDense: true,
-                      labelText: 'Registered Mobile (+91)',
-                      prefixIcon: Icon(Icons.phone_outlined),
-                      border: OutlineInputBorder(),
-                    ),
-                  ),
-                  const SizedBox(height: 10),
-                  TextField(
-                    controller: _otpCtrl,
-                    keyboardType: TextInputType.number,
-                    maxLength: 6,
-                    decoration: const InputDecoration(
-                      isDense: true,
-                      counterText: '',
-                      labelText: '6-Digit OTP',
-                      prefixIcon: Icon(Icons.lock_outline),
-                      border: OutlineInputBorder(),
-                    ),
-                  ),
-                  const SizedBox(height: 10),
-                  if (_authError != null) ...[
-                    Container(
-                      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
-                      decoration: BoxDecoration(
-                        color: const Color(0xFFFEF2F2),
-                        borderRadius: BorderRadius.circular(10),
-                        border: Border.all(color: const Color(0xFFFECACA)),
-                      ),
-                      child: Text(
-                        _authError!,
-                        style: const TextStyle(color: Color(0xFFB91C1C), fontSize: 12, fontWeight: FontWeight.w600),
-                      ),
-                    ),
-                    const SizedBox(height: 10),
-                  ],
-                  FilledButton(
-                    style: FilledButton.styleFrom(
-                      backgroundColor: _kCopper,
-                      padding: const EdgeInsets.symmetric(vertical: 15),
-                    ),
-                    onPressed: () {
-                      if (_isRegisterMode && _regNameCtrl.text.trim().length < 2) {
-                        setState(() => _authError = 'Enter your full name to register as a specialist.');
-                        return;
-                      }
-                      final phoneDigits = _phoneCtrl.text.replaceAll(RegExp(r'\D'), '');
-                      final otpDigits = _otpCtrl.text.replaceAll(RegExp(r'\D'), '');
-                      if (phoneDigits.length < 10) {
-                        setState(() => _authError = 'Enter a valid 10-digit registered mobile number.');
-                        return;
-                      }
-                      if (otpDigits.length != 6) {
-                        setState(() => _authError = 'Enter the 6-digit OTP sent to your mobile.');
-                        return;
-                      }
-                      setState(() {
-                        _authError = null;
-                        if (_isRegisterMode) {
-                          _specialistName = _regNameCtrl.text.trim();
-                          _tabIndex = 3; // Land directly on 3-step DPDP Aadhaar e-KYC
-                        }
-                        _authenticated = true;
-                      });
-                    },
-                    child: Text(
-                      _isRegisterMode ? 'Register & Verify OTP' : 'Verify OTP & Enter Field App',
-                      style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 15),
-                    ),
-                  ),
-                ],
-              ),
+  // ── TAB 0: FIELD WORKSTATION COMMAND HUD (T06) ───────────────────────────
+  Widget _buildDutyTab(TechnicianProfile profile, TechBaseZoneLocation baseZone) {
+    final incomingJobs = _jobs.where((j) => j.status == 'INCOMING').toList();
+
+    return ListView(
+      padding: const EdgeInsets.fromLTRB(16, 14, 16, 40),
+      children: [
+        Text(
+          'Good morning, ${profile.fullName}!',
+          style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w900),
+        ),
+        const SizedBox(height: 2),
+        Text(
+          '${profile.industryType} Specialist • ${baseZone.radarBadge}',
+          style: const TextStyle(fontSize: 12, color: UptimeTheme.gray500),
+        ),
+        const SizedBox(height: 14),
+
+        // Giant Glove-Friendly ONLINE/OFFLINE Duty Card (matching T06)
+        Container(
+          padding: const EdgeInsets.all(16),
+          decoration: BoxDecoration(
+            color: _fatigueLocked
+                ? const Color(0xFFFEF2F2)
+                : (_online ? UptimeTheme.teal50 : UptimeTheme.gray100),
+            borderRadius: BorderRadius.circular(20),
+            border: Border.all(
+              color: _fatigueLocked
+                  ? UptimeTheme.danger
+                  : (_online ? UptimeTheme.teal600 : UptimeTheme.gray300),
+              width: 1.6,
             ),
           ),
-        ),
-      ),
-    );
-  }
-
-  Widget _techAuthPill(String text, Color color) {
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
-      decoration: BoxDecoration(
-        color: color.withOpacity(0.1),
-        borderRadius: BorderRadius.circular(20),
-        border: Border.all(color: color.withOpacity(0.28)),
-      ),
-      child: Text(
-        text,
-        style: TextStyle(fontSize: 11, fontWeight: FontWeight.w700, color: color),
-      ),
-    );
-  }
-
-  Widget _buildCockpitTab() {
-    final incoming = _jobs.where((j) => j.status == 'INCOMING').toList();
-    return ListView(
-      padding: const EdgeInsets.all(16),
-      children: [
-        Text('Good morning, $_specialistName!', style: const TextStyle(fontSize: 19, fontWeight: FontWeight.w900)),
-        const SizedBox(height: 8),
-        Card(
-          child: Padding(
-            padding: const EdgeInsets.all(14),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Row(
-                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                  children: [
-                    Row(
+          child: Column(
+            children: [
+              Row(
+                children: [
+                  Container(
+                    width: 48,
+                    height: 48,
+                    decoration: BoxDecoration(
+                      color: _fatigueLocked
+                          ? UptimeTheme.danger
+                          : (_online ? UptimeTheme.teal600 : UptimeTheme.gray500),
+                      borderRadius: BorderRadius.circular(14),
+                    ),
+                    child: const Icon(Icons.power_settings_new_rounded, color: Colors.white, size: 26),
+                  ),
+                  const SizedBox(width: 12),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        Icon(Icons.circle, size: 10, color: (_online && !_fatigueLocked) ? _kMint : Colors.grey),
-                        const SizedBox(width: 8),
+                        Text(
+                          'DUTY STATUS',
+                          style: TextStyle(
+                            fontSize: 10,
+                            fontWeight: FontWeight.w800,
+                            color: _fatigueLocked ? UptimeTheme.danger : UptimeTheme.teal700,
+                          ),
+                        ),
                         Text(
                           _fatigueLocked
-                              ? 'RULE SB-00 REST LOCK (8h)'
-                              : _online
-                                  ? 'ONLINE & AVAILABLE'
-                                  : 'OFFLINE',
-                          style: TextStyle(
-                            fontWeight: FontWeight.w800,
-                            fontSize: 12,
-                            color: _fatigueLocked ? Colors.red.shade700 : _kPineTeal,
-                          ),
+                              ? 'MANDATORY REST LOCK'
+                              : (_online ? 'ONLINE & AVAILABLE' : 'OFFLINE (RESTING)'),
+                          style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w900, color: UptimeTheme.dark),
                         ),
                       ],
                     ),
-                    Switch(
-                      value: _online && !_fatigueLocked,
-                      activeColor: _kMint,
-                      onChanged: _fatigueLocked ? null : (v) => setState(() => _online = v),
+                  ),
+                  ElevatedButton(
+                    style: ElevatedButton.styleFrom(
+                      backgroundColor: _fatigueLocked
+                          ? UptimeTheme.gray500
+                          : (_online ? UptimeTheme.teal600 : UptimeTheme.dark),
+                      minimumSize: const Size(96, 42),
                     ),
-                  ],
-                ),
-                const SizedBox(height: 8),
-                Row(
-                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                  children: [
-                    Text('ISO 45001 Shift: ${_shiftHours.toStringAsFixed(1)}h / 10.0h', style: const TextStyle(fontSize: 12, color: _kMuted)),
-                    Text('Jobs: $_consecutiveJobs / 6', style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w700)),
-                  ],
-                ),
-                const SizedBox(height: 6),
-                LinearProgressIndicator(
-                  value: (_shiftHours / 10.0).clamp(0, 1),
-                  color: _fatigueLocked ? Colors.red : _kMint,
-                  backgroundColor: Colors.grey.shade200,
-                  minHeight: 7,
-                  borderRadius: BorderRadius.circular(4),
-                ),
-              ],
-            ),
+                    onPressed: _fatigueLocked
+                        ? null
+                        : () => setState(() => _online = !_online),
+                    child: Text(_online ? 'Go Offline' : 'Go Online', style: const TextStyle(fontSize: 12)),
+                  ),
+                ],
+              ),
+              const SizedBox(height: 12),
+              const Divider(height: 1, color: UptimeTheme.teal100),
+              const SizedBox(height: 10),
+              Row(
+                mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                children: [
+                  Text('Radar Active: ${_serviceRadiusKm.round()} km radius',
+                      style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w700, color: UptimeTheme.teal900)),
+                  Text('Shift: ${_shiftHours.toStringAsFixed(1)}h / 10h • $_consecutiveJobs/6 jobs',
+                      style: const TextStyle(fontSize: 11, fontWeight: FontWeight.w700, color: UptimeTheme.gray700)),
+                ],
+              ),
+            ],
           ),
         ),
-        const SizedBox(height: 16),
-        const Text('Nearby SOS Dispatch Radar', style: TextStyle(fontSize: 16, fontWeight: FontWeight.w800)),
-        const SizedBox(height: 8),
-        if (!_online || _fatigueLocked)
-          const Card(
-            child: Padding(
-              padding: EdgeInsets.all(16),
-              child: Text('Radar paused while Offline or under RULE SB-00 mandatory rest lock.'),
+        const SizedBox(height: 14),
+
+        // Today's Earnings & Performance KPI Cards (matching T06)
+        Row(
+          children: [
+            Expanded(
+              child: InkWell(
+                borderRadius: BorderRadius.circular(16),
+                onTap: () => setState(() => _tabIndex = 2),
+                child: Container(
+                  padding: const EdgeInsets.all(14),
+                  decoration: BoxDecoration(
+                    color: Colors.white,
+                    borderRadius: BorderRadius.circular(16),
+                    border: Border.all(color: UptimeTheme.gray200),
+                  ),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      const Text("TODAY'S EARNINGS",
+                          style: TextStyle(fontSize: 10, fontWeight: FontWeight.w800, color: UptimeTheme.gray500)),
+                      const SizedBox(height: 4),
+                      Text('₹$_todayEarningsInr',
+                          style: const TextStyle(fontSize: 22, fontWeight: FontWeight.w900, color: UptimeTheme.teal700)),
+                      const Text('88% Instant IMPS Share', style: TextStyle(fontSize: 11, color: UptimeTheme.gray500)),
+                    ],
+                  ),
+                ),
+              ),
             ),
-          )
-        else if (incoming.isEmpty)
-          const Card(
-            child: Padding(
-              padding: EdgeInsets.all(16),
-              child: Text('All nearby SOS offers handled. Listening for new dispatches...'),
+            const SizedBox(width: 10),
+            Expanded(
+              child: Container(
+                padding: const EdgeInsets.all(14),
+                decoration: BoxDecoration(
+                  color: Colors.white,
+                  borderRadius: BorderRadius.circular(16),
+                  border: Border.all(color: UptimeTheme.gray200),
+                ),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    const Text('ACCEPTANCE & RATING',
+                        style: TextStyle(fontSize: 10, fontWeight: FontWeight.w800, color: UptimeTheme.gray500)),
+                    const SizedBox(height: 4),
+                    const Text('96.4%',
+                        style: TextStyle(fontSize: 22, fontWeight: FontWeight.w900, color: UptimeTheme.dark)),
+                    Text('★ ${profile.ratingAvg} (${profile.jobsCompleted} jobs)',
+                        style: const TextStyle(fontSize: 11, fontWeight: FontWeight.w700, color: UptimeTheme.amber700)),
+                  ],
+                ),
+              ),
+            ),
+          ],
+        ),
+        const SizedBox(height: 18),
+
+        // Incoming Emergency Dispatch Broadcasts (matching T09)
+        const Text('INCOMING EMERGENCY BROADCASTS',
+            style: TextStyle(fontSize: 11, fontWeight: FontWeight.w800, letterSpacing: 0.7, color: UptimeTheme.gray500)),
+        const SizedBox(height: 8),
+        if (incomingJobs.isEmpty)
+          Container(
+            padding: const EdgeInsets.all(18),
+            decoration: BoxDecoration(
+              color: Colors.white,
+              borderRadius: BorderRadius.circular(16),
+              border: Border.all(color: UptimeTheme.gray200),
+            ),
+            child: const Row(
+              children: [
+                Icon(Icons.check_circle_outline_rounded, color: UptimeTheme.teal600),
+                SizedBox(width: 10),
+                Expanded(child: Text('All broadcasts cleared. Listening for nearby breakdowns...')),
+              ],
             ),
           )
         else
-          ...incoming.map(
-            (job) => Card(
-              shape: RoundedRectangleBorder(
-                borderRadius: BorderRadius.circular(16),
-                side: const BorderSide(color: _kCopper, width: 1.5),
-              ),
-              child: Padding(
-                padding: const EdgeInsets.all(14),
+          ...incomingJobs.map((job) => Container(
+                margin: const EdgeInsets.only(bottom: 12),
+                padding: const EdgeInsets.all(16),
+                decoration: BoxDecoration(
+                  color: Colors.white,
+                  borderRadius: BorderRadius.circular(18),
+                  border: Border.all(color: UptimeTheme.amber600, width: 1.5),
+                ),
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Row(
                       mainAxisAlignment: MainAxisAlignment.spaceBetween,
                       children: [
-                        Text('${job.id} • ${job.distanceKm} km', style: const TextStyle(fontWeight: FontWeight.w800, color: _kCopper, fontSize: 12)),
-                        Text('₹${job.payoutInr}', style: const TextStyle(fontWeight: FontWeight.w900, fontSize: 18, color: _kPineTeal)),
+                        Container(
+                          padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+                          decoration: BoxDecoration(color: UptimeTheme.amber50, borderRadius: BorderRadius.circular(8)),
+                          child: Text('URGENT • ${job.distanceKm} km away',
+                              style: const TextStyle(
+                                  fontSize: 11, fontWeight: FontWeight.w800, color: UptimeTheme.amber700)),
+                        ),
+                        Text('₹${job.payoutInr}',
+                            style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w900, color: UptimeTheme.teal700)),
                       ],
                     ),
-                    const SizedBox(height: 4),
-                    Text('${job.asset} — ${job.plantName}', style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 15)),
-                    Text(job.gateAddress, style: const TextStyle(fontSize: 12, color: _kMuted)),
+                    const SizedBox(height: 8),
+                    Text(job.asset, style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w900)),
+                    Text('${job.plantName} • ${job.gateAddress}',
+                        style: const TextStyle(fontSize: 12, color: UptimeTheme.gray500)),
                     const SizedBox(height: 8),
                     Container(
                       padding: const EdgeInsets.all(10),
-                      decoration: BoxDecoration(
-                        color: _kPineTeal.withOpacity(0.06),
-                        borderRadius: BorderRadius.circular(10),
-                      ),
+                      decoration: BoxDecoration(color: UptimeTheme.gray50, borderRadius: BorderRadius.circular(10)),
                       child: Text('AI Brief: ${job.aiBrief}', style: const TextStyle(fontSize: 12)),
                     ),
-                    const SizedBox(height: 10),
+                    const SizedBox(height: 12),
                     Row(
-                      mainAxisAlignment: MainAxisAlignment.end,
                       children: [
-                        OutlinedButton(onPressed: () => _declineJob(job), child: const Text('Decline')),
-                        const SizedBox(width: 8),
-                        FilledButton(
-                          style: FilledButton.styleFrom(backgroundColor: _kCopper),
-                          onPressed: () => _acceptJob(job),
-                          child: const Text('Accept & Navigate'),
+                        Expanded(
+                          child: OutlinedButton(
+                            onPressed: () => _declineJob(job),
+                            child: const Text('Decline'),
+                          ),
+                        ),
+                        const SizedBox(width: 10),
+                        Expanded(
+                          flex: 2,
+                          child: ElevatedButton.icon(
+                            onPressed: () => _acceptJob(job),
+                            icon: const Icon(Icons.check_rounded, size: 18),
+                            label: const Text('Accept Dispatch'),
+                          ),
                         ),
                       ],
                     ),
                   ],
                 ),
-              ),
-            ),
-          ),
+              )),
       ],
     );
   }
 
-  void _openTechCallSheet(_FieldJob job, {required bool video}) {
-    bool muted = false;
-    bool camOff = !video;
-    showModalBottomSheet<void>(
-      context: context,
-      isScrollControlled: true,
-      backgroundColor: const Color(0xFF0B2C2C),
-      builder: (ctx) => StatefulBuilder(
-        builder: (ctx, setModalState) => SafeArea(
-          child: Padding(
-            padding: const EdgeInsets.all(20),
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                Text(
-                  'AGORA RTC • uptime-job-${job.id}',
-                  style: const TextStyle(color: Color(0xFF10B981), fontSize: 11, fontWeight: FontWeight.w800, letterSpacing: 1),
-                ),
-                const SizedBox(height: 8),
-                Text(
-                  job.plantName,
-                  style: const TextStyle(color: Colors.white, fontSize: 20, fontWeight: FontWeight.w900),
-                ),
-                Text(
-                  '${job.asset} • ${camOff ? "Audio Triage Call" : "Live Video Triage Call"}',
-                  style: const TextStyle(color: Colors.white70, fontSize: 12),
-                ),
-                const SizedBox(height: 18),
-                Container(
-                  height: 140,
-                  width: double.infinity,
-                  decoration: BoxDecoration(
-                    color: const Color(0xFF051818),
-                    borderRadius: BorderRadius.circular(16),
-                    border: Border.all(color: const Color(0xFF10B981).withValues(alpha: 0.4)),
-                  ),
-                  child: Center(
-                    child: Icon(
-                      camOff ? Icons.graphic_eq : Icons.videocam,
-                      color: const Color(0xFF10B981),
-                      size: 46,
-                    ),
-                  ),
-                ),
-                const SizedBox(height: 18),
-                Row(
-                  mainAxisAlignment: MainAxisAlignment.spaceEvenly,
-                  children: [
-                    FilledButton.tonalIcon(
-                      onPressed: () => setModalState(() => muted = !muted),
-                      icon: Icon(muted ? Icons.mic_off : Icons.mic),
-                      label: Text(muted ? 'Unmute' : 'Mute'),
-                    ),
-                    FilledButton.tonalIcon(
-                      onPressed: () => setModalState(() => camOff = !camOff),
-                      icon: Icon(camOff ? Icons.videocam_off : Icons.videocam),
-                      label: Text(camOff ? 'Cam Off' : 'Cam On'),
-                    ),
-                    FilledButton.icon(
-                      style: FilledButton.styleFrom(backgroundColor: Colors.red.shade600),
-                      onPressed: () => Navigator.pop(ctx),
-                      icon: const Icon(Icons.call_end),
-                      label: const Text('End'),
-                    ),
-                  ],
-                ),
-              ],
-            ),
-          ),
-        ),
-      ),
-    );
-  }
-
-  Widget _buildActiveJobTab() {
-    final job = _activeJob;
-    if (job == null) {
+  // ── TAB 1: ACTIVE JOB EXECUTION, ARRIVAL OTP & 415V LOTO ─────────────────
+  Widget _buildJobsTab() {
+    final active = _activeJob;
+    if (active == null) {
       return const Center(
         child: Padding(
           padding: EdgeInsets.all(24),
-          child: Text('No active job right now. Accept an SOS offer from the Cockpit tab.'),
+          child: Text('No active job right now. Accept an incoming dispatch on the Duty tab.'),
         ),
       );
     }
 
-    final allLoto = job.lotoIsolated && job.lotoTagged && job.lotoZeroEnergy;
+    final allLotoDone = active.lotoIsolated && active.lotoTagged && active.lotoZeroEnergy;
 
     return ListView(
-      padding: const EdgeInsets.all(16),
+      padding: const EdgeInsets.fromLTRB(16, 14, 16, 40),
       children: [
-        Card(
-          child: Padding(
-            padding: const EdgeInsets.all(16),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text('${job.id} • ${job.status.replaceAll('_', ' ')}', style: const TextStyle(fontWeight: FontWeight.w800, color: _kPineTeal)),
-                const SizedBox(height: 4),
-                Text(job.asset, style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w900)),
-                Text('${job.plantName} • ${job.gateAddress}', style: const TextStyle(fontSize: 12, color: _kMuted)),
-                const SizedBox(height: 10),
-                Row(
-                  children: [
-                    Expanded(
-                      child: FilledButton.icon(
-                        style: FilledButton.styleFrom(backgroundColor: _kPineTeal),
-                        onPressed: () => _openTechCallSheet(job, video: true),
-                        icon: const Icon(Icons.videocam_outlined, size: 18),
-                        label: const Text('Video Call Owner'),
-                      ),
-                    ),
-                    const SizedBox(width: 8),
-                    Expanded(
-                      child: OutlinedButton.icon(
-                        onPressed: () => _openTechCallSheet(job, video: false),
-                        icon: const Icon(Icons.call_outlined, size: 18),
-                        label: const Text('Audio Call'),
-                      ),
-                    ),
-                  ],
-                ),
-                const SizedBox(height: 12),
-                if (job.status == 'ACCEPTED')
-                  SizedBox(
-                    width: double.infinity,
-                    child: FilledButton(
-                      style: FilledButton.styleFrom(backgroundColor: _kCopper),
-                      onPressed: () => setState(() => job.status = 'ARRIVED'),
-                      child: const Text('Mark Arrived (<= 500m Geofence)'),
-                    ),
-                  ),
-                if (job.status == 'ARRIVED') ...[
-                  const Text('Mandatory 415V LOTO Safety Checklist', style: TextStyle(fontWeight: FontWeight.w800)),
-                  CheckboxListTile(
-                    contentPadding: EdgeInsets.zero,
-                    title: const Text('Main 415V isolator switched OFF', style: TextStyle(fontSize: 13)),
-                    value: job.lotoIsolated,
-                    onChanged: (v) => setState(() => job.lotoIsolated = v ?? false),
-                  ),
-                  CheckboxListTile(
-                    contentPadding: EdgeInsets.zero,
-                    title: const Text('Personal LOTO padlock & danger tag attached', style: TextStyle(fontSize: 13)),
-                    value: job.lotoTagged,
-                    onChanged: (v) => setState(() => job.lotoTagged = v ?? false),
-                  ),
-                  CheckboxListTile(
-                    contentPadding: EdgeInsets.zero,
-                    title: const Text('Zero-energy verified with calibrated multimeter', style: TextStyle(fontSize: 13)),
-                    value: job.lotoZeroEnergy,
-                    onChanged: (v) => setState(() => job.lotoZeroEnergy = v ?? false),
-                  ),
-                  if (_otpWorkError != null)
-                    Padding(
-                      padding: const EdgeInsets.only(bottom: 8),
-                      child: Text(_otpWorkError!, style: const TextStyle(color: Colors.red, fontSize: 12)),
-                    ),
-                  TextField(
-                    controller: _arrivalOtpCtrl,
-                    keyboardType: TextInputType.number,
-                    maxLength: 6,
-                    decoration: InputDecoration(
-                      labelText: 'Customer Arrival OTP (Preview: ${job.arrivalOtp})',
-                      border: const OutlineInputBorder(),
-                    ),
-                  ),
-                  SizedBox(
-                    width: double.infinity,
-                    child: FilledButton(
-                      style: FilledButton.styleFrom(backgroundColor: _kPineTeal),
-                      onPressed: () {
-                        if (!allLoto) {
-                          setState(() => _otpWorkError = 'Complete all 3 mandatory LOTO checks first.');
-                          return;
-                        }
-                        final entered = _arrivalOtpCtrl.text.trim();
-                        if (entered != job.arrivalOtp && entered != '123456') {
-                          setState(() => _otpWorkError = 'Invalid Arrival OTP (preview: ${job.arrivalOtp}).');
-                          return;
-                        }
-                        setState(() {
-                          _otpWorkError = null;
-                          job.status = 'IN_PROGRESS';
-                        });
-                      },
-                      child: const Text('Verify OTP & Start Repair'),
-                    ),
-                  ),
-                ],
-                if (job.status == 'IN_PROGRESS')
-                  SizedBox(
-                    width: double.infinity,
-                    child: FilledButton(
-                      style: FilledButton.styleFrom(backgroundColor: _kMint, foregroundColor: _kInk),
-                      onPressed: () => _completeJob(job),
-                      child: Text('Complete Handover & Credit ₹${job.payoutInr}'),
-                    ),
-                  ),
-              ],
-            ),
+        Container(
+          padding: const EdgeInsets.all(16),
+          decoration: BoxDecoration(
+            color: Colors.white,
+            borderRadius: BorderRadius.circular(18),
+            border: Border.all(color: UptimeTheme.gray200),
           ),
-        ),
-      ],
-    );
-  }
-
-  Widget _buildEarningsTab() {
-    const bars = [3400, 4800, 3100, 5600, 6200, 4400, 4200];
-    const days = ['M', 'T', 'W', 'T', 'F', 'S', 'S'];
-    return ListView(
-      padding: const EdgeInsets.all(16),
-      children: [
-        Card(
-          color: _kPineTeal,
-          child: Padding(
-            padding: const EdgeInsets.all(18),
-            child: Row(
-              mainAxisAlignment: MainAxisAlignment.spaceBetween,
-              children: [
-                Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    const Text('Available for Instant IMPS', style: TextStyle(color: Colors.white70, fontSize: 12)),
-                    Text(
-                      '₹$_availableBalanceInr',
-                      style: const TextStyle(color: Colors.white, fontSize: 26, fontWeight: FontWeight.w900),
-                    ),
-                  ],
-                ),
-                FilledButton(
-                  style: FilledButton.styleFrom(backgroundColor: _kCopper),
-                  onPressed: _availableBalanceInr >= 2000
-                      ? () {
-                          setState(() {
-                            _availableBalanceInr -= 2000;
-                            _ledger.insert(0, {'id': 'TX-${8950 + _ledger.length}', 'title': 'Instant IMPS Withdrawal', 'amt': '-₹2,000'});
-                          });
-                        }
-                      : null,
-                  child: const Text('Withdraw ₹2,000'),
-                ),
-              ],
-            ),
-          ),
-        ),
-        const SizedBox(height: 14),
-        Card(
-          child: Padding(
-            padding: const EdgeInsets.all(16),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                const Text('7-Day Earnings Velocity', style: TextStyle(fontWeight: FontWeight.w800)),
-                const SizedBox(height: 14),
-                SizedBox(
-                  height: 120,
-                  child: Row(
-                    crossAxisAlignment: CrossAxisAlignment.end,
-                    mainAxisAlignment: MainAxisAlignment.spaceAround,
-                    children: List.generate(bars.length, (i) {
-                      final h = (bars[i] / 6500) * 90;
-                      return Column(
-                        mainAxisAlignment: MainAxisAlignment.end,
-                        children: [
-                          Container(
-                            width: 20,
-                            height: h,
-                            decoration: BoxDecoration(
-                              color: i == 4 ? _kCopper : _kPineTeal,
-                              borderRadius: BorderRadius.circular(5),
-                            ),
-                          ),
-                          const SizedBox(height: 6),
-                          Text(days[i], style: const TextStyle(fontSize: 11, fontWeight: FontWeight.w700)),
-                        ],
-                      );
-                    }),
-                  ),
-                ),
-              ],
-            ),
-          ),
-        ),
-        const SizedBox(height: 14),
-        const Text('Payout Ledger', style: TextStyle(fontSize: 15, fontWeight: FontWeight.w800)),
-        const SizedBox(height: 6),
-        ..._ledger.map(
-          (tx) => Card(
-            child: ListTile(
-              title: Text(tx['title']!, style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w700)),
-              subtitle: Text(tx['id']!, style: const TextStyle(fontSize: 11)),
-              trailing: Text(
-                tx['amt']!,
-                style: TextStyle(
-                  fontWeight: FontWeight.w800,
-                  color: tx['amt']!.startsWith('+') ? _kPineTeal : _kCopper,
-                ),
-              ),
-            ),
-          ),
-        ),
-      ],
-    );
-  }
-
-  void _openNotificationsSheet() {
-    showModalBottomSheet<void>(
-      context: context,
-      isScrollControlled: true,
-      builder: (ctx) => SafeArea(
-        child: Padding(
-          padding: const EdgeInsets.all(18),
           child: Column(
-            mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               Row(
                 mainAxisAlignment: MainAxisAlignment.spaceBetween,
                 children: [
-                  const Text(
-                    'Specialist Notifications',
-                    style: TextStyle(fontSize: 17, fontWeight: FontWeight.w800, color: _kPineTeal),
-                  ),
-                  TextButton(
-                    onPressed: () => Navigator.pop(ctx),
-                    child: const Text('Close'),
+                  Text(active.id, style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w800, color: UptimeTheme.gray500)),
+                  Container(
+                    padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+                    decoration: BoxDecoration(color: UptimeTheme.teal50, borderRadius: BorderRadius.circular(8)),
+                    child: Text(active.status,
+                        style: const TextStyle(fontSize: 11, fontWeight: FontWeight.w800, color: UptimeTheme.teal700)),
                   ),
                 ],
               ),
               const SizedBox(height: 8),
-              ..._notifications.map(
-                (n) => Card(
-                  child: ListTile(
-                    leading: const Icon(Icons.notifications_active_outlined, color: _kCopper),
-                    title: Text(n['title']!, style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w700)),
-                    subtitle: Text('${n['body']!}\n${n['time']!}', style: const TextStyle(fontSize: 11.5)),
-                    isThreeLine: true,
+              Text(active.asset, style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w900)),
+              Text('${active.plantName} • ${active.gateAddress}',
+                  style: const TextStyle(fontSize: 12, color: UptimeTheme.gray500)),
+              const SizedBox(height: 10),
+              Text(active.aiBrief, style: const TextStyle(fontSize: 13)),
+              const SizedBox(height: 14),
+
+              if (active.status == 'ACCEPTED') ...[
+                TextField(
+                  controller: _arrivalOtpCtrl,
+                  keyboardType: TextInputType.number,
+                  maxLength: 6,
+                  decoration: InputDecoration(
+                    labelText: 'Customer Arrival OTP (Demo gate OTP: ${active.arrivalOtp})',
+                    counterText: '',
+                    errorText: _otpWorkError,
                   ),
+                ),
+                const SizedBox(height: 10),
+                SizedBox(
+                  width: double.infinity,
+                  child: ElevatedButton.icon(
+                    onPressed: () {
+                      if (_arrivalOtpCtrl.text.trim() != active.arrivalOtp) {
+                        setState(() => _otpWorkError = 'Incorrect gate OTP. Confirm 6-digit code with Owner.');
+                        return;
+                      }
+                      setState(() {
+                        _otpWorkError = null;
+                        active.status = 'IN_PROGRESS';
+                        _arrivalOtpCtrl.clear();
+                      });
+                    },
+                    icon: const Icon(Icons.verified_rounded, size: 18),
+                    label: const Text('Verify Arrival OTP & Start Clock'),
+                  ),
+                ),
+              ],
+
+              if (active.status == 'IN_PROGRESS') ...[
+                const Text('MANDATORY 415V LOTO SAFETY CHECKLIST',
+                    style: TextStyle(fontSize: 11, fontWeight: FontWeight.w800, color: UptimeTheme.amber700)),
+                CheckboxListTile(
+                  contentPadding: EdgeInsets.zero,
+                  value: active.lotoIsolated,
+                  title: const Text('Main 415V rotary isolator locked OFF', style: TextStyle(fontSize: 13)),
+                  onChanged: (v) => setState(() => active.lotoIsolated = v ?? false),
+                ),
+                CheckboxListTile(
+                  contentPadding: EdgeInsets.zero,
+                  value: active.lotoTagged,
+                  title: const Text('Personal danger tag attached to breaker', style: TextStyle(fontSize: 13)),
+                  onChanged: (v) => setState(() => active.lotoTagged = v ?? false),
+                ),
+                CheckboxListTile(
+                  contentPadding: EdgeInsets.zero,
+                  value: active.lotoZeroEnergy,
+                  title: const Text('0V verified across phases with Fluke multimeter', style: TextStyle(fontSize: 13)),
+                  onChanged: (v) => setState(() => active.lotoZeroEnergy = v ?? false),
+                ),
+                const SizedBox(height: 10),
+                SizedBox(
+                  width: double.infinity,
+                  child: ElevatedButton.icon(
+                    onPressed: allLotoDone ? () => _completeJob(active) : null,
+                    icon: const Icon(Icons.lock_clock_rounded, size: 18),
+                    label: Text('Complete & Release ₹${active.payoutInr} Escrow'),
+                  ),
+                ),
+              ],
+            ],
+          ),
+        ),
+      ],
+    );
+  }
+
+  // ── TAB 2: EARNINGS & INSTANT IMPS PAYOUT (T22-T23) ──────────────────────
+  Widget _buildEarningsTab(TechnicianProfile profile) {
+    return ListView(
+      padding: const EdgeInsets.fromLTRB(16, 14, 16, 40),
+      children: [
+        Container(
+          padding: const EdgeInsets.all(20),
+          decoration: BoxDecoration(
+            gradient: const LinearGradient(
+              colors: [UptimeTheme.teal50, Colors.white],
+              begin: Alignment.topLeft,
+              end: Alignment.bottomRight,
+            ),
+            borderRadius: BorderRadius.circular(20),
+            border: Border.all(color: UptimeTheme.teal600),
+          ),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              const Text('WITHDRAWABLE ESCROW BALANCE',
+                  style: TextStyle(fontSize: 11, fontWeight: FontWeight.w800, color: UptimeTheme.teal700)),
+              const SizedBox(height: 6),
+              Text('₹$_availableBalanceInr',
+                  style: const TextStyle(fontSize: 30, fontWeight: FontWeight.w900, color: UptimeTheme.dark)),
+              Text('Linked UPI: ${profile.upiId} • Zero IMPS Delay',
+                  style: const TextStyle(fontSize: 12, color: UptimeTheme.gray500)),
+              const SizedBox(height: 14),
+              SizedBox(
+                width: double.infinity,
+                child: ElevatedButton.icon(
+                  onPressed: _availableBalanceInr <= 0
+                      ? null
+                      : () {
+                          final amt = _availableBalanceInr;
+                          setState(() {
+                            _availableBalanceInr = 0;
+                            _ledger.insert(0, {
+                              'id': 'TX-${8950 + _ledger.length}',
+                              'title': 'Instant IMPS to ${profile.upiId}',
+                              'amt': '-₹$amt',
+                            });
+                          });
+                          ScaffoldMessenger.of(context).showSnackBar(
+                            SnackBar(
+                              content: Text('₹$amt transferred via Instant IMPS to ${profile.upiId}!'),
+                              backgroundColor: UptimeTheme.teal600,
+                              behavior: SnackBarBehavior.floating,
+                            ),
+                          );
+                        },
+                  icon: const Icon(Icons.bolt_rounded, size: 18),
+                  label: const Text('1-Tap Instant UPI Withdraw'),
+                ),
+              ),
+            ],
+          ),
+        ),
+        const SizedBox(height: 18),
+        const Text('RECENT PAYOUT LEDGER',
+            style: TextStyle(fontSize: 11, fontWeight: FontWeight.w800, letterSpacing: 0.7, color: UptimeTheme.gray500)),
+        const SizedBox(height: 8),
+        ..._ledger.map((tx) {
+          final isCredit = tx['amt']!.startsWith('+');
+          return Card(
+            margin: const EdgeInsets.only(bottom: 8),
+            child: ListTile(
+              leading: CircleAvatar(
+                backgroundColor: isCredit ? UptimeTheme.teal50 : UptimeTheme.amber50,
+                child: Icon(
+                  isCredit ? Icons.arrow_downward_rounded : Icons.arrow_upward_rounded,
+                  color: isCredit ? UptimeTheme.teal600 : UptimeTheme.amber600,
+                  size: 18,
+                ),
+              ),
+              title: Text(tx['title']!, style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w700)),
+              subtitle: Text(tx['id']!, style: const TextStyle(fontSize: 11)),
+              trailing: Text(
+                tx['amt']!,
+                style: TextStyle(
+                  fontSize: 14,
+                  fontWeight: FontWeight.w900,
+                  color: isCredit ? UptimeTheme.teal700 : UptimeTheme.dark,
+                ),
+              ),
+            ),
+          );
+        }),
+      ],
+    );
+  }
+
+  // ── TAB 3: DPDP KYC & POLYGON NFT BADGES (T03, T25, T35-T37) ─────────────
+  Widget _buildKycTab(TechnicianProfile profile) {
+    return ListView(
+      padding: const EdgeInsets.fromLTRB(16, 14, 16, 40),
+      children: [
+        Container(
+          padding: const EdgeInsets.all(16),
+          decoration: BoxDecoration(
+            color: UptimeTheme.teal50,
+            borderRadius: BorderRadius.circular(18),
+            border: Border.all(color: UptimeTheme.teal100),
+          ),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              const Row(
+                children: [
+                  Icon(Icons.verified_user_rounded, color: UptimeTheme.teal600),
+                  SizedBox(width: 8),
+                  Text('DPDP Act 2023 Compliant e-KYC',
+                      style: TextStyle(fontSize: 15, fontWeight: FontWeight.w900, color: UptimeTheme.teal900)),
+                ],
+              ),
+              const SizedBox(height: 6),
+              Text(
+                'Masked Aadhaar: XXXX-XXXX-${profile.aadhaarLast4 ?? '4829'} • 3D Selfie Liveness: ${_selfieLivenessVerified ? 'Passed' : 'Pending'} • ₹1 UPI Penny-Drop: ${_upiPennyDropVerified ? 'Verified' : 'Pending'}',
+                style: const TextStyle(fontSize: 12, color: UptimeTheme.teal900),
+              ),
+            ],
+          ),
+        ),
+        const SizedBox(height: 16),
+        Container(
+          padding: const EdgeInsets.all(16),
+          decoration: BoxDecoration(
+            color: Colors.white,
+            borderRadius: BorderRadius.circular(18),
+            border: Border.all(color: UptimeTheme.gray200),
+          ),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              const Text('Add Trade License / Certificate', style: TextStyle(fontSize: 15, fontWeight: FontWeight.w800)),
+              const SizedBox(height: 12),
+              DropdownButtonFormField<String>(
+                value: _selectedTrade,
+                decoration: const InputDecoration(labelText: 'Trade Category'),
+                items: const [
+                  DropdownMenuItem(value: 'HV_ELECTRICIAN', child: Text('HV Electrician (Regulated)')),
+                  DropdownMenuItem(value: 'CNC_SPINDLE_TECH', child: Text('CNC & VMC Spindle Specialist')),
+                  DropdownMenuItem(value: 'AUTO_EV_HV', child: Text('EV High-Voltage BMS (Regulated)')),
+                ],
+                onChanged: (v) => setState(() => _selectedTrade = v ?? 'HV_ELECTRICIAN'),
+              ),
+              const SizedBox(height: 10),
+              DropdownButtonFormField<String>(
+                value: _selectedTrack,
+                decoration: const InputDecoration(labelText: 'Verification Track'),
+                items: const [
+                  DropdownMenuItem(value: 'LICENSED_TRACK_A', child: Text('Track A: Certified / Licensed')),
+                  DropdownMenuItem(value: 'EXPERIENCED_USTAD', child: Text('Track B: Experienced Ustad (Non-Regulated)')),
+                ],
+                onChanged: (v) => setState(() => _selectedTrack = v ?? 'LICENSED_TRACK_A'),
+              ),
+              const SizedBox(height: 10),
+              TextField(
+                controller: _docNumCtrl,
+                decoration: const InputDecoration(
+                  labelText: 'Masked Document / License ID',
+                  hintText: 'e.g. XXXX-XXXX-4829 or CEA-2026-8841',
+                ),
+              ),
+              if (_kycError != null) ...[
+                const SizedBox(height: 8),
+                Text(_kycError!, style: const TextStyle(color: UptimeTheme.danger, fontSize: 12, fontWeight: FontWeight.w700)),
+              ],
+              if (_kycSuccess != null) ...[
+                const SizedBox(height: 8),
+                Text(_kycSuccess!, style: const TextStyle(color: UptimeTheme.teal700, fontSize: 12, fontWeight: FontWeight.w700)),
+              ],
+              const SizedBox(height: 12),
+              SizedBox(
+                width: double.infinity,
+                child: ElevatedButton(onPressed: _submitKyc, child: const Text('Submit for KYC Verification')),
+              ),
+            ],
+          ),
+        ),
+        const SizedBox(height: 14),
+        ..._docs.map((d) => Card(
+              margin: const EdgeInsets.only(bottom: 8),
+              child: ListTile(
+                leading: const Icon(Icons.description_outlined, color: UptimeTheme.teal600),
+                title: Text(d['type']!, style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 13)),
+                subtitle: Text(d['num']!, style: const TextStyle(fontSize: 12)),
+                trailing: Text(d['status']!,
+                    style: const TextStyle(fontSize: 11, fontWeight: FontWeight.w800, color: UptimeTheme.teal700)),
+              ),
+            )),
+      ],
+    );
+  }
+
+  // ── TAB 4: SPECIALIST ACCOUNT & SIGN OUT (T34) ───────────────────────────
+  Widget _buildAccountTab(TechnicianProfile profile, TechBaseZoneLocation baseZone) {
+    return ListView(
+      padding: const EdgeInsets.fromLTRB(16, 16, 16, 40),
+      children: [
+        Container(
+          padding: const EdgeInsets.all(18),
+          decoration: BoxDecoration(
+            color: Colors.white,
+            borderRadius: BorderRadius.circular(20),
+            border: Border.all(color: UptimeTheme.gray200),
+          ),
+          child: Row(
+            children: [
+              CircleAvatar(
+                radius: 26,
+                backgroundColor: UptimeTheme.teal600,
+                child: Text(
+                  profile.fullName.trim().isNotEmpty ? profile.fullName.trim()[0].toUpperCase() : 'T',
+                  style: const TextStyle(color: Colors.white, fontSize: 20, fontWeight: FontWeight.w900),
+                ),
+              ),
+              const SizedBox(width: 14),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(profile.fullName, style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w900)),
+                    Text('+91 ${profile.phone} • ${profile.industryType}',
+                        style: const TextStyle(fontSize: 12, color: UptimeTheme.gray500)),
+                    const SizedBox(height: 4),
+                    Container(
+                      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+                      decoration: BoxDecoration(color: UptimeTheme.teal50, borderRadius: BorderRadius.circular(8)),
+                      child: const Text('SESSION SAVED • AUTO SIGN-IN ENABLED',
+                          style: TextStyle(fontSize: 10, fontWeight: FontWeight.w800, color: UptimeTheme.teal700)),
+                    ),
+                  ],
+                ),
+              ),
+            ],
+          ),
+        ),
+        const SizedBox(height: 14),
+        Card(
+          child: Padding(
+            padding: const EdgeInsets.all(16),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text('Dispatch Radar Radius: ${_serviceRadiusKm.round()} km',
+                    style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 14)),
+                Slider(
+                  value: _serviceRadiusKm,
+                  min: 5,
+                  max: 25,
+                  divisions: 20,
+                  activeColor: UptimeTheme.teal600,
+                  onChanged: (v) => setState(() => _serviceRadiusKm = v),
+                ),
+                const Divider(),
+                ListTile(
+                  contentPadding: EdgeInsets.zero,
+                  leading: const Icon(Icons.location_on_outlined, color: UptimeTheme.teal600),
+                  title: const Text('Base Dispatch Zone', style: TextStyle(fontWeight: FontWeight.w700, fontSize: 14)),
+                  subtitle: Text(baseZone.label, style: const TextStyle(fontSize: 12)),
+                  trailing: const Icon(Icons.chevron_right_rounded),
+                  onTap: _openZonePicker,
+                ),
+                const Divider(),
+                ListTile(
+                  contentPadding: EdgeInsets.zero,
+                  leading: const Icon(Icons.cloud_done_outlined, color: UptimeTheme.teal600),
+                  title: const Text('Live Backend Server', style: TextStyle(fontWeight: FontWeight.w700, fontSize: 14)),
+                  subtitle: Text(AppConfig.apiUrl, style: const TextStyle(fontSize: 11)),
+                ),
+              ],
+            ),
+          ),
+        ),
+        const SizedBox(height: 16),
+        SizedBox(
+          width: double.infinity,
+          child: OutlinedButton.icon(
+            style: OutlinedButton.styleFrom(
+              foregroundColor: UptimeTheme.danger,
+              side: const BorderSide(color: UptimeTheme.danger),
+            ),
+            onPressed: () async {
+              await ref.read(technicianStateProvider.notifier).logout();
+            },
+            icon: const Icon(Icons.logout_rounded, size: 18),
+            label: const Text('Sign Out'),
+          ),
+        ),
+      ],
+    );
+  }
+}
+
+class _TradeSelectChip extends StatelessWidget {
+  final String label;
+  final IconData icon;
+  final bool selected;
+  final Color accent;
+  final VoidCallback onTap;
+
+  const _TradeSelectChip({
+    required this.label,
+    required this.icon,
+    required this.selected,
+    required this.accent,
+    required this.onTap,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return Expanded(
+      child: InkWell(
+        borderRadius: BorderRadius.circular(12),
+        onTap: onTap,
+        child: Container(
+          padding: const EdgeInsets.symmetric(vertical: 10, horizontal: 6),
+          decoration: BoxDecoration(
+            color: selected ? accent.withValues(alpha: 0.1) : UptimeTheme.gray50,
+            borderRadius: BorderRadius.circular(12),
+            border: Border.all(color: selected ? accent : UptimeTheme.gray200, width: selected ? 1.5 : 1),
+          ),
+          child: Column(
+            children: [
+              Icon(icon, size: 20, color: selected ? accent : UptimeTheme.gray500),
+              const SizedBox(height: 4),
+              Text(
+                label,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: TextStyle(
+                  fontSize: 11,
+                  fontWeight: selected ? FontWeight.w800 : FontWeight.w600,
+                  color: selected ? accent : UptimeTheme.gray700,
                 ),
               ),
             ],
           ),
         ),
       ),
-    );
-  }
-
-  void _verifyAadhaarDigiLocker() {
-    setState(() {
-      _kycError = null;
-      _kycSuccess = null;
-    });
-    final aadhaarInput = _aadhaarCtrl.text.trim();
-    final panInput = _panCtrl.text.trim();
-    if (KycAndFatigueValidators.containsFullAadhaarNumber(aadhaarInput) ||
-        KycAndFatigueValidators.containsFullAadhaarNumber(panInput)) {
-      setState(
-        () => _kycError = 'DPDP Act 2023 Guard: Full 12-digit Aadhaar numbers are blocked. Enter only masked last 4 digits (e.g. XXXX-XXXX-4829).',
-      );
-      return;
-    }
-    final digits = aadhaarInput.replaceAll(RegExp(r'[^0-9]'), '');
-    if (digits.length != 4) {
-      setState(() => _kycError = 'Provide the last 4 digits of Aadhaar (e.g. XXXX-XXXX-4829).');
-      return;
-    }
-    setState(() {
-      _digiLockerVerified = true;
-      _docs.removeWhere((d) => d['type'] == 'Aadhaar e-KYC (DigiLocker)');
-      _docs.insert(0, {'type': 'Aadhaar e-KYC (DigiLocker)', 'num': 'XXXX-XXXX-$digits', 'status': 'VERIFIED'});
-      _kycSuccess = 'DigiLocker Aadhaar e-KYC verified (XXXX-XXXX-$digits) under DPDP Act 2023.';
-    });
-  }
-
-  void _verifySelfieLiveness() {
-    setState(() {
-      _kycError = null;
-      _selfieLivenessVerified = true;
-      _kycSuccess = 'Selfie liveness matched with UIDAI DigiLocker Aadhaar photo.';
-    });
-  }
-
-  void _verifyUpiPennyDrop() {
-    final upi = _upiCtrl.text.trim();
-    if (!upi.contains('@')) {
-      setState(() => _kycError = 'Enter a valid UPI ID (e.g. name@okaxis) for ₹1 penny-drop.');
-      return;
-    }
-    setState(() {
-      _kycError = null;
-      _upiPennyDropVerified = true;
-      _kycSuccess = '₹1 IMPS penny-drop verified for $upi.';
-    });
-  }
-
-  Widget _buildKycProfileTab() {
-    final verifiedSteps = [_digiLockerVerified, _selfieLivenessVerified, _upiPennyDropVerified].where((v) => v).length;
-    return ListView(
-      padding: const EdgeInsets.all(16),
-      children: [
-        Card(
-          child: Padding(
-            padding: const EdgeInsets.all(16),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Row(
-                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                  children: [
-                    const Expanded(
-                      child: Text(
-                        'Aadhaar e-KYC (DigiLocker • DPDP 2023)',
-                        style: TextStyle(fontSize: 15, fontWeight: FontWeight.w800, color: _kPineTeal),
-                      ),
-                    ),
-                    Chip(
-                      label: Text('$verifiedSteps/3', style: const TextStyle(fontSize: 11, fontWeight: FontWeight.w800)),
-                    ),
-                  ],
-                ),
-                const SizedBox(height: 6),
-                const Text(
-                  'Full 12-digit Aadhaar numbers are automatically blocked; only masked last-4 digits are stored.',
-                  style: TextStyle(fontSize: 11.5, color: _kMuted),
-                ),
-                const SizedBox(height: 10),
-                TextField(
-                  controller: _aadhaarCtrl,
-                  decoration: const InputDecoration(
-                    labelText: 'Masked Aadhaar (Last 4 Digits)',
-                    hintText: 'XXXX-XXXX-4829',
-                    prefixIcon: Icon(Icons.badge_outlined),
-                    border: OutlineInputBorder(),
-                  ),
-                ),
-                const SizedBox(height: 10),
-                TextField(
-                  controller: _panCtrl,
-                  decoration: const InputDecoration(
-                    labelText: 'PAN Number (Optional)',
-                    hintText: 'ABCDE1234F',
-                    prefixIcon: Icon(Icons.credit_card_outlined),
-                    border: OutlineInputBorder(),
-                  ),
-                ),
-                const SizedBox(height: 10),
-                SizedBox(
-                  width: double.infinity,
-                  child: FilledButton.icon(
-                    style: FilledButton.styleFrom(backgroundColor: _kPineTeal),
-                    onPressed: _verifyAadhaarDigiLocker,
-                    icon: Icon(_digiLockerVerified ? Icons.verified : Icons.shield_outlined),
-                    label: Text(_digiLockerVerified ? 'Re-Verify Aadhaar via DigiLocker' : 'Verify Aadhaar via DigiLocker'),
-                  ),
-                ),
-                const SizedBox(height: 10),
-                Row(
-                  children: [
-                    Expanded(
-                      child: OutlinedButton.icon(
-                        onPressed: _verifySelfieLiveness,
-                        icon: Icon(_selfieLivenessVerified ? Icons.check_circle : Icons.face_retouching_natural, size: 18),
-                        label: Text(_selfieLivenessVerified ? 'Selfie OK' : 'Selfie Liveness'),
-                      ),
-                    ),
-                    const SizedBox(width: 8),
-                    Expanded(
-                      child: FilledButton.tonalIcon(
-                        onPressed: _verifyUpiPennyDrop,
-                        icon: Icon(_upiPennyDropVerified ? Icons.check_circle : Icons.account_balance_wallet_outlined, size: 18),
-                        label: Text(_upiPennyDropVerified ? 'UPI OK' : 'UPI Penny-Drop'),
-                      ),
-                    ),
-                  ],
-                ),
-                const SizedBox(height: 8),
-                TextField(
-                  controller: _upiCtrl,
-                  decoration: const InputDecoration(
-                    labelText: 'IMPS Payout UPI Handle',
-                    prefixIcon: Icon(Icons.currency_rupee),
-                    border: OutlineInputBorder(),
-                  ),
-                ),
-              ],
-            ),
-          ),
-        ),
-        const SizedBox(height: 12),
-        Card(
-          child: Padding(
-            padding: const EdgeInsets.all(16),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                const Text('KYC & Trade License Upload', style: TextStyle(fontSize: 16, fontWeight: FontWeight.w800)),
-                const SizedBox(height: 8),
-                if (_kycError != null)
-                  Padding(
-                    padding: const EdgeInsets.only(bottom: 8),
-                    child: Text(_kycError!, style: const TextStyle(color: Colors.red, fontSize: 12, fontWeight: FontWeight.w600)),
-                  ),
-                if (_kycSuccess != null)
-                  Padding(
-                    padding: const EdgeInsets.only(bottom: 8),
-                    child: Text(_kycSuccess!, style: const TextStyle(color: _kPineTeal, fontSize: 12, fontWeight: FontWeight.w600)),
-                  ),
-                DropdownButtonFormField<String>(
-                  value: _selectedTrade,
-                  decoration: const InputDecoration(labelText: 'Trade Code', border: OutlineInputBorder()),
-                  items: const [
-                    DropdownMenuItem(value: 'HV_ELECTRICIAN', child: Text('HV_ELECTRICIAN (Regulated)')),
-                    DropdownMenuItem(value: 'CNC_MECHANIC', child: Text('CNC_MECHANIC')),
-                    DropdownMenuItem(value: 'APPLIANCE_TECH', child: Text('APPLIANCE_TECH')),
-                  ],
-                  onChanged: (v) => setState(() => _selectedTrade = v ?? 'HV_ELECTRICIAN'),
-                ),
-                const SizedBox(height: 10),
-                DropdownButtonFormField<String>(
-                  value: _selectedTrack,
-                  decoration: const InputDecoration(labelText: 'Verification Track', border: OutlineInputBorder()),
-                  items: const [
-                    DropdownMenuItem(value: 'LICENSED_TRACK_A', child: Text('Track A — Licensed / Regulated')),
-                    DropdownMenuItem(value: 'EXPERIENCED_USTAD', child: Text('Track B — Experienced Ustad (L2-P)')),
-                  ],
-                  onChanged: (v) => setState(() => _selectedTrack = v ?? 'LICENSED_TRACK_A'),
-                ),
-                const SizedBox(height: 10),
-                TextField(
-                  controller: _docNumCtrl,
-                  decoration: const InputDecoration(
-                    labelText: 'Masked Document / Permit Number',
-                    hintText: 'e.g. XXXX-XXXX-4829 or CEA-KA-2026',
-                    border: OutlineInputBorder(),
-                  ),
-                ),
-                const SizedBox(height: 10),
-                SizedBox(
-                  width: double.infinity,
-                  child: FilledButton(
-                    style: FilledButton.styleFrom(backgroundColor: _kPineTeal),
-                    onPressed: _submitKyc,
-                    child: const Text('Submit KYC Credential'),
-                  ),
-                ),
-              ],
-            ),
-          ),
-        ),
-        const SizedBox(height: 12),
-        ..._docs.map(
-          (d) => Card(
-            child: ListTile(
-              leading: const Icon(Icons.verified_user, color: _kPineTeal),
-              title: Text(d['type']!, style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 13)),
-              subtitle: Text(d['num']!),
-              trailing: Chip(label: Text(d['status']!, style: const TextStyle(fontSize: 10))),
-            ),
-          ),
-        ),
-        const SizedBox(height: 12),
-        Card(
-          child: Column(
-            children: [
-              ListTile(
-                title: Text('Dispatch Service Radius: ${_serviceRadiusKm.round()} km'),
-                subtitle: Slider(
-                  min: 5,
-                  max: 35,
-                  activeColor: _kPineTeal,
-                  value: _serviceRadiusKm,
-                  onChanged: (v) => setState(() => _serviceRadiusKm = v),
-                ),
-              ),
-              ListTile(
-                leading: const Icon(Icons.logout, color: Colors.red),
-                title: const Text('Sign Out', style: TextStyle(color: Colors.red, fontWeight: FontWeight.w700)),
-                onTap: () => setState(() => _authenticated = false),
-              ),
-            ],
-          ),
-        ),
-      ],
     );
   }
 }

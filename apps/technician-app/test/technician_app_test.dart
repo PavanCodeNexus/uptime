@@ -1,13 +1,115 @@
+import 'dart:convert';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 import 'package:uptime_technician_app/app.dart';
+import 'package:uptime_technician_app/core/services/tech_auth_service.dart';
 import 'package:uptime_technician_app/core/utils/kyc_and_fatigue_validators.dart';
 import 'package:uptime_technician_app/features/models/tech_models.dart';
 import 'package:uptime_technician_app/features/providers/tech_providers.dart';
 
+class _StrictTestTechAuthApi implements TechAuthApi {
+  final Set<String> _sentPhones = {};
+
+  @override
+  Future<String> sendOtp({required String phone, String purpose = 'LOGIN'}) async {
+    final normalized = LiveTechAuthApi.normalizePhone(phone);
+    if (!LiveTechAuthApi.isValidIndianMobile(normalized)) {
+      throw const TechAuthApiException('Invalid Indian mobile number format');
+    }
+    _sentPhones.add(normalized);
+    return 'OTP sent successfully';
+  }
+
+  @override
+  Future<TechAuthSessionPayload> verifyOtp({
+    required String phone,
+    required String otp,
+    String industryPreference = 'INDUSTRIAL',
+  }) async {
+    final normalized = LiveTechAuthApi.normalizePhone(phone);
+    if (!_sentPhones.contains(normalized)) {
+      throw const TechAuthApiException('OTP has expired or was not requested');
+    }
+    if (otp != '123456') {
+      throw const TechAuthApiException('Invalid OTP code', code: 'AUTH_001', statusCode: 401);
+    }
+    return TechAuthSessionPayload(
+      accessToken: 'rs256-live-tech-jwt',
+      refreshToken: 'refresh-token-tech',
+      isNewUser: false,
+      profile: TechnicianProfile(
+        id: 201,
+        fullName: 'Raju Sharma',
+        phone: normalized,
+        industryType: industryPreference,
+        verificationLevel: 2,
+        isProvisional: false,
+        verificationStatus: 'VERIFIED',
+        isOnline: true,
+        isAvailable: true,
+        isFatigueRestricted: false,
+        fatigueScore: 28,
+        consecutiveJobsCount: 2,
+        hoursWorkedToday: 4.5,
+        ratingAvg: 4.9,
+        jobsCompleted: 142,
+        todayEarningsInr: 2450,
+        weeklyEarningsInr: 14850,
+        walletBalanceInr: 8420,
+        upiId: 'raju.sharma@okaxis',
+      ),
+    );
+  }
+
+  @override
+  Future<TechAuthSessionPayload> signup({
+    required String phone,
+    required String otp,
+    required String fullName,
+    String? email,
+    required String industryPreference,
+  }) async {
+    final base = await verifyOtp(phone: phone, otp: otp, industryPreference: industryPreference);
+    return TechAuthSessionPayload(
+      accessToken: base.accessToken,
+      refreshToken: base.refreshToken,
+      isNewUser: true,
+      profile: TechnicianProfile(
+        id: 202,
+        fullName: fullName,
+        phone: base.profile.phone,
+        industryType: industryPreference,
+        verificationLevel: 2,
+        isProvisional: false,
+        verificationStatus: 'VERIFIED',
+        isOnline: true,
+        isAvailable: true,
+        isFatigueRestricted: false,
+        fatigueScore: 10,
+        consecutiveJobsCount: 0,
+        hoursWorkedToday: 0,
+        ratingAvg: 5.0,
+        jobsCompleted: 0,
+        todayEarningsInr: 0,
+        weeklyEarningsInr: 0,
+        walletBalanceInr: 0,
+        upiId: 'newtech@okaxis',
+      ),
+    );
+  }
+
+  @override
+  Future<void> logout(String? refreshToken) async {}
+}
+
 void main() {
-  group('UPTIME Technician App — Fatigue Rule, KYC L0-L3 & Production UI Tests', () {
+  group('UPTIME Technician App — Real OTP, Persistent Session, Fatigue & DPDP KYC Tests', () {
+    setUp(() {
+      SharedPreferences.setMockInitialValues({});
+    });
+
     test('Restricted technician is absent from matching results', () {
       const activeTech = TechnicianProfile(
         id: 1,
@@ -91,31 +193,82 @@ void main() {
       );
     });
 
-    testWidgets('Technician login rejects empty OTP and displays cockpit after valid 6-digit OTP',
+    testWidgets('First-visit technician login strictly rejects invalid OTP and persists session after valid OTP',
         (tester) async {
       await tester.pumpWidget(
-        const ProviderScope(
-          child: UptimeTechnicianApp(),
+        ProviderScope(
+          overrides: [techAuthApiProvider.overrideWithValue(_StrictTestTechAuthApi())],
+          child: const UptimeTechnicianApp(),
         ),
       );
       await tester.pumpAndSettle();
 
       expect(find.text('UPTIME Technician Portal'), findsOneWidget);
-      // Empty OTP must be rejected (no login bypass)
+
+      await tester.enterText(find.widgetWithText(TextField, '10-Digit Mobile Number'), '9876500001');
+      await tester.tap(find.text('Send OTP'));
+      await tester.pumpAndSettle();
+
+      // Wrong 6-digit OTP MUST be rejected!
+      await tester.enterText(find.widgetWithText(TextField, '6-Digit SMS OTP'), '999999');
       await tester.tap(find.text('Verify OTP & Enter Field App'));
       await tester.pumpAndSettle();
-      expect(find.text('Enter the 6-digit OTP sent to your mobile.'), findsOneWidget);
+      expect(find.text('Invalid OTP code'), findsOneWidget);
+      expect(find.text('UPTIME Technician Portal'), findsOneWidget);
 
-      // Enter 6-digit OTP and sign in
-      await tester.enterText(find.byType(TextField).last, '482910');
+      // Valid OTP succeeds & persists session!
+      await tester.enterText(find.widgetWithText(TextField, '6-Digit SMS OTP'), '123456');
       await tester.tap(find.text('Verify OTP & Enter Field App'));
       await tester.pumpAndSettle();
 
       expect(find.textContaining('Good morning, Raju Sharma!'), findsOneWidget);
       expect(find.textContaining('ONLINE & AVAILABLE'), findsOneWidget);
-      expect(find.text('Peenya Industrial Cluster #4'), findsOneWidget);
-      expect(find.text('40 Screens'), findsNothing);
-      expect(find.text('T01'), findsNothing);
+
+      final prefs = await SharedPreferences.getInstance();
+      expect(prefs.getString('uptime_tech_access_token'), 'rs256-live-tech-jwt');
+    });
+
+    testWidgets('Returning technician skips login screen and opens directly into Field Workstation HUD',
+        (tester) async {
+      const savedProfile = TechnicianProfile(
+        id: 201,
+        fullName: 'Raju Sharma',
+        phone: '9876500001',
+        industryType: 'INDUSTRIAL',
+        verificationLevel: 2,
+        isProvisional: false,
+        verificationStatus: 'VERIFIED',
+        isOnline: true,
+        isAvailable: true,
+        isFatigueRestricted: false,
+        fatigueScore: 25,
+        consecutiveJobsCount: 2,
+        hoursWorkedToday: 4.5,
+        ratingAvg: 4.9,
+        jobsCompleted: 142,
+        todayEarningsInr: 2450,
+        weeklyEarningsInr: 14850,
+        walletBalanceInr: 8420,
+        upiId: 'raju.sharma@okaxis',
+      );
+      SharedPreferences.setMockInitialValues({
+        'uptime_tech_access_token': 'persisted-tech-jwt',
+        'uptime_tech_refresh_token': 'persisted-tech-refresh',
+        'uptime_tech_profile_json': jsonEncode(savedProfile.toJson()),
+      });
+
+      await tester.pumpWidget(
+        ProviderScope(
+          overrides: [techAuthApiProvider.overrideWithValue(_StrictTestTechAuthApi())],
+          child: const UptimeTechnicianApp(),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      // Must NOT show login screen!
+      expect(find.text('UPTIME Technician Portal'), findsNothing);
+      expect(find.textContaining('Good morning, Raju Sharma!'), findsOneWidget);
+      expect(find.textContaining('ONLINE & AVAILABLE'), findsOneWidget);
     });
   });
 }

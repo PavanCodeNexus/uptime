@@ -1,12 +1,89 @@
+import 'dart:convert';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 import 'package:uptime_owner_app/app.dart';
+import 'package:uptime_owner_app/core/services/owner_auth_service.dart';
 import 'package:uptime_owner_app/core/utils/format_utils.dart';
+import 'package:uptime_owner_app/features/models/owner_models.dart';
 import 'package:uptime_owner_app/features/providers/owner_providers.dart';
 
+class _StrictTestOwnerAuthApi implements OwnerAuthApi {
+  final Set<String> _sentPhones = {};
+
+  @override
+  Future<String> sendOtp({required String phone, String purpose = 'LOGIN'}) async {
+    final normalized = LiveOwnerAuthApi.normalizePhone(phone);
+    if (!LiveOwnerAuthApi.isValidIndianMobile(normalized)) {
+      throw const AuthApiException('Invalid Indian mobile number format');
+    }
+    _sentPhones.add(normalized);
+    return 'OTP sent successfully';
+  }
+
+  @override
+  Future<AuthSessionPayload> verifyOtp({
+    required String phone,
+    required String otp,
+    required String industryPreference,
+  }) async {
+    final normalized = LiveOwnerAuthApi.normalizePhone(phone);
+    if (!_sentPhones.contains(normalized)) {
+      throw const AuthApiException('OTP has expired or was not requested');
+    }
+    if (otp != '123456') {
+      throw const AuthApiException('Invalid OTP code', code: 'AUTH_001', statusCode: 401);
+    }
+    return AuthSessionPayload(
+      accessToken: 'rs256-live-owner-jwt',
+      refreshToken: 'refresh-token-owner',
+      isNewUser: false,
+      user: OwnerUser(
+        id: 1,
+        fullName: 'Ramesh Sharma (MSME Owner)',
+        phone: normalized,
+        email: 'ramesh@peenyacnc.in',
+        industryPreference: industryPreference,
+        city: 'Bengaluru, KA',
+      ),
+    );
+  }
+
+  @override
+  Future<AuthSessionPayload> signup({
+    required String phone,
+    required String otp,
+    required String fullName,
+    String? email,
+    required String industryPreference,
+  }) async {
+    final base = await verifyOtp(phone: phone, otp: otp, industryPreference: industryPreference);
+    return AuthSessionPayload(
+      accessToken: base.accessToken,
+      refreshToken: base.refreshToken,
+      isNewUser: true,
+      user: OwnerUser(
+        id: 2,
+        fullName: fullName,
+        phone: base.user.phone,
+        email: email ?? '',
+        industryPreference: industryPreference,
+        city: 'Bengaluru, KA',
+      ),
+    );
+  }
+
+  @override
+  Future<void> logout(String? refreshToken) async {}
+}
+
 void main() {
-  group('UPTIME Owner App Unit & Widget Tests', () {
+  group('UPTIME Owner App — Guest-First 3-Sector UX, Real OTP & Persistent Session Tests', () {
+    setUp(() {
+      SharedPreferences.setMockInitialValues({});
+    });
+
     test('Clean White default theme & default Peenya facility state', () {
       final container = ProviderContainer();
       addTearDown(container.dispose);
@@ -30,35 +107,106 @@ void main() {
       expect(ranked.any((t) => t.fullName.contains('Suresh Kumar')), false);
     });
 
-    testWidgets('Owner login validates 6-digit OTP and shows production dashboard without wireframe labels',
+    testWidgets('Owner App opens in Guest Mode with all 3 sectors (Industries, Automobile, Electronics)',
         (tester) async {
       await tester.pumpWidget(
-        const ProviderScope(
-          child: UptimeOwnerApp(),
+        ProviderScope(
+          overrides: [ownerAuthApiProvider.overrideWithValue(_StrictTestOwnerAuthApi())],
+          child: const UptimeOwnerApp(),
         ),
       );
       await tester.pumpAndSettle();
 
-      expect(find.text('Downtime ends here.'), findsOneWidget);
-      expect(find.text('Send OTP'), findsOneWidget);
+      // Opens straight into Home in Guest Mode (NO login wall!)
+      expect(find.text('Industries'), findsOneWidget);
+      expect(find.text('Automobile'), findsOneWidget);
+      expect(find.text('Electronics'), findsOneWidget);
+      expect(find.text('Factory Breakdown? Spindle or Boiler Down?'), findsOneWidget);
 
+      // Switch to Automobile -> shows Automobile hero & 60s Highway SOS FAB
+      await tester.tap(find.text('Automobile'));
+      await tester.pumpAndSettle();
+      expect(find.text('Stranded on Highway or Vehicle Breakdown?'), findsOneWidget);
+      expect(find.text('60s Highway SOS'), findsOneWidget);
+
+      // Switch to Electronics -> shows Electronics hero
+      await tester.tap(find.text('Electronics'));
+      await tester.pumpAndSettle();
+      expect(find.text('Inverter AC Not Cooling or Board Fault?'), findsOneWidget);
+    });
+
+    testWidgets('Booking as Guest triggers real OTP sheet, rejects wrong OTP, and persists session after valid OTP',
+        (tester) async {
+      await tester.pumpWidget(
+        ProviderScope(
+          overrides: [ownerAuthApiProvider.overrideWithValue(_StrictTestOwnerAuthApi())],
+          child: const UptimeOwnerApp(),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      // Tap Book Technician as Guest -> opens Service Auth Bottom Sheet
+      await tester.ensureVisible(find.text('Book Technician'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Book Technician'));
+      await tester.pumpAndSettle();
+      expect(find.text('Owner Verification'), findsOneWidget);
+
+      // Enter phone & Send OTP
+      await tester.enterText(find.widgetWithText(TextFormField, '10-Digit Mobile Number'), '9876543210');
       await tester.tap(find.text('Send OTP'));
       await tester.pumpAndSettle();
 
-      expect(find.text('Verify OTP & Continue'), findsOneWidget);
-      // Empty OTP must be rejected
+      // Enter WRONG random 6-digit OTP -> strictly rejected!
+      await tester.enterText(find.widgetWithText(TextFormField, 'Enter 6-Digit SMS OTP'), '000000');
       await tester.tap(find.text('Verify OTP & Continue'));
       await tester.pumpAndSettle();
-      expect(find.text('Enter the 6-digit OTP sent to your mobile.'), findsOneWidget);
+      expect(find.text('Invalid OTP code'), findsOneWidget);
+      expect(find.text('Owner Verification'), findsOneWidget);
 
-      // Enter valid 6-digit OTP and continue
-      await tester.enterText(find.byType(TextField).last, '482910');
+      // Enter valid backend OTP -> signs in, saves to SharedPreferences & books!
+      await tester.enterText(find.widgetWithText(TextFormField, 'Enter 6-Digit SMS OTP'), '123456');
       await tester.tap(find.text('Verify OTP & Continue'));
       await tester.pumpAndSettle();
 
-      expect(find.text('Machine, Vehicle or Device Down?'), findsOneWidget);
-      expect(find.text('44 Screens'), findsNothing);
-      expect(find.text('S01'), findsNothing);
+      expect(find.text('Owner Verification'), findsNothing);
+      final prefs = await SharedPreferences.getInstance();
+      expect(prefs.getString('uptime_owner_access_token'), 'rs256-live-owner-jwt');
+    });
+
+    testWidgets('Returning signed-in Owner restores session automatically and books without auth sheet',
+        (tester) async {
+      const savedUser = OwnerUser(
+        id: 1,
+        fullName: 'Ramesh Sharma',
+        phone: '9876543210',
+        email: 'ramesh@peenyacnc.in',
+        industryPreference: 'INDUSTRIAL',
+        city: 'Bengaluru, KA',
+      );
+      SharedPreferences.setMockInitialValues({
+        'uptime_owner_access_token': 'persisted-jwt-token',
+        'uptime_owner_refresh_token': 'persisted-refresh',
+        'uptime_owner_user_json': jsonEncode(savedUser.toJson()),
+      });
+
+      await tester.pumpWidget(
+        ProviderScope(
+          overrides: [ownerAuthApiProvider.overrideWithValue(_StrictTestOwnerAuthApi())],
+          child: const UptimeOwnerApp(),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      // Sign In pill is gone (user already restored!)
+      expect(find.text('Sign In'), findsNothing);
+      // Tapping Book Technician books directly without showing Owner Verification sheet
+      await tester.ensureVisible(find.text('Book Technician'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Book Technician'));
+      await tester.pumpAndSettle();
+      expect(find.text('Owner Verification'), findsNothing);
+      expect(find.text('Your Service Bookings'), findsOneWidget);
     });
   });
 }

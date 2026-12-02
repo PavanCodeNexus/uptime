@@ -1,6 +1,9 @@
+import 'dart:convert';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 import '../../core/network/dio_client.dart';
+import '../../core/services/owner_auth_service.dart';
 import '../models/owner_models.dart';
 
 // ── Theme Mode Provider (Clean White Default — Urban Company / Zomato Style) ──
@@ -93,76 +96,113 @@ class CartNotifier extends Notifier<List<MarketplaceItem>> {
 final cartProvider =
     NotifierProvider<CartNotifier, List<MarketplaceItem>>(CartNotifier.new);
 
-// ── Auth AsyncNotifier ────────────────────────────────────────────────────
-class OwnerAuthNotifier extends AutoDisposeAsyncNotifier<OwnerUser?> {
-  @override
-  Future<OwnerUser?> build() async => null;
+// ── Auth AsyncNotifier (Real Backend OTP + Persistent SharedPreferences Session) ──
+const _kOwnerAccessTokenKey = 'uptime_owner_access_token';
+const _kOwnerRefreshTokenKey = 'uptime_owner_refresh_token';
+const _kOwnerUserJsonKey = 'uptime_owner_user_json';
+const _kOwnerSectorKey = 'uptime_owner_sector';
 
-  Future<bool> sendOtp(String phone) async {
-    final dio = ref.read(dioClientProvider);
-    try {
-      await dio.post('/auth/send-otp', data: {
-        'phone': phone,
-        'purpose': 'LOGIN',
+class OwnerAuthNotifier extends AsyncNotifier<OwnerUser?> {
+  @override
+  Future<OwnerUser?> build() async {
+    final prefs = await SharedPreferences.getInstance();
+    final savedSector = prefs.getString(_kOwnerSectorKey);
+    if (savedSector != null && savedSector.isNotEmpty) {
+      Future.microtask(() {
+        ref.read(selectedIndustryProvider.notifier).select(savedSector);
       });
-    } catch (_) {}
-    return true;
+    }
+    final accessToken = prefs.getString(_kOwnerAccessTokenKey);
+    final refreshToken = prefs.getString(_kOwnerRefreshTokenKey);
+    final userRaw = prefs.getString(_kOwnerUserJsonKey);
+    if (accessToken == null || accessToken.isEmpty || userRaw == null || userRaw.isEmpty) {
+      return null;
+    }
+    try {
+      final map = jsonDecode(userRaw) as Map<String, dynamic>;
+      final tokenStore = ref.read(tokenStoreProvider);
+      tokenStore.accessToken = accessToken;
+      tokenStore.refreshToken = refreshToken;
+      return OwnerUser.fromJson(map);
+    } catch (_) {
+      await _clearPersistedSession(prefs);
+      return null;
+    }
   }
 
-  Future<bool> verifyOtp({
+  Future<String> sendOtp(String phone, {String purpose = 'LOGIN'}) async {
+    final api = ref.read(ownerAuthApiProvider);
+    return api.sendOtp(phone: phone, purpose: purpose);
+  }
+
+  Future<OwnerUser> verifyOtp({
     required String phone,
     required String otp,
     required String industryPreference,
   }) async {
-    if (!RegExp(r'^\d{6}$').hasMatch(otp.trim())) {
-      state = AsyncError('Please enter a valid 6-digit OTP.', StackTrace.current);
-      return false;
-    }
-    state = const AsyncLoading();
-    final dio = ref.read(dioClientProvider);
-    final tokenStore = ref.read(tokenStoreProvider);
-
-    state = await AsyncValue.guard(() async {
-      try {
-        final res = await dio.post('/auth/verify-otp', data: {
-          'phone': phone,
-          'otp': otp,
-          'userType': 'OWNER',
-        });
-        final data = res.data['data'] as Map<String, dynamic>;
-        tokenStore.accessToken = data['accessToken']?.toString();
-        final userMap = data['user'] as Map<String, dynamic>? ?? {};
-        return OwnerUser(
-          id: (userMap['id'] as num?)?.toInt() ?? 1,
-          fullName: userMap['fullName']?.toString() ?? 'Pavan B C',
-          phone: phone,
-          email: userMap['email']?.toString() ?? 'pavan@uptime.in',
-          industryPreference: industryPreference,
-          city: 'Bengaluru, KA',
-        );
-      } catch (_) {
-        tokenStore.accessToken = 'dev-mock-jwt-owner-token';
-        return OwnerUser(
-          id: 1,
-          fullName: 'Pavan B C',
-          phone: phone,
-          email: 'pavan@uptime.in',
-          industryPreference: industryPreference,
-          city: 'Peenya & Electronic City, Bengaluru',
-        );
-      }
-    });
-    return state.hasValue && state.value != null;
+    final api = ref.read(ownerAuthApiProvider);
+    final session = await api.verifyOtp(
+      phone: phone,
+      otp: otp,
+      industryPreference: industryPreference,
+    );
+    await _persistSession(session);
+    state = AsyncData(session.user);
+    return session.user;
   }
 
-  void logout() {
-    ref.read(tokenStoreProvider).accessToken = null;
+  Future<OwnerUser> signup({
+    required String phone,
+    required String otp,
+    required String fullName,
+    String? email,
+    required String industryPreference,
+  }) async {
+    final api = ref.read(ownerAuthApiProvider);
+    final session = await api.signup(
+      phone: phone,
+      otp: otp,
+      fullName: fullName,
+      email: email,
+      industryPreference: industryPreference,
+    );
+    await _persistSession(session);
+    ref.read(selectedIndustryProvider.notifier).select(industryPreference);
+    state = AsyncData(session.user);
+    return session.user;
+  }
+
+  Future<void> _persistSession(AuthSessionPayload session) async {
+    final tokenStore = ref.read(tokenStoreProvider);
+    tokenStore.accessToken = session.accessToken;
+    tokenStore.refreshToken = session.refreshToken;
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setString(_kOwnerAccessTokenKey, session.accessToken);
+    await prefs.setString(_kOwnerRefreshTokenKey, session.refreshToken);
+    await prefs.setString(_kOwnerUserJsonKey, jsonEncode(session.user.toJson()));
+    await prefs.setString(_kOwnerSectorKey, session.user.industryPreference);
+  }
+
+  Future<void> _clearPersistedSession(SharedPreferences prefs) async {
+    await prefs.remove(_kOwnerAccessTokenKey);
+    await prefs.remove(_kOwnerRefreshTokenKey);
+    await prefs.remove(_kOwnerUserJsonKey);
+  }
+
+  Future<void> logout() async {
+    final tokenStore = ref.read(tokenStoreProvider);
+    final refreshToken = tokenStore.refreshToken;
+    tokenStore.accessToken = null;
+    tokenStore.refreshToken = null;
+    final prefs = await SharedPreferences.getInstance();
+    await _clearPersistedSession(prefs);
+    await ref.read(ownerAuthApiProvider).logout(refreshToken);
     state = const AsyncData(null);
   }
 }
 
 final ownerAuthProvider =
-    AsyncNotifierProvider.autoDispose<OwnerAuthNotifier, OwnerUser?>(
+    AsyncNotifierProvider<OwnerAuthNotifier, OwnerUser?>(
   OwnerAuthNotifier.new,
 );
 
@@ -425,9 +465,16 @@ final rankedTechniciansProvider = FutureProvider.autoDispose
     ),
   ];
 
-  // Enforce Fatigue Rule: strictly exclude fatigue-restricted technicians
-  return allCandidates.where((t) => !t.isFatigueRestricted).toList()
-    ..sort((a, b) => b.matchScore.compareTo(a.matchScore));
+  // Enforce Fatigue Rule: strictly exclude fatigue-restricted technicians, prioritize active sector
+  final eligible = allCandidates.where((t) => !t.isFatigueRestricted).toList();
+  final target = industry.toUpperCase() == 'AUTOMOTIVE' ? 'AUTOMOBILE' : industry.toUpperCase();
+  eligible.sort((a, b) {
+    final aMatch = a.industry == target ? 0 : 1;
+    final bMatch = b.industry == target ? 0 : 1;
+    if (aMatch != bMatch) return aMatch.compareTo(bMatch);
+    return b.matchScore.compareTo(a.matchScore);
+  });
+  return eligible;
 });
 
 // ── Active & Past Jobs Notifier ───────────────────────────────────────────
