@@ -3,3 +3,22 @@
 @tailwind base;
 @tailwind components;
 @tailwind utilities;
+
+:root {
+  --owner-pine: #0F3B2E;
+  --owner-pine-deep: #0A2A21;
+  --owner-peach: #F9EAD7;
+  --owner-peach-soft: #FDF7F0;
+  --owner-lime: #BFE23A;
+  --owner-crimson: #E10600;
+}
+
+body {
+  background-color: #FDF7F0;
+  color: #0F3B2E;
+}
+
+::selection {
+  background-color: #BFE23A;
+  color: #0F3B2E;
+}

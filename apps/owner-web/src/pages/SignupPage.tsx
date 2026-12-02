@@ -45,25 +45,25 @@ export default function SignupPage() {
   }
 
   return (
-    <div className="min-h-screen bg-[#F8FAFC] px-4 py-8 flex flex-col justify-center">
+    <div className="min-h-screen bg-[#FDF7F0] px-4 py-8 flex flex-col justify-center">
       <div className="mx-auto w-full max-w-3xl space-y-5">
         <div className="flex items-center justify-between text-xs">
-          <Link to="/" className="font-bold text-slate-600 hover:text-slate-900 flex items-center gap-1.5">
+          <Link to="/" className="font-bold text-[#4E6B60] hover:text-[#0F3B2E] flex items-center gap-1.5">
             <i className="fa-solid fa-arrow-left text-[10px]" aria-hidden="true"></i>
             <span>Back to Home</span>
           </Link>
-          <Link to="/login" className="font-bold text-blue-600 hover:underline">
+          <Link to="/login" className="font-bold text-[#E10600] hover:underline">
             Already registered? Sign In
           </Link>
         </div>
 
-        <form onSubmit={onSubmit} className="rounded-3xl bg-white border border-slate-200 p-7 sm:p-9 shadow-xl space-y-6" noValidate>
-          <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-100 pb-5">
+        <form onSubmit={onSubmit} className="rounded-3xl bg-white border border-[#EBD5BC] p-7 sm:p-9 shadow-xl space-y-6" noValidate>
+          <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[#EBD5BC] pb-5">
             <div className="flex items-center gap-3">
               <UptimeEmblem size="md" accent="teal" />
               <div>
-                <h1 className="text-xl sm:text-2xl font-display font-black text-slate-900">Register Your Factory or Fleet</h1>
-                <p className="text-xs text-slate-500">Unlock 18% GST Input Tax Credit invoices, 15-min emergency SLAs, and 30-day free Pro Pass trial.</p>
+                <h1 className="text-xl sm:text-2xl font-display font-black text-[#0F3B2E]">Register Your Factory or Fleet</h1>
+                <p className="text-xs text-[#4E6B60]">Unlock 18% GST Input Tax Credit invoices, 15-min emergency SLAs, and 30-day free Pro Pass trial.</p>
               </div>
             </div>
           </div>
@@ -77,14 +77,14 @@ export default function SignupPage() {
             <TextField label="Emergency Mobile Number" type="tel" inputMode="numeric" placeholder="98450 88210" value={phone} onChange={(e) => setPhone(e.target.value)} />
             <TextField label="Official Email (Optional)" type="email" placeholder="ops@company.in" value={email} onChange={(e) => setEmail(e.target.value)} />
             <div className="flex flex-col gap-1.5">
-              <label htmlFor="signup-cluster" className="text-[11px] font-mono font-bold uppercase tracking-wider text-slate-500">
+              <label htmlFor="signup-cluster" className="text-[11px] font-mono font-bold uppercase tracking-wider text-[#5E7A6E]">
                 Primary Industrial Cluster
               </label>
               <select
                 id="signup-cluster"
                 value={clusterId}
                 onChange={(e) => setClusterId(e.target.value)}
-                className="min-h-tap rounded-xl border border-slate-200 bg-slate-50 px-3.5 text-sm font-semibold text-slate-900 outline-none focus:bg-white focus:border-blue-600"
+                className="min-h-tap rounded-xl border border-[#EBD5BC] bg-[#FDF7F0] px-3.5 text-sm font-semibold text-[#0F3B2E] outline-none focus:bg-white focus:border-[#0F3B2E]"
               >
                 {PLANTS.map((p) => (
                   <option key={p.id} value={p.id}>
@@ -96,7 +96,7 @@ export default function SignupPage() {
           </div>
 
           <div className="space-y-2">
-            <span className="block text-[11px] font-mono font-bold uppercase tracking-wider text-slate-500">Primary Equipment Sector</span>
+            <span className="block text-[11px] font-mono font-bold uppercase tracking-wider text-[#5E7A6E]">Primary Equipment Sector</span>
             <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
               {(
                 [
@@ -110,29 +110,29 @@ export default function SignupPage() {
                   type="button"
                   onClick={() => setSector(s.id)}
                   className={`p-3.5 rounded-2xl border-2 text-left text-xs font-bold flex items-center gap-2.5 transition-colors cursor-pointer ${
-                    sector === s.id ? 'border-blue-600 bg-blue-50 text-blue-900' : 'border-slate-200 bg-white text-slate-700 hover:border-slate-300'
+                    sector === s.id ? 'border-[#0F3B2E] bg-[#F9EAD7] text-[#0F3B2E]' : 'border-[#EBD5BC] bg-white text-[#4E6B60] hover:border-[#0F3B2E]/50'
                   }`}
                 >
-                  <i className={`fa-solid ${s.icon} text-blue-600`} aria-hidden="true"></i>
+                  <i className={`fa-solid ${s.icon} text-[#0F3B2E]`} aria-hidden="true"></i>
                   <span>{s.label}</span>
                 </button>
               ))}
             </div>
           </div>
 
-          <div className="p-4 rounded-2xl bg-emerald-50 border border-emerald-200 text-xs text-emerald-900 flex flex-wrap items-center justify-between gap-2">
+          <div className="p-4 rounded-2xl bg-[#0F3B2E] border border-[#1C5544] text-xs text-white flex flex-wrap items-center justify-between gap-2">
             <span className="font-semibold">
-              <i className="fa-solid fa-gift text-emerald-600 mr-2" aria-hidden="true"></i>
+              <i className="fa-solid fa-gift text-[#BFE23A] mr-2" aria-hidden="true"></i>
               Includes 30-Day Free UPTIME Pro Pass Trial (₹999 value • ₹0 emergency booking fees)
             </span>
-            <span className="font-mono font-bold text-emerald-700">INCLUDED</span>
+            <span className="font-mono font-extrabold text-[#BFE23A]">INCLUDED</span>
           </div>
 
           <div className="flex flex-wrap items-center justify-end gap-3 pt-2">
-            <Link to="/login" className="px-4 py-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-xs font-bold text-slate-700">
+            <Link to="/login" className="px-4 py-2.5 rounded-xl bg-[#F9EAD7] hover:bg-[#F1D8B8] text-xs font-bold text-[#0F3B2E]">
               Back to Sign In
             </Link>
-            <Button type="submit" className="bg-blue-600 hover:bg-blue-700">
+            <Button type="submit" className="bg-[#E10600] hover:bg-[#BD0500] text-white">
               Verify Phone &amp; Activate Account →
             </Button>
           </div>

@@ -82,14 +82,14 @@ function CopilotPanel({ job, onEscalated }: { job: Job; onEscalated: () => void 
 function MatchingPanel({ jobId }: { jobId: number }) {
   const q = useQuery({ queryKey: ['candidates', jobId], queryFn: () => matchingApi.candidates(http, jobId), refetchInterval: 10000 });
   return (
-    <section className="rounded-3xl border border-blue-200 bg-blue-50/60 p-6 space-y-2">
+    <section className="rounded-3xl border border-blue-200 bg-[#F9EAD7]/60 p-6 space-y-2">
       <div className="flex items-center gap-2">
-        <span className="w-2.5 h-2.5 rounded-full bg-blue-600 pulse-live" aria-hidden="true"></span>
+        <span className="w-2.5 h-2.5 rounded-full bg-[#0F3B2E] pulse-live" aria-hidden="true"></span>
         <h2 className="text-base font-display font-black text-blue-950">Matching Nearby Verified Specialists</h2>
       </div>
-      {q.isPending && <p className="text-xs font-mono text-blue-700">Scanning nearby L2/L3 specialists...</p>}
+      {q.isPending && <p className="text-xs font-mono text-[#0F3B2E]">Scanning nearby L2/L3 specialists...</p>}
       {q.isSuccess && (
-        <p className="text-xs font-semibold text-blue-900">
+        <p className="text-xs font-semibold text-[#0F3B2E]">
           {q.data.length > 0 ? `${q.data.length} verified specialist(s) matched. First to accept will dispatch immediately.` : 'Checking nearby availability automatically...'}
         </p>
       )}
@@ -128,7 +128,7 @@ export default function JobDetailPage() {
       <div className="space-y-6">
         <div className="rounded-3xl bg-white border border-slate-200 p-6 shadow-sm flex flex-wrap items-start justify-between gap-4">
           <div>
-            <Link to="/jobs" className="font-mono text-xs font-bold text-blue-600 hover:underline">
+            <Link to="/jobs" className="font-mono text-xs font-bold text-[#0F3B2E] hover:underline">
               ← Back to My Jobs
             </Link>
             <h1 className="mt-1 text-2xl font-display font-black tracking-tight text-slate-900">{localJob.jobNumber}</h1>
@@ -144,10 +144,10 @@ export default function JobDetailPage() {
         <div className="grid gap-6 lg:grid-cols-12 items-start">
           <div className="lg:col-span-8 space-y-6">
             {/* Assigned Specialist & Live Radar */}
-            <section className="rounded-3xl bg-slate-900 text-white border border-slate-800 p-6 shadow-lg space-y-4">
+            <section className="rounded-3xl bg-[#0F3B2E] text-white border border-slate-800 p-6 shadow-lg space-y-4">
               <div className="flex flex-wrap items-center justify-between gap-3">
                 <div className="flex items-center gap-3">
-                  <div className="w-11 h-11 rounded-2xl bg-blue-600 text-white font-display font-black flex items-center justify-center">
+                  <div className="w-11 h-11 rounded-2xl bg-[#0F3B2E] text-white font-display font-black flex items-center justify-center">
                     {localJob.technicianName.slice(0, 2).toUpperCase()}
                   </div>
                   <div>
@@ -166,11 +166,11 @@ export default function JobDetailPage() {
                 <>
                   <iframe
                     title="Live OpenStreetMap plant corridor map"
-                    className="h-56 w-full rounded-2xl border border-slate-700 bg-slate-950"
+                    className="h-56 w-full rounded-2xl border border-slate-700 bg-[#0A2A21]"
                     loading="lazy"
                     src="https://www.openstreetmap.org/export/embed.html?bbox=77.5017%2C13.0160%2C77.5377%2C13.0410&layer=mapnik&marker=13.0285%2C77.5197"
                   />
-                  <div className="p-4 rounded-2xl bg-slate-950/90 border border-slate-800 flex flex-wrap items-center justify-between gap-3">
+                  <div className="p-4 rounded-2xl bg-[#0A2A21]/90 border border-slate-800 flex flex-wrap items-center justify-between gap-3">
                   <div className="text-xs text-slate-300">
                     {status === 'EN_ROUTE' && 'Live PostGIS GPS streaming from specialist van (Peenya Industrial Corridor).'}
                     {status === 'ARRIVED' && 'Specialist has arrived at your plant gate. Share Arrival OTP to begin repair.'}
@@ -195,7 +195,7 @@ export default function JobDetailPage() {
                       <button
                         type="button"
                         onClick={() => advanceLocalJobStatus(localJob.id, 'ARRIVED')}
-                        className="px-3.5 py-2 rounded-xl bg-blue-600 hover:bg-blue-700 text-xs font-bold text-white cursor-pointer"
+                        className="px-3.5 py-2 rounded-xl bg-[#0F3B2E] hover:bg-[#0A2A21] text-xs font-bold text-white cursor-pointer"
                       >
                         Mark Specialist Arrived
                       </button>
@@ -251,7 +251,7 @@ export default function JobDetailPage() {
                     <button
                       type="button"
                       onClick={() => payLocalJob(localJob.id, false)}
-                      className="min-h-tap px-5 py-2.5 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-xs font-bold cursor-pointer"
+                      className="min-h-tap px-5 py-2.5 rounded-xl bg-[#0F3B2E] hover:bg-[#0A2A21] text-white text-xs font-bold cursor-pointer"
                     >
                       Pay {formatINR(localJob.totalAmount)} via Razorpay Escrow
                     </button>
@@ -320,8 +320,8 @@ export default function JobDetailPage() {
 
           <div className="lg:col-span-4 space-y-6">
             {!isFinished && (
-              <section className="rounded-3xl bg-slate-900 border border-slate-800 p-6 text-white shadow-lg space-y-2">
-                <div className="font-mono text-[11px] font-bold uppercase text-[#00D4AA]">Plant Gate Arrival OTP</div>
+              <section className="rounded-3xl bg-[#0F3B2E] border border-slate-800 p-6 text-white shadow-lg space-y-2">
+                <div className="font-mono text-[11px] font-bold uppercase text-[#BFE23A]">Plant Gate Arrival OTP</div>
                 <div className="font-mono text-4xl font-black tracking-widest text-amber-400">{spacedCode(localJob.arrivalOtp)}</div>
                 <p className="text-xs text-slate-300">Share this code ONLY when the technician arrives at your plant gate.</p>
               </section>
@@ -337,7 +337,7 @@ export default function JobDetailPage() {
               <Row label="CGST 9% + SGST 9%" value={formatINR(localJob.gstAmount)} />
               <div className="pt-3 mt-2 border-t border-slate-200 flex justify-between text-base font-display font-black">
                 <span>Total Escrow</span>
-                <span className="font-mono text-blue-700">{formatINR(localJob.totalAmount)}</span>
+                <span className="font-mono text-[#0F3B2E]">{formatINR(localJob.totalAmount)}</span>
               </div>
             </section>
           </div>
@@ -361,7 +361,7 @@ export default function JobDetailPage() {
     return (
       <div className="space-y-3">
         <Notice tone="danger">{q.isError ? errorMessage(q.error) : 'Job not found.'}</Notice>
-        <Link to="/jobs" className="inline-block px-4 py-2 rounded-xl bg-slate-900 text-white text-xs font-bold">
+        <Link to="/jobs" className="inline-block px-4 py-2 rounded-xl bg-[#0F3B2E] text-white text-xs font-bold">
           ← Back to My Jobs
         </Link>
       </div>
@@ -377,7 +377,7 @@ export default function JobDetailPage() {
     <div className="space-y-6">
       <div className="rounded-3xl bg-white border border-slate-200 p-6 shadow-sm flex flex-wrap items-start justify-between gap-4">
         <div>
-          <Link to="/jobs" className="font-mono text-xs font-bold text-blue-600 hover:underline">← Back to My Jobs</Link>
+          <Link to="/jobs" className="font-mono text-xs font-bold text-[#0F3B2E] hover:underline">← Back to My Jobs</Link>
           <h1 className="mt-1 text-2xl font-display font-black tracking-tight text-slate-900">{job.jobNumber}</h1>
           <p className="text-xs font-semibold text-slate-600">
             {industryInfo(job.industry)?.label ?? job.industry} • {job.equipmentSummary}
@@ -407,8 +407,8 @@ export default function JobDetailPage() {
         </div>
         <div className="lg:col-span-4 space-y-6">
           {!job.otpVerified && !FINISHED.includes(status) && (
-            <section className="rounded-3xl bg-slate-900 border border-slate-800 p-6 text-white shadow-lg space-y-2">
-              <div className="font-mono text-[11px] font-bold uppercase text-[#00D4AA]">Plant Gate Arrival OTP</div>
+            <section className="rounded-3xl bg-[#0F3B2E] border border-slate-800 p-6 text-white shadow-lg space-y-2">
+              <div className="font-mono text-[11px] font-bold uppercase text-[#BFE23A]">Plant Gate Arrival OTP</div>
               <p className="font-mono text-4xl font-black tracking-widest text-amber-400">{arrivalCode ? spacedCode(arrivalCode) : '—'}</p>
               <p className="text-xs text-slate-300">Share this code ONLY when the technician physically arrives on-site.</p>
             </section>
@@ -427,7 +427,7 @@ export default function JobDetailPage() {
                 <button
                   type="button"
                   onClick={() => setCallMode('AUDIO')}
-                  className="flex-1 cursor-pointer rounded-xl bg-slate-900 py-2 text-xs font-bold text-white hover:bg-slate-800"
+                  className="flex-1 cursor-pointer rounded-xl bg-[#0F3B2E] py-2 text-xs font-bold text-white hover:bg-slate-800"
                 >
                   Audio Call
                 </button>
@@ -441,7 +441,7 @@ export default function JobDetailPage() {
             <Row label="GST" value={formatINR(job.gstAmount)} />
             <div className="pt-3 mt-2 border-t border-slate-200 flex justify-between text-base font-display font-black">
               <span>Total</span>
-              <span className="font-mono text-blue-700">{formatINR(job.totalAmount)}</span>
+              <span className="font-mono text-[#0F3B2E]">{formatINR(job.totalAmount)}</span>
             </div>
           </section>
         </div>

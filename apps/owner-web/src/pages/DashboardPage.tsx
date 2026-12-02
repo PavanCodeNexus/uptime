@@ -62,17 +62,17 @@ export default function DashboardPage() {
       {/* Header */}
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
-          <h1 className="text-2xl font-display font-black tracking-tight text-slate-900">Plant Operations Dashboard</h1>
-          <p className="text-xs text-slate-500 mt-0.5">
+          <h1 className="text-2xl font-display font-black tracking-tight text-[#0F3B2E]">Plant Operations Dashboard</h1>
+          <p className="text-xs text-[#4E6B60] mt-0.5">
             {activePlant.name} • {activePlant.address}
           </p>
         </div>
         <div className="flex flex-wrap gap-2">
-          <Link to="/ai-triage" className="px-4 py-2.5 rounded-xl border border-slate-200 bg-white hover:bg-slate-50 text-xs font-bold text-slate-800 flex items-center gap-1.5">
-            <i className="fa-solid fa-brain text-purple-600" aria-hidden="true"></i>
+          <Link to="/ai-triage" className="px-4 py-2.5 rounded-xl border border-[#EBD5BC] bg-white hover:bg-[#F9EAD7] text-xs font-bold text-[#0F3B2E] flex items-center gap-1.5 transition-colors">
+            <i className="fa-solid fa-brain text-[#0F3B2E]" aria-hidden="true"></i>
             <span>AI Fault Triage</span>
           </Link>
-          <Link to="/report" className="px-4 py-2.5 rounded-xl bg-[#EA580C] hover:bg-orange-700 text-white text-xs font-bold shadow-sm flex items-center gap-1.5">
+          <Link to="/report" className="px-4 py-2.5 rounded-xl bg-[#E10600] hover:bg-[#BD0500] text-white text-xs font-bold shadow-sm flex items-center gap-1.5 transition-colors">
             <i className="fa-solid fa-bolt" aria-hidden="true"></i>
             <span>Report Breakdown</span>
           </Link>
@@ -81,80 +81,80 @@ export default function DashboardPage() {
 
       {/* Quick Actions Strip */}
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
-        <Link to="/report" className="p-4 rounded-2xl bg-[#EA580C] hover:bg-orange-700 text-white space-y-1 shadow-sm transition-colors">
-          <div className="text-[11px] font-mono uppercase text-orange-100 font-bold">
+        <Link to="/report" className="p-4 rounded-2xl bg-[#E10600] hover:bg-[#BD0500] text-white space-y-1 shadow-sm transition-colors">
+          <div className="text-[11px] font-mono uppercase text-[#FFE0DE] font-bold">
             <i className="fa-solid fa-bolt mr-1" aria-hidden="true"></i>Emergency SOS
           </div>
           <div className="text-sm font-display font-extrabold">Book Technician</div>
-          <div className="text-[11px] text-orange-100">15-min arrival SLA</div>
+          <div className="text-[11px] text-[#FFE0DE]">15-min arrival SLA</div>
         </Link>
 
-        <Link to="/digital-twin" className="p-4 rounded-2xl bg-slate-900 hover:bg-black text-white space-y-1 shadow-sm transition-colors">
-          <div className="text-[11px] font-mono uppercase text-[#00D4AA] font-bold">
+        <Link to="/digital-twin" className="p-4 rounded-2xl bg-[#0F3B2E] hover:bg-[#0A2A21] text-white space-y-1 shadow-sm transition-colors">
+          <div className="text-[11px] font-mono uppercase text-[#BFE23A] font-bold">
             <i className="fa-solid fa-wave-square mr-1" aria-hidden="true"></i>Predictive AI
           </div>
           <div className="text-sm font-display font-extrabold">Digital Twin FFT</div>
-          <div className="text-[11px] text-slate-300">Acoustic vibration monitor</div>
+          <div className="text-[11px] text-[#CBE2D8]">Acoustic vibration monitor</div>
         </Link>
 
-        <Link to="/marketplace" className="p-4 rounded-2xl bg-white border border-slate-200 hover:border-blue-400 space-y-1 transition-colors">
-          <div className="text-[11px] font-mono uppercase text-slate-400 font-bold">
+        <Link to="/marketplace" className="p-4 rounded-2xl bg-white border border-[#EBD5BC] hover:border-[#0F3B2E] hover:bg-[#F9EAD7]/50 space-y-1 transition-colors">
+          <div className="text-[11px] font-mono uppercase text-[#5E7A6E] font-bold">
             <i className="fa-solid fa-boxes-stacked mr-1" aria-hidden="true"></i>OEM Spares
           </div>
-          <div className="text-sm font-display font-extrabold text-slate-900">Order Spare Parts</div>
-          <div className="text-[11px] text-slate-500">60-min depot delivery</div>
+          <div className="text-sm font-display font-extrabold text-[#0F3B2E]">Order Spare Parts</div>
+          <div className="text-[11px] text-[#4E6B60]">60-min depot delivery</div>
         </Link>
 
-        <Link to="/wallet" className="p-4 rounded-2xl bg-white border border-slate-200 hover:border-emerald-400 space-y-1 transition-colors">
-          <div className="text-[11px] font-mono uppercase text-slate-400 font-bold">
+        <Link to="/wallet" className="p-4 rounded-2xl bg-[#F9EAD7] border border-[#E6CBA8] hover:border-[#0F3B2E] space-y-1 transition-colors">
+          <div className="text-[11px] font-mono uppercase text-[#5E7A6E] font-bold">
             <i className="fa-solid fa-wallet mr-1" aria-hidden="true"></i>Corporate Wallet
           </div>
-          <div className="text-sm font-display font-extrabold text-slate-900">{formatINR(walletBalance)}</div>
-          <div className="text-[11px] text-emerald-600 font-semibold">{proPassActive ? 'Pro Pass Active' : 'Pay-per-repair'}</div>
+          <div className="text-sm font-display font-extrabold text-[#0F3B2E]">{formatINR(walletBalance)}</div>
+          <div className="text-[11px] text-[#0F3B2E] font-bold">{proPassActive ? 'Pro Pass Active' : 'Pay-per-repair'}</div>
         </Link>
       </div>
 
       {/* Active Dispatch Card */}
-      <section className="p-6 rounded-3xl bg-slate-900 text-white border border-slate-800 shadow-lg space-y-4">
-        <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-800 pb-4">
+      <section className="p-6 rounded-3xl bg-[#0F3B2E] text-white border border-[#1E5D4A] shadow-lg space-y-4">
+        <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[#1E5D4A] pb-4">
           <div className="flex items-center gap-3">
-            <span className={`w-3 h-3 rounded-full shrink-0 ${activeJobNumber ? 'bg-emerald-400 pulse-live' : 'bg-slate-500'}`} aria-hidden="true"></span>
+            <span className={`w-3 h-3 rounded-full shrink-0 ${activeJobNumber ? 'bg-[#BFE23A] pulse-live' : 'bg-[#6F9687]'}`} aria-hidden="true"></span>
             <div>
-              <div className="text-xs font-mono text-[#00D4AA] font-bold">
+              <div className="text-xs font-mono text-[#BFE23A] font-bold">
                 {activeJobNumber ? `ACTIVE DISPATCH • ${activeJobNumber}` : 'DISPATCH STANDBY'}
               </div>
               <div className="text-base sm:text-lg font-display font-extrabold text-white">{activeTitle}</div>
             </div>
           </div>
           {activeJobOtp && (
-            <div className="px-4 py-2 rounded-2xl bg-black/60 border border-slate-700 font-mono text-xs flex items-center gap-2.5">
-              <span className="text-slate-400">ARRIVAL OTP:</span>
-              <span className="text-xl font-black text-amber-400 tracking-widest">{activeJobOtp}</span>
+            <div className="px-4 py-2 rounded-2xl bg-[#0A2A21] border border-[#246A55] font-mono text-xs flex items-center gap-2.5">
+              <span className="text-[#A8C9BA]">ARRIVAL OTP:</span>
+              <span className="text-xl font-black text-[#BFE23A] tracking-widest">{activeJobOtp}</span>
             </div>
           )}
         </div>
 
         {activeJobNumber && (
           <div className="grid grid-cols-2 sm:grid-cols-5 gap-2 text-center text-[11px] font-mono">
-            <div className="p-2.5 rounded-xl bg-emerald-500/20 text-emerald-300 border border-emerald-500/30">✓ AI Triage</div>
-            <div className="p-2.5 rounded-xl bg-emerald-500/20 text-emerald-300 border border-emerald-500/30">✓ Matched</div>
-            <div className="p-2.5 rounded-xl bg-blue-500/20 text-blue-200 border border-blue-400/40 font-bold">
+            <div className="p-2.5 rounded-xl bg-[#BFE23A]/15 text-[#BFE23A] border border-[#BFE23A]/35">✓ AI Triage</div>
+            <div className="p-2.5 rounded-xl bg-[#BFE23A]/15 text-[#BFE23A] border border-[#BFE23A]/35">✓ Matched</div>
+            <div className="p-2.5 rounded-xl bg-[#BFE23A] text-[#0F3B2E] border border-[#BFE23A] font-extrabold">
               ● En-Route ({activeLocal?.etaMinutes ?? 8}m)
             </div>
-            <div className="p-2.5 rounded-xl bg-slate-800 text-slate-500">4. In-Repair</div>
-            <div className="p-2.5 rounded-xl bg-slate-800 text-slate-500">5. Handover</div>
+            <div className="p-2.5 rounded-xl bg-[#164D3C] text-[#9BC0B0]">4. In-Repair</div>
+            <div className="p-2.5 rounded-xl bg-[#164D3C] text-[#9BC0B0]">5. Handover</div>
           </div>
         )}
 
         <div className="flex flex-wrap items-center justify-between gap-3 text-xs pt-1">
-          <div className="text-slate-300">
+          <div className="text-[#D6E8DF]">
             {activeJobNumber
               ? `Assigned Specialist: ${activeLocal?.technicianName ?? 'Verified L2 Specialist'} • 500m Geofence Active`
               : 'Need urgent assistance? Dispatch a verified engineer in under 15 minutes.'}
           </div>
           <Link
             to={activeJobPath}
-            className="px-4 py-2.5 rounded-xl bg-blue-600 hover:bg-blue-700 text-white font-bold text-xs flex items-center gap-2"
+            className="px-4 py-2.5 rounded-xl bg-[#BFE23A] hover:bg-[#AED12C] text-[#0F3B2E] font-extrabold text-xs flex items-center gap-2 transition-colors shadow-sm"
           >
             <i className="fa-solid fa-map-location-dot" aria-hidden="true"></i>
             <span>{activeJobNumber ? 'Track Live Arrival' : 'Report Breakdown'}</span>
@@ -164,61 +164,61 @@ export default function DashboardPage() {
 
       {/* Asset Health Summary */}
       <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-        <Link to="/assets?tab=MACHINE" className="p-5 rounded-2xl bg-white border border-slate-200 hover:border-purple-400 space-y-1.5 transition-colors">
-          <div className="flex justify-between text-xs text-slate-500 font-mono">
+        <Link to="/assets?tab=MACHINE" className="p-5 rounded-2xl bg-white border border-[#EBD5BC] hover:border-[#0F3B2E] space-y-1.5 transition-colors">
+          <div className="flex justify-between text-xs text-[#5E7A6E] font-mono">
             <span>INDUSTRIAL MACHINES</span>
-            <span className="text-purple-700 font-bold">{machineAssets.length} UNITS</span>
+            <span className="text-[#E10600] font-bold">{machineAssets.length} UNITS</span>
           </div>
-          <div className="text-3xl font-display font-black text-slate-900">{avgHealth(machineAssets)}%</div>
-          <div className="text-xs text-slate-600">
+          <div className="text-3xl font-display font-black text-[#0F3B2E]">{avgHealth(machineAssets)}%</div>
+          <div className="text-xs text-[#4E6B60]">
             {machineAssets.filter((a) => a.status === 'NOMINAL').length} Nominal • {machineAssets.filter((a) => a.status !== 'NOMINAL').length} Needs Attention
           </div>
         </Link>
 
-        <Link to="/assets?tab=VEHICLE" className="p-5 rounded-2xl bg-white border border-slate-200 hover:border-blue-400 space-y-1.5 transition-colors">
-          <div className="flex justify-between text-xs text-slate-500 font-mono">
+        <Link to="/assets?tab=VEHICLE" className="p-5 rounded-2xl bg-white border border-[#EBD5BC] hover:border-[#0F3B2E] space-y-1.5 transition-colors">
+          <div className="flex justify-between text-xs text-[#5E7A6E] font-mono">
             <span>COMMERCIAL FLEETS</span>
-            <span className="text-blue-700 font-bold">{vehicleAssets.length} VEHICLES</span>
+            <span className="text-[#0F3B2E] font-bold">{vehicleAssets.length} VEHICLES</span>
           </div>
-          <div className="text-3xl font-display font-black text-slate-900">{avgHealth(vehicleAssets)}%</div>
-          <div className="text-xs text-emerald-700 font-semibold">OBD-II Telemetry Synchronized</div>
+          <div className="text-3xl font-display font-black text-[#0F3B2E]">{avgHealth(vehicleAssets)}%</div>
+          <div className="text-xs text-[#0F3B2E] font-semibold">OBD-II Telemetry Synchronized</div>
         </Link>
 
-        <Link to="/assets?tab=DEVICE" className="p-5 rounded-2xl bg-white border border-slate-200 hover:border-cyan-400 space-y-1.5 transition-colors">
-          <div className="flex justify-between text-xs text-slate-500 font-mono">
+        <Link to="/assets?tab=DEVICE" className="p-5 rounded-2xl bg-white border border-[#EBD5BC] hover:border-[#0F3B2E] space-y-1.5 transition-colors">
+          <div className="flex justify-between text-xs text-[#5E7A6E] font-mono">
             <span>POWER &amp; CLEANROOM</span>
-            <span className="text-cyan-700 font-bold">{deviceAssets.length} UNITS</span>
+            <span className="text-[#0F3B2E] font-bold">{deviceAssets.length} UNITS</span>
           </div>
-          <div className="text-3xl font-display font-black text-slate-900">{avgHealth(deviceAssets)}%</div>
-          <div className="text-xs text-emerald-700 font-semibold">415V UPS &amp; Power Healthy</div>
+          <div className="text-3xl font-display font-black text-[#0F3B2E]">{avgHealth(deviceAssets)}%</div>
+          <div className="text-xs text-[#0F3B2E] font-semibold">415V UPS &amp; Power Healthy</div>
         </Link>
       </div>
 
       {/* Predictive Warning Alert */}
       {warningAsset && (
-        <div className="p-5 rounded-2xl bg-amber-50 border border-amber-200 flex flex-wrap items-center justify-between gap-4">
+        <div className="p-5 rounded-2xl bg-[#F9EAD7] border border-[#E4C29B] flex flex-wrap items-center justify-between gap-4">
           <div className="flex items-center gap-3.5">
-            <div className="w-10 h-10 rounded-xl bg-amber-500 text-white flex items-center justify-center text-base shrink-0" aria-hidden="true">
+            <div className="w-10 h-10 rounded-xl bg-[#E10600] text-white flex items-center justify-center text-base shrink-0" aria-hidden="true">
               <i className="fa-solid fa-wave-square"></i>
             </div>
             <div>
-              <div className="font-mono text-[10px] font-bold uppercase text-amber-800">Predictive Acoustic Advisory</div>
-              <div className="text-sm font-display font-extrabold text-slate-900">
+              <div className="font-mono text-[10px] font-bold uppercase text-[#E10600]">Predictive Acoustic Advisory</div>
+              <div className="text-sm font-display font-extrabold text-[#0F3B2E]">
                 {warningAsset.name} — {warningAsset.acousticDb ?? 78} dB vibration drift (Est. RUL: {warningAsset.rulHours ?? 24} hrs)
               </div>
             </div>
           </div>
-          <Link to="/digital-twin" className="px-4 py-2 rounded-xl bg-slate-900 hover:bg-black text-white text-xs font-bold">
+          <Link to="/digital-twin" className="px-4 py-2 rounded-xl bg-[#0F3B2E] hover:bg-[#0A2A21] text-[#BFE23A] text-xs font-bold transition-colors">
             Inspect Digital Twin →
           </Link>
         </div>
       )}
 
       {/* Recent Jobs */}
-      <section className="rounded-2xl bg-white border border-slate-200 p-5 space-y-3">
+      <section className="rounded-2xl bg-white border border-[#EBD5BC] p-5 space-y-3">
         <div className="flex items-center justify-between">
-          <h2 className="text-sm font-display font-black text-slate-900">Recent Repair Dispatches</h2>
-          <Link to="/jobs" className="text-xs font-bold text-blue-600 hover:underline">
+          <h2 className="text-sm font-display font-black text-[#0F3B2E]">Recent Repair Dispatches</h2>
+          <Link to="/jobs" className="text-xs font-bold text-[#0F3B2E] hover:underline">
             View All Jobs →
           </Link>
         </div>

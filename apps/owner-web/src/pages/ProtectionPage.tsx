@@ -51,14 +51,14 @@ export default function ProtectionPage() {
 
   return (
     <div className="space-y-6">
-      <div className="rounded-3xl bg-slate-900 text-white p-6 border border-slate-800 flex flex-wrap items-center justify-between gap-4">
+      <div className="rounded-3xl bg-[#0F3B2E] text-white p-6 border border-slate-800 flex flex-wrap items-center justify-between gap-4">
         <div className="space-y-1">
-          <div className="font-mono text-[11px] font-bold text-[#00D4AA] uppercase">Plant &amp; Repair Protection</div>
+          <div className="font-mono text-[11px] font-bold text-[#BFE23A] uppercase">Plant &amp; Repair Protection</div>
           <h1 className="text-2xl font-display font-black tracking-tight">30-Day Warranty, Micro-Insurance &amp; AMC</h1>
           <p className="text-xs text-slate-300">Zero-fee revisit guarantees, ₹15 per-job micro-insurance (₹1,00,000 cover), and preventive AMC tiers.</p>
         </div>
         <div className="px-4 py-2 rounded-2xl bg-white/10 border border-white/15 font-mono text-xs">
-          Active AMC: <strong className="text-[#00D4AA]">{amcPlan}</strong>
+          Active AMC: <strong className="text-[#BFE23A]">{amcPlan}</strong>
         </div>
       </div>
 
@@ -78,7 +78,7 @@ export default function ProtectionPage() {
             aria-selected={tab === t.id}
             onClick={() => setTab(t.id)}
             className={`px-4 py-2.5 rounded-xl text-xs font-bold cursor-pointer transition-colors ${
-              tab === t.id ? 'bg-slate-900 text-white shadow-sm' : 'bg-white border border-slate-200 text-slate-600 hover:bg-slate-50'
+              tab === t.id ? 'bg-[#0F3B2E] text-white shadow-sm' : 'bg-white border border-slate-200 text-slate-600 hover:bg-slate-50'
             }`}
           >
             {t.label}
@@ -96,7 +96,7 @@ export default function ProtectionPage() {
             </div>
             <div className="p-5 rounded-2xl bg-white border border-slate-200 space-y-1">
               <div className="font-mono text-[10px] font-bold text-slate-400 uppercase">₹15 Micro-Insurance Pool</div>
-              <div className="text-2xl font-display font-black text-blue-700">₹1,00,000 Cover</div>
+              <div className="text-2xl font-display font-black text-[#0F3B2E]">₹1,00,000 Cover</div>
               <div className="text-xs text-slate-500">Accidental repair damage protection</div>
             </div>
             <div className="p-5 rounded-2xl bg-white border border-slate-200 space-y-1">
@@ -111,7 +111,7 @@ export default function ProtectionPage() {
               <div key={w.jobNumber} className="rounded-2xl bg-white border border-slate-200 p-5 flex flex-wrap items-center justify-between gap-4 shadow-xs">
                 <div className="space-y-1 max-w-xl">
                   <div className="flex items-center gap-2">
-                    <span className="font-mono text-xs font-extrabold text-blue-700">{w.jobNumber}</span>
+                    <span className="font-mono text-xs font-extrabold text-[#0F3B2E]">{w.jobNumber}</span>
                     <span className="px-2 py-0.5 rounded-full bg-emerald-50 text-emerald-700 font-mono text-[10px] font-bold">
                       {w.daysLeft} DAYS LEFT
                     </span>
@@ -128,7 +128,7 @@ export default function ProtectionPage() {
                     setClaimJob(w.jobNumber);
                     setTab('CLAIM');
                   }}
-                  className="px-4 py-2.5 rounded-xl bg-slate-900 hover:bg-black text-white text-xs font-bold cursor-pointer"
+                  className="px-4 py-2.5 rounded-xl bg-[#0F3B2E] hover:bg-black text-white text-xs font-bold cursor-pointer"
                 >
                   Request Zero-Fee Revisit
                 </button>
@@ -168,7 +168,7 @@ export default function ProtectionPage() {
               onChange={(e) => setClaimSymptom(e.target.value)}
             />
 
-            <Button type="submit" className="bg-blue-600 hover:bg-blue-700">
+            <Button type="submit" className="bg-[#0F3B2E] hover:bg-[#0A2A21]">
               Submit Zero-Fee Revisit Claim
             </Button>
           </form>
@@ -181,7 +181,7 @@ export default function ProtectionPage() {
               claims.map((c) => (
                 <div key={c.id} className="p-3.5 rounded-2xl bg-slate-50 border border-slate-200 space-y-1 text-xs">
                   <div className="flex justify-between font-mono font-bold">
-                    <span className="text-blue-700">{c.id} ({c.jobNumber})</span>
+                    <span className="text-[#0F3B2E]">{c.id} ({c.jobNumber})</span>
                     <span className="text-emerald-700">{c.status.replace('_', ' ')}</span>
                   </div>
                   <div className="font-bold text-slate-900">{c.assetName}</div>
@@ -201,20 +201,20 @@ export default function ProtectionPage() {
               <div
                 key={tier.id}
                 className={`rounded-3xl p-6 border-2 flex flex-col justify-between space-y-5 ${
-                  active ? 'border-blue-600 bg-slate-900 text-white shadow-xl' : 'border-slate-200 bg-white text-slate-900'
+                  active ? 'border-[#0F3B2E] bg-[#0F3B2E] text-white shadow-xl' : 'border-slate-200 bg-white text-slate-900'
                 }`}
               >
                 <div className="space-y-3">
                   <div className="flex items-center justify-between">
-                    <span className={`font-mono text-xs font-bold uppercase ${active ? 'text-[#00D4AA]' : 'text-blue-700'}`}>{tier.sla}</span>
-                    {active && <span className="px-2.5 py-0.5 rounded-full bg-blue-600 text-white font-mono text-[10px] font-bold">ACTIVE PLAN</span>}
+                    <span className={`font-mono text-xs font-bold uppercase ${active ? 'text-[#BFE23A]' : 'text-[#0F3B2E]'}`}>{tier.sla}</span>
+                    {active && <span className="px-2.5 py-0.5 rounded-full bg-[#0F3B2E] text-white font-mono text-[10px] font-bold">ACTIVE PLAN</span>}
                   </div>
                   <h2 className="text-lg font-display font-black">{tier.name}</h2>
                   <div className="text-2xl font-display font-black">{tier.price}</div>
                   <ul className="space-y-2 text-xs pt-2">
                     {tier.perks.map((p) => (
                       <li key={p} className="flex items-center gap-2">
-                        <i className={`fa-solid fa-check ${active ? 'text-[#00D4AA]' : 'text-emerald-600'}`} aria-hidden="true"></i>
+                        <i className={`fa-solid fa-check ${active ? 'text-[#BFE23A]' : 'text-emerald-600'}`} aria-hidden="true"></i>
                         <span>{p}</span>
                       </li>
                     ))}
@@ -225,7 +225,7 @@ export default function ProtectionPage() {
                   disabled={active}
                   onClick={() => setAmcPlan(tier.id)}
                   className={`w-full py-3 rounded-xl text-xs font-bold cursor-pointer transition-colors disabled:opacity-60 ${
-                    active ? 'bg-white/15 text-white cursor-default' : 'bg-blue-600 hover:bg-blue-700 text-white'
+                    active ? 'bg-white/15 text-white cursor-default' : 'bg-[#0F3B2E] hover:bg-[#0A2A21] text-white'
                   }`}
                 >
                   {active ? 'Current Active Plan' : `Switch to ${tier.name}`}

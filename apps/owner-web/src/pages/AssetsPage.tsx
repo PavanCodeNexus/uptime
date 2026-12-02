@@ -94,12 +94,12 @@ export default function AssetsPage() {
             value={search}
             onChange={(e) => setSearch(e.target.value)}
             placeholder="Search OEM, serial, model..."
-            className="min-h-[40px] px-3.5 rounded-xl bg-slate-50 border border-slate-200 text-xs outline-none focus:bg-white focus:border-blue-600"
+            className="min-h-[40px] px-3.5 rounded-xl bg-slate-50 border border-slate-200 text-xs outline-none focus:bg-white focus:border-[#0F3B2E]"
           />
           <button
             type="button"
             onClick={() => setShowAdd((s) => !s)}
-            className="min-h-[40px] px-4 py-2 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-xs font-bold shadow-sm cursor-pointer flex items-center gap-1.5"
+            className="min-h-[40px] px-4 py-2 rounded-xl bg-[#0F3B2E] hover:bg-[#0A2A21] text-white text-xs font-bold shadow-sm cursor-pointer flex items-center gap-1.5"
           >
             <i className={`fa-solid ${showAdd ? 'fa-xmark' : 'fa-plus'}`} aria-hidden="true"></i>
             <span>{showAdd ? 'Cancel' : 'Add Asset'}</span>
@@ -112,7 +112,7 @@ export default function AssetsPage() {
         <form onSubmit={handleAdd} className="rounded-3xl bg-white border-2 border-blue-200 p-6 shadow-md space-y-4" noValidate>
           <div className="flex items-center justify-between">
             <h2 className="text-base font-display font-black text-slate-900">Register New Equipment / Vehicle / Device</h2>
-            <span className="font-mono text-[10px] font-bold text-blue-700">AUTO QR TAG ASSIGNED</span>
+            <span className="font-mono text-[10px] font-bold text-[#0F3B2E]">AUTO QR TAG ASSIGNED</span>
           </div>
           {formErr && <Notice tone="danger">{formErr}</Notice>}
           <div className="grid grid-cols-3 gap-2 max-w-md">
@@ -128,7 +128,7 @@ export default function AssetsPage() {
                 type="button"
                 onClick={() => setNewCat(c.id)}
                 className={`py-2 px-3 rounded-xl border text-xs font-bold cursor-pointer ${
-                  newCat === c.id ? 'border-blue-600 bg-blue-50 text-blue-800' : 'border-slate-200 text-slate-600'
+                  newCat === c.id ? 'border-[#0F3B2E] bg-[#F9EAD7] text-[#0F3B2E]' : 'border-slate-200 text-slate-600'
                 }`}
               >
                 {c.label}
@@ -146,7 +146,7 @@ export default function AssetsPage() {
           </div>
           <div className="flex justify-end gap-2">
             <Button variant="ghost" onClick={() => setShowAdd(false)}>Cancel</Button>
-            <Button type="submit" className="bg-blue-600 hover:bg-blue-700">Save Asset to Plant Registry</Button>
+            <Button type="submit" className="bg-[#0F3B2E] hover:bg-[#0A2A21]">Save Asset to Plant Registry</Button>
           </div>
         </form>
       )}
@@ -168,7 +168,7 @@ export default function AssetsPage() {
             aria-selected={tab === t.id}
             onClick={() => onTabChange(t.id)}
             className={`px-4 py-2 rounded-xl text-xs font-bold cursor-pointer transition-colors ${
-              tab === t.id ? 'bg-slate-900 text-white shadow-sm' : 'bg-white border border-slate-200 text-slate-600 hover:bg-slate-50'
+              tab === t.id ? 'bg-[#0F3B2E] text-white shadow-sm' : 'bg-white border border-slate-200 text-slate-600 hover:bg-slate-50'
             }`}
           >
             {t.label}
@@ -193,7 +193,7 @@ export default function AssetsPage() {
                 type="button"
                 onClick={() => setSelectedId(a.id)}
                 className={`p-5 rounded-2xl border-2 text-left space-y-3 transition-all cursor-pointer ${
-                  active ? 'border-blue-600 bg-white shadow-md' : 'border-slate-200 bg-white hover:border-slate-300'
+                  active ? 'border-[#0F3B2E] bg-white shadow-md' : 'border-slate-200 bg-white hover:border-slate-300'
                 }`}
               >
                 <div className="flex items-center justify-between gap-2">
@@ -228,7 +228,7 @@ export default function AssetsPage() {
           <aside className="lg:col-span-5 rounded-3xl bg-white border border-slate-200 p-6 shadow-sm space-y-5 sticky top-24">
             <div className="flex items-start justify-between gap-3 border-b border-slate-100 pb-4">
               <div>
-                <span className="font-mono text-[10px] font-bold text-blue-700 uppercase">{selected.category} • {selected.id}</span>
+                <span className="font-mono text-[10px] font-bold text-[#0F3B2E] uppercase">{selected.category} • {selected.id}</span>
                 <h2 className="text-lg font-display font-black text-slate-900 mt-0.5">{selected.name}</h2>
                 <p className="text-xs text-slate-500">{selected.oem} • {selected.model}</p>
               </div>
@@ -265,7 +265,7 @@ export default function AssetsPage() {
               <button
                 type="button"
                 onClick={() => reportForAsset(selected)}
-                className="w-full min-h-tap py-3 rounded-xl bg-[#EA580C] hover:bg-orange-700 text-white text-xs font-bold cursor-pointer flex items-center justify-center gap-2"
+                className="w-full min-h-tap py-3 rounded-xl bg-[#E10600] hover:bg-[#BD0500] text-white text-xs font-bold cursor-pointer flex items-center justify-center gap-2"
               >
                 <i className="fa-solid fa-bolt" aria-hidden="true"></i>
                 <span>Report Breakdown for This Asset</span>

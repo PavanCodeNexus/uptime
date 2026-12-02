@@ -50,7 +50,7 @@ export default function CartCheckoutPage() {
           <h1 className="text-2xl font-display font-black text-slate-900">Procurement Cart &amp; Plant Checkout</h1>
           <p className="text-xs text-slate-500">100% escrow hold • 18% GST Input Tax Credit invoice issued automatically.</p>
         </div>
-        <Link to="/marketplace" className="text-xs font-bold text-blue-600 hover:underline">
+        <Link to="/marketplace" className="text-xs font-bold text-[#0F3B2E] hover:underline">
           ← Continue Shopping Spare Parts
         </Link>
       </div>
@@ -66,7 +66,7 @@ export default function CartCheckoutPage() {
           <i className="fa-solid fa-cart-shopping text-3xl text-slate-300" aria-hidden="true"></i>
           <h2 className="text-base font-display font-extrabold text-slate-900">Your procurement cart is empty</h2>
           <p className="text-xs text-slate-500">Browse QR-verified SKF bearings, Siemens 415V contactors, Bosch DEF modules, and ABB drives.</p>
-          <Link to="/marketplace" className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-xs font-bold">
+          <Link to="/marketplace" className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-[#0F3B2E] hover:bg-[#0A2A21] text-white text-xs font-bold">
             Explore OEM Spare Parts →
           </Link>
         </div>
@@ -79,7 +79,7 @@ export default function CartCheckoutPage() {
                 <div className="min-w-0 flex-1">
                   <div className="font-mono text-[10px] text-slate-400">{part.sku} • {part.brand}</div>
                   <div className="text-sm font-display font-extrabold text-slate-900">{part.name}</div>
-                  <div className="text-xs font-mono text-blue-700 font-bold mt-1">{formatINR(part.price)} each</div>
+                  <div className="text-xs font-mono text-[#0F3B2E] font-bold mt-1">{formatINR(part.price)} each</div>
                 </div>
                 <div className="flex items-center gap-2">
                   <button
@@ -123,7 +123,7 @@ export default function CartCheckoutPage() {
               <button
                 type="button"
                 onClick={() => setSpeed('EXPRESS_60M')}
-                className={`p-3 rounded-xl border-2 text-left cursor-pointer ${speed === 'EXPRESS_60M' ? 'border-blue-600 bg-blue-50' : 'border-slate-200'}`}
+                className={`p-3 rounded-xl border-2 text-left cursor-pointer ${speed === 'EXPRESS_60M' ? 'border-[#0F3B2E] bg-[#F9EAD7]' : 'border-slate-200'}`}
               >
                 <div className="font-bold text-slate-900">60-Min SOS Runner</div>
                 <div className="text-[11px] text-emerald-700 font-mono">{proPassActive ? 'FREE (Pro Pass)' : '₹250'}</div>
@@ -131,7 +131,7 @@ export default function CartCheckoutPage() {
               <button
                 type="button"
                 onClick={() => setSpeed('SCHEDULED')}
-                className={`p-3 rounded-xl border-2 text-left cursor-pointer ${speed === 'SCHEDULED' ? 'border-blue-600 bg-blue-50' : 'border-slate-200'}`}
+                className={`p-3 rounded-xl border-2 text-left cursor-pointer ${speed === 'SCHEDULED' ? 'border-[#0F3B2E] bg-[#F9EAD7]' : 'border-slate-200'}`}
               >
                 <div className="font-bold text-slate-900">Scheduled Slot</div>
                 <div className="text-[11px] text-emerald-700 font-mono">FREE</div>
@@ -142,7 +142,7 @@ export default function CartCheckoutPage() {
               <button
                 type="button"
                 onClick={() => setPayMethod('ESCROW_UPI')}
-                className={`p-3 rounded-xl border-2 text-left cursor-pointer ${payMethod === 'ESCROW_UPI' ? 'border-blue-600 bg-blue-50' : 'border-slate-200'}`}
+                className={`p-3 rounded-xl border-2 text-left cursor-pointer ${payMethod === 'ESCROW_UPI' ? 'border-[#0F3B2E] bg-[#F9EAD7]' : 'border-slate-200'}`}
               >
                 <div className="font-bold text-slate-900">Razorpay Escrow</div>
                 <div className="text-[10px] text-slate-500">UPI / NetBanking</div>
@@ -151,7 +151,7 @@ export default function CartCheckoutPage() {
                 type="button"
                 disabled={walletBalance < grandTotal}
                 onClick={() => setPayMethod('WALLET')}
-                className={`p-3 rounded-xl border-2 text-left cursor-pointer disabled:opacity-50 ${payMethod === 'WALLET' ? 'border-blue-600 bg-blue-50' : 'border-slate-200'}`}
+                className={`p-3 rounded-xl border-2 text-left cursor-pointer disabled:opacity-50 ${payMethod === 'WALLET' ? 'border-[#0F3B2E] bg-[#F9EAD7]' : 'border-slate-200'}`}
               >
                 <div className="font-bold text-slate-900">Corporate Wallet</div>
                 <div className="text-[10px] font-mono text-emerald-700">{formatINR(walletBalance)}</div>
@@ -173,13 +173,13 @@ export default function CartCheckoutPage() {
               </div>
               <div className="flex justify-between pt-2 border-t border-slate-200 text-base font-display font-black text-slate-900">
                 <span>Total</span>
-                <span className="font-mono text-blue-700">{formatINR(grandTotal)}</span>
+                <span className="font-mono text-[#0F3B2E]">{formatINR(grandTotal)}</span>
               </div>
             </div>
 
             <button
               type="submit"
-              className="w-full min-h-tap py-3.5 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-xs sm:text-sm font-bold shadow-md cursor-pointer"
+              className="w-full min-h-tap py-3.5 rounded-xl bg-[#0F3B2E] hover:bg-[#0A2A21] text-white text-xs sm:text-sm font-bold shadow-md cursor-pointer"
             >
               {signedIn ? `Place Order & Pay ${formatINR(grandTotal)}` : 'Sign In to Complete Checkout →'}
             </button>

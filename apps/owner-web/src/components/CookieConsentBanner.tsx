@@ -37,7 +37,7 @@ export function CookieConsentBanner() {
         >
           <div className="flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
             <div className="flex items-start gap-3.5 max-w-2xl">
-              <div className="w-10 h-10 rounded-xl bg-slate-900 text-[#00D4AA] flex items-center justify-center shrink-0" aria-hidden="true">
+              <div className="w-10 h-10 rounded-xl bg-[#0F3B2E] text-[#BFE23A] flex items-center justify-center shrink-0" aria-hidden="true">
                 <i className="fa-solid fa-cookie-bite text-base"></i>
               </div>
               <div className="space-y-1">
@@ -66,7 +66,7 @@ export function CookieConsentBanner() {
               <button
                 type="button"
                 onClick={() => updateCookieConsent({ functional: true, analytics: true })}
-                className="min-h-[40px] px-4 py-2 rounded-xl bg-blue-600 hover:bg-blue-700 text-xs font-bold text-white shadow-sm cursor-pointer focus-visible:ring-2 focus-visible:ring-blue-600"
+                className="min-h-[40px] px-4 py-2 rounded-xl bg-[#0F3B2E] hover:bg-[#0A2A21] text-xs font-bold text-white shadow-sm cursor-pointer focus-visible:ring-2 focus-visible:ring-blue-600"
               >
                 Accept All Cookies
               </button>
@@ -81,7 +81,7 @@ export function CookieConsentBanner() {
           role="dialog"
           aria-modal="true"
           aria-labelledby="cookie-modal-title"
-          className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/60 backdrop-blur-xs p-4"
+          className="fixed inset-0 z-50 flex items-center justify-center bg-[#0A2A21]/60 backdrop-blur-xs p-4"
         >
           <div className="w-full max-w-lg rounded-3xl bg-white border border-slate-200 p-6 shadow-2xl space-y-5">
             <div className="flex items-start justify-between gap-3">
@@ -154,7 +154,7 @@ export function CookieConsentBanner() {
                   updateCookieConsent({ functional, analytics });
                   setCookieModalOpen(false);
                 }}
-                className="min-h-[40px] px-5 py-2 rounded-xl bg-blue-600 hover:bg-blue-700 text-xs font-bold text-white shadow-sm cursor-pointer"
+                className="min-h-[40px] px-5 py-2 rounded-xl bg-[#0F3B2E] hover:bg-[#0A2A21] text-xs font-bold text-white shadow-sm cursor-pointer"
               >
                 Save Preferences
               </button>
