@@ -515,6 +515,80 @@ class _TechRootScreenState extends ConsumerState<TechRootScreen> {
     );
   }
 
+  void _openTechCallSheet(_FieldJob job, {required bool video}) {
+    bool muted = false;
+    bool camOff = !video;
+    showModalBottomSheet<void>(
+      context: context,
+      isScrollControlled: true,
+      backgroundColor: const Color(0xFF0B2C2C),
+      builder: (ctx) => StatefulBuilder(
+        builder: (ctx, setModalState) => SafeArea(
+          child: Padding(
+            padding: const EdgeInsets.all(20),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Text(
+                  'AGORA RTC • uptime-job-${job.id}',
+                  style: const TextStyle(color: Color(0xFF10B981), fontSize: 11, fontWeight: FontWeight.w800, letterSpacing: 1),
+                ),
+                const SizedBox(height: 8),
+                Text(
+                  job.plantName,
+                  style: const TextStyle(color: Colors.white, fontSize: 20, fontWeight: FontWeight.w900),
+                ),
+                Text(
+                  '${job.asset} • ${camOff ? "Audio Triage Call" : "Live Video Triage Call"}',
+                  style: const TextStyle(color: Colors.white70, fontSize: 12),
+                ),
+                const SizedBox(height: 18),
+                Container(
+                  height: 140,
+                  width: double.infinity,
+                  decoration: BoxDecoration(
+                    color: const Color(0xFF051818),
+                    borderRadius: BorderRadius.circular(16),
+                    border: Border.all(color: const Color(0xFF10B981).withValues(alpha: 0.4)),
+                  ),
+                  child: Center(
+                    child: Icon(
+                      camOff ? Icons.graphic_eq : Icons.videocam,
+                      color: const Color(0xFF10B981),
+                      size: 46,
+                    ),
+                  ),
+                ),
+                const SizedBox(height: 18),
+                Row(
+                  mainAxisAlignment: MainAxisAlignment.spaceEvenly,
+                  children: [
+                    FilledButton.tonalIcon(
+                      onPressed: () => setModalState(() => muted = !muted),
+                      icon: Icon(muted ? Icons.mic_off : Icons.mic),
+                      label: Text(muted ? 'Unmute' : 'Mute'),
+                    ),
+                    FilledButton.tonalIcon(
+                      onPressed: () => setModalState(() => camOff = !camOff),
+                      icon: Icon(camOff ? Icons.videocam_off : Icons.videocam),
+                      label: Text(camOff ? 'Cam Off' : 'Cam On'),
+                    ),
+                    FilledButton.icon(
+                      style: FilledButton.styleFrom(backgroundColor: Colors.red.shade600),
+                      onPressed: () => Navigator.pop(ctx),
+                      icon: const Icon(Icons.call_end),
+                      label: const Text('End'),
+                    ),
+                  ],
+                ),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+
   Widget _buildActiveJobTab() {
     final job = _activeJob;
     if (job == null) {
@@ -541,6 +615,27 @@ class _TechRootScreenState extends ConsumerState<TechRootScreen> {
                 const SizedBox(height: 4),
                 Text(job.asset, style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w900)),
                 Text('${job.plantName} • ${job.gateAddress}', style: const TextStyle(fontSize: 12, color: _kMuted)),
+                const SizedBox(height: 10),
+                Row(
+                  children: [
+                    Expanded(
+                      child: FilledButton.icon(
+                        style: FilledButton.styleFrom(backgroundColor: _kPineTeal),
+                        onPressed: () => _openTechCallSheet(job, video: true),
+                        icon: const Icon(Icons.videocam_outlined, size: 18),
+                        label: const Text('Video Call Owner'),
+                      ),
+                    ),
+                    const SizedBox(width: 8),
+                    Expanded(
+                      child: OutlinedButton.icon(
+                        onPressed: () => _openTechCallSheet(job, video: false),
+                        icon: const Icon(Icons.call_outlined, size: 18),
+                        label: const Text('Audio Call'),
+                      ),
+                    ),
+                  ],
+                ),
                 const SizedBox(height: 12),
                 if (job.status == 'ACCEPTED')
                   SizedBox(

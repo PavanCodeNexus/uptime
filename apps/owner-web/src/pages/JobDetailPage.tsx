@@ -22,6 +22,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import { PayCard, RateCard } from '../components/PayAndRate';
+import LiveCallModal from '../components/LiveCallModal';
 import { http } from '../lib/api';
 import { env } from '../lib/env';
 import { useOwnerStore } from '../store/ownerStore';
@@ -106,6 +107,7 @@ export default function JobDetailPage() {
   const localJob = localJobs.find((j) => j.id === jobId);
 
   const [starPick, setStarPick] = useState(0);
+  const [callMode, setCallMode] = useState<'VIDEO' | 'AUDIO' | null>(null);
 
   const q = useQuery({
     queryKey: ['job', jobId],
@@ -168,6 +170,20 @@ export default function JobDetailPage() {
                     {status === 'IN_PROGRESS' && '415V LOTO verified. Repair & OEM parts installation in progress.'}
                   </div>
                   <div className="flex flex-wrap gap-2">
+                    <button
+                      type="button"
+                      onClick={() => setCallMode('VIDEO')}
+                      className="px-3.5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-xs font-bold text-white cursor-pointer"
+                    >
+                      <i className="fa-solid fa-video mr-1.5" aria-hidden="true"></i>Video Call Specialist
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setCallMode('AUDIO')}
+                      className="px-3.5 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-700 text-xs font-bold text-white cursor-pointer"
+                    >
+                      <i className="fa-solid fa-phone mr-1.5" aria-hidden="true"></i>Audio Call
+                    </button>
                     {status === 'EN_ROUTE' && (
                       <button
                         type="button"
@@ -318,6 +334,15 @@ export default function JobDetailPage() {
             </section>
           </div>
         </div>
+        {callMode && (
+          <LiveCallModal
+            jobId={localJob.id}
+            peerName={localJob.technicianName}
+            assetName={localJob.problemDescription}
+            initialMode={callMode}
+            onClose={() => setCallMode(null)}
+          />
+        )}
       </div>
     );
   }
@@ -380,6 +405,27 @@ export default function JobDetailPage() {
               <p className="text-xs text-slate-300">Share this code ONLY when the technician physically arrives on-site.</p>
             </section>
           )}
+          {!FINISHED.includes(status) && (
+            <section className="rounded-3xl border border-emerald-200 bg-emerald-50/70 p-5 space-y-2.5">
+              <p className="font-mono text-[10px] font-bold uppercase text-emerald-800">Agora Live Diagnostics</p>
+              <div className="flex gap-2">
+                <button
+                  type="button"
+                  onClick={() => setCallMode('VIDEO')}
+                  className="flex-1 cursor-pointer rounded-xl bg-emerald-600 py-2 text-xs font-bold text-white hover:bg-emerald-700"
+                >
+                  Video Call
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setCallMode('AUDIO')}
+                  className="flex-1 cursor-pointer rounded-xl bg-slate-900 py-2 text-xs font-bold text-white hover:bg-slate-800"
+                >
+                  Audio Call
+                </button>
+              </div>
+            </section>
+          )}
           <section className="rounded-3xl border border-slate-200 bg-white p-6 shadow-sm space-y-1">
             <h2 className="text-base font-display font-black text-slate-900 mb-2">Cost Summary</h2>
             <Row label="Labour" value={formatINR(job.laborCharge)} />
@@ -392,6 +438,15 @@ export default function JobDetailPage() {
           </section>
         </div>
       </div>
+      {callMode && (
+        <LiveCallModal
+          jobId={job.id}
+          peerName="Assigned Specialist"
+          assetName={job.problemDescription ?? `Job #${job.id}`}
+          initialMode={callMode}
+          onClose={() => setCallMode(null)}
+        />
+      )}
     </div>
   );
 }

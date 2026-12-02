@@ -269,6 +269,80 @@ class _OwnerRootScreenState extends ConsumerState<OwnerRootScreen> {
     );
   }
 
+  void _openAgoraCallSheet(_OwnerLocalJob job, {required bool video}) {
+    bool muted = false;
+    bool camOff = !video;
+    showModalBottomSheet<void>(
+      context: context,
+      isScrollControlled: true,
+      backgroundColor: const Color(0xFF0F172A),
+      builder: (ctx) => StatefulBuilder(
+        builder: (ctx, setModalState) => SafeArea(
+          child: Padding(
+            padding: const EdgeInsets.all(20),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Text(
+                  'AGORA RTC • uptime-job-${job.id}',
+                  style: const TextStyle(color: _kTeal, fontSize: 11, fontWeight: FontWeight.w800, letterSpacing: 1),
+                ),
+                const SizedBox(height: 8),
+                Text(
+                  job.technicianName,
+                  style: const TextStyle(color: Colors.white, fontSize: 20, fontWeight: FontWeight.w900),
+                ),
+                Text(
+                  '${job.assetName} • ${camOff ? "Audio Diagnostic Call" : "Live Video Diagnostic Call"}',
+                  style: const TextStyle(color: Colors.white70, fontSize: 12),
+                ),
+                const SizedBox(height: 20),
+                Container(
+                  height: 150,
+                  width: double.infinity,
+                  decoration: BoxDecoration(
+                    color: const Color(0xFF1E293B),
+                    borderRadius: BorderRadius.circular(16),
+                    border: Border.all(color: _kTeal.withValues(alpha: 0.4)),
+                  ),
+                  child: Center(
+                    child: Icon(
+                      camOff ? Icons.graphic_eq : Icons.videocam,
+                      color: _kTeal,
+                      size: 48,
+                    ),
+                  ),
+                ),
+                const SizedBox(height: 18),
+                Row(
+                  mainAxisAlignment: MainAxisAlignment.spaceEvenly,
+                  children: [
+                    FilledButton.tonalIcon(
+                      onPressed: () => setModalState(() => muted = !muted),
+                      icon: Icon(muted ? Icons.mic_off : Icons.mic),
+                      label: Text(muted ? 'Unmute' : 'Mute'),
+                    ),
+                    FilledButton.tonalIcon(
+                      onPressed: () => setModalState(() => camOff = !camOff),
+                      icon: Icon(camOff ? Icons.videocam_off : Icons.videocam),
+                      label: Text(camOff ? 'Cam Off' : 'Cam On'),
+                    ),
+                    FilledButton.icon(
+                      style: FilledButton.styleFrom(backgroundColor: Colors.red.shade600),
+                      onPressed: () => Navigator.pop(ctx),
+                      icon: const Icon(Icons.call_end),
+                      label: const Text('End'),
+                    ),
+                  ],
+                ),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+
   void _openJobDetail(_OwnerLocalJob job) {
     showModalBottomSheet<void>(
       context: context,
@@ -364,6 +438,27 @@ class _OwnerRootScreenState extends ConsumerState<OwnerRootScreen> {
                         ),
                       ],
                     ),
+                  ),
+                  const SizedBox(height: 12),
+                  Row(
+                    children: [
+                      Expanded(
+                        child: FilledButton.icon(
+                          style: FilledButton.styleFrom(backgroundColor: const Color(0xFF059669)),
+                          onPressed: () => _openAgoraCallSheet(job, video: true),
+                          icon: const Icon(Icons.videocam_outlined, size: 18),
+                          label: const Text('Video Call'),
+                        ),
+                      ),
+                      const SizedBox(width: 8),
+                      Expanded(
+                        child: OutlinedButton.icon(
+                          onPressed: () => _openAgoraCallSheet(job, video: false),
+                          icon: const Icon(Icons.call_outlined, size: 18),
+                          label: const Text('Audio Call'),
+                        ),
+                      ),
+                    ],
                   ),
                   const SizedBox(height: 14),
                   Container(

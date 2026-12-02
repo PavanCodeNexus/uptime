@@ -1,5 +1,6 @@
 import { useState, type FormEvent } from 'react';
 import { Link, useParams } from 'react-router-dom';
+import LiveCallModal from '../components/LiveCallModal';
 import { useTechStore } from '../store/techStore';
 
 export default function JobWorkPage() {
@@ -10,6 +11,7 @@ export default function JobWorkPage() {
   const [otpInput, setOtpInput] = useState('');
   const [otpError, setOtpError] = useState<string | null>(null);
   const [partInput, setPartInput] = useState('');
+  const [callMode, setCallMode] = useState<'VIDEO' | 'AUDIO' | null>(null);
 
   if (!job) {
     return (
@@ -66,14 +68,42 @@ export default function JobWorkPage() {
         </div>
       </div>
 
-      {/* Diagnostic Brief */}
-      <section className="tech-card p-5 space-y-2 border-l-4 border-l-[#0F4C4C]">
-        <p className="font-mono text-[11px] font-bold uppercase tracking-wider text-[#0F4C4C]">
-          Reported Symptom &amp; AI Triage Brief
-        </p>
+      {/* Diagnostic Brief + Agora Live Call Actions */}
+      <section className="tech-card p-5 space-y-3 border-l-4 border-l-[#0F4C4C]">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <p className="font-mono text-[11px] font-bold uppercase tracking-wider text-[#0F4C4C]">
+            Reported Symptom &amp; AI Triage Brief
+          </p>
+          <div className="flex flex-wrap gap-2">
+            <button
+              type="button"
+              onClick={() => setCallMode('VIDEO')}
+              className="cursor-pointer rounded-lg bg-[#0F4C4C] px-3 py-1.5 text-[11px] font-bold text-white hover:bg-[#0A3535]"
+            >
+              Video Call Plant Owner
+            </button>
+            <button
+              type="button"
+              onClick={() => setCallMode('AUDIO')}
+              className="cursor-pointer rounded-lg border border-[#0F4C4C] bg-white px-3 py-1.5 text-[11px] font-bold text-[#0F4C4C] hover:bg-[#EBF3F2]"
+            >
+              Audio Call
+            </button>
+          </div>
+        </div>
         <p className="text-sm font-semibold text-[#102020]">{job.symptom}</p>
         <p className="text-xs text-[#556868]">{job.aiBrief}</p>
       </section>
+
+      {callMode && (
+        <LiveCallModal
+          jobId={job.id}
+          peerName={job.plantName}
+          assetName={job.asset}
+          initialMode={callMode}
+          onClose={() => setCallMode(null)}
+        />
+      )}
 
       {/* Stage Execution Controls */}
       {job.status === 'ACCEPTED' && (
