@@ -64,7 +64,7 @@ export default function JobsPage() {
             value={search}
             onChange={(e) => setSearch(e.target.value)}
             placeholder="Search job # or machine..."
-            className="min-h-[40px] px-3.5 rounded-xl bg-slate-50 border border-slate-200 text-xs font-medium outline-none focus:bg-white focus:border-[#789575]"
+            className="min-h-[40px] px-3.5 rounded-xl bg-slate-50 border border-slate-200 text-xs font-medium outline-none focus:bg-white focus:border-[#1C1917]"
           />
           <Link to="/report" className="min-h-[40px] px-4 py-2 rounded-xl bg-[#E10600] hover:bg-[#BD0500] text-white text-xs font-bold shadow-sm flex items-center gap-1.5">
             <i className="fa-solid fa-plus" aria-hidden="true"></i>
@@ -80,7 +80,7 @@ export default function JobsPage() {
             type="button"
             onClick={() => setFilter(sec)}
             className={`px-3.5 py-2 rounded-xl text-xs font-bold transition-colors cursor-pointer ${
-              filter === sec ? 'bg-[#789575] text-white shadow-sm' : 'bg-white border border-slate-200 text-slate-600 hover:bg-slate-50'
+              filter === sec ? 'bg-[#1C1917] text-white shadow-sm' : 'bg-white border border-slate-200 text-slate-600 hover:bg-slate-50'
             }`}
           >
             {sec === 'ALL' ? 'All Sectors' : industryInfo(sec)?.label ?? sec}
@@ -101,14 +101,14 @@ export default function JobsPage() {
         <div className="rounded-3xl border border-slate-200 bg-white p-10 text-center space-y-2 shadow-sm">
           <p className="text-base font-display font-extrabold text-slate-900">No jobs match this filter</p>
           <p className="text-xs text-slate-500">Report a breakdown and a verified specialist will be dispatched within 15 minutes.</p>
-          <Link to="/report" className="mt-2 inline-flex items-center gap-1.5 rounded-xl bg-[#789575] px-4 py-2.5 text-xs font-bold text-white">
+          <Link to="/report" className="mt-2 inline-flex items-center gap-1.5 rounded-xl bg-[#1C1917] px-4 py-2.5 text-xs font-bold text-white">
             Report Breakdown →
           </Link>
         </div>
       ) : (
         <div className="overflow-x-auto rounded-3xl border border-slate-200 bg-white shadow-sm">
           <table className="w-full text-left text-xs">
-            <thead className="bg-[#789575] text-slate-200 font-mono text-[10px] uppercase">
+            <thead className="bg-[#1C1917] text-slate-200 font-mono text-[10px] uppercase">
               <tr>
                 <th className="p-4">Job # &amp; Sector</th>
                 <th className="p-4">Equipment / Asset</th>
@@ -122,7 +122,7 @@ export default function JobsPage() {
               {filtered.map((j) => (
                 <tr key={j.id} className="hover:bg-[#F9EAD7]/40 transition-colors">
                   <td className="p-4">
-                    <Link to={`/jobs/${j.id}`} className="font-mono font-extrabold text-[#1D2E20] hover:underline">
+                    <Link to={`/jobs/${j.id}`} className="font-mono font-extrabold text-[#1C1917] hover:underline">
                       {j.jobNumber}
                     </Link>
                     <div className="text-[10px] font-mono text-slate-500">{industryInfo(j.industry)?.label ?? j.industry}</div>

@@ -34,7 +34,7 @@ export default function WalletPage() {
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
         {/* Wallet Balance + Top-Up */}
         <section className="lg:col-span-7 space-y-5">
-          <div className="rounded-3xl bg-[#789575] text-white p-7 border border-slate-800 shadow-xl space-y-5">
+          <div className="rounded-3xl bg-[#1C1917] text-white p-7 border border-slate-800 shadow-xl space-y-5">
             <div className="flex flex-wrap items-start justify-between gap-3">
               <div>
                 <div className="font-mono text-xs text-[#BFE23A] font-bold uppercase">Available Escrow Wallet Balance</div>
@@ -68,9 +68,9 @@ export default function WalletPage() {
                   value={amount}
                   onChange={(e) => setAmount(e.target.value)}
                   aria-label="Top-up amount in rupees"
-                  className="flex-1 min-h-[44px] rounded-xl bg-[#5E7B5B] border border-slate-700 px-3.5 font-mono text-sm font-bold text-white outline-none focus:border-[#00D4AA]"
+                  className="flex-1 min-h-[44px] rounded-xl bg-[#110F0E] border border-slate-700 px-3.5 font-mono text-sm font-bold text-white outline-none focus:border-[#00D4AA]"
                 />
-                <Button type="submit" className="bg-[#789575] hover:bg-[#5E7B5B]">
+                <Button type="submit" className="bg-[#1C1917] hover:bg-[#292524]">
                   Add Funds via UPI / NEFT
                 </Button>
               </div>
@@ -100,9 +100,9 @@ export default function WalletPage() {
         </section>
 
         {/* UPTIME Pro Pass Card */}
-        <aside className="lg:col-span-5 rounded-3xl bg-white border-2 border-[#789575] p-6 shadow-md space-y-5">
+        <aside className="lg:col-span-5 rounded-3xl bg-white border-2 border-[#1C1917] p-6 shadow-md space-y-5">
           <div className="flex items-center justify-between">
-            <span className="px-3 py-1 rounded-full bg-[#F9EAD7] text-[#1D2E20] font-mono text-xs font-bold">UPTIME PRO PASS</span>
+            <span className="px-3 py-1 rounded-full bg-[#F9EAD7] text-[#1C1917] font-mono text-xs font-bold">UPTIME PRO PASS</span>
             <span className={`px-2.5 py-0.5 rounded-full font-mono text-[10px] font-bold ${proPassActive ? 'bg-emerald-100 text-emerald-800' : 'bg-slate-100 text-slate-600'}`}>
               {proPassActive ? 'ACTIVE' : 'PAUSED'}
             </span>
@@ -123,7 +123,7 @@ export default function WalletPage() {
             type="button"
             onClick={toggleProPass}
             className={`w-full min-h-tap py-3 rounded-xl text-xs font-bold cursor-pointer transition-colors ${
-              proPassActive ? 'border border-slate-200 bg-slate-50 hover:bg-slate-100 text-slate-700' : 'bg-[#789575] hover:bg-[#5E7B5B] text-white'
+              proPassActive ? 'border border-slate-200 bg-slate-50 hover:bg-slate-100 text-slate-700' : 'bg-[#1C1917] hover:bg-[#292524] text-white'
             }`}
           >
             {proPassActive ? 'Pause Pro Pass Renewal' : 'Activate Pro Pass (₹999/mo)'}

@@ -25,23 +25,23 @@ export function PublicHeader() {
   }
 
   return (
-    <header className="sticky top-0 z-40 border-b border-[#EBD5BC] bg-[#FDF7F0]/95 backdrop-blur-md">
+    <header className="sticky top-0 z-40 border-b border-[#EBD5BC] bg-[#FDF8F2]/95 backdrop-blur-md">
       <div className="mx-auto max-w-7xl px-4 sm:px-6 h-16 flex items-center justify-between gap-4">
-        <Link to="/" className="flex items-center gap-2.5 focus-visible:ring-2 focus-visible:ring-[#789575] rounded-xl">
+        <Link to="/" className="flex items-center gap-2.5 focus-visible:ring-2 focus-visible:ring-[#1C1917] rounded-xl">
           <UptimeEmblem size="md" accent="teal" />
           <div>
-            <span className="block text-base font-display font-black tracking-tight text-[#1D2E20] leading-none">UPTIME</span>
-            <span className="block text-[10px] font-mono font-semibold text-[#4E6B60] tracking-wider uppercase mt-0.5">Predict • Repair • Perform</span>
+            <span className="block text-base font-display font-black tracking-tight text-[#1C1917] leading-none">UPTIME</span>
+            <span className="block text-[10px] font-mono font-semibold text-[#57534E] tracking-wider uppercase mt-0.5">Predict • Repair • Perform</span>
           </div>
         </Link>
 
-        <nav className="hidden lg:flex items-center gap-6 text-sm font-semibold text-[#3C594E]" aria-label="Primary">
-          <a href="/#features" className="hover:text-[#1D2E20] transition-colors">Features</a>
-          <a href="/#how-it-works" className="hover:text-[#1D2E20] transition-colors">How It Works</a>
-          <a href="/#industries" className="hover:text-[#1D2E20] transition-colors">Industries</a>
-          <Link to="/marketplace" className="hover:text-[#1D2E20] transition-colors">Spare Parts</Link>
-          <Link to="/wiki" className="hover:text-[#1D2E20] transition-colors">Repair Wiki</Link>
-          <a href="/#pricing" className="hover:text-[#1D2E20] transition-colors">Plans &amp; AMC</a>
+        <nav className="hidden lg:flex items-center gap-6 text-sm font-semibold text-[#44403C]" aria-label="Primary">
+          <a href="/#features" className="hover:text-[#1C1917] transition-colors">Features</a>
+          <a href="/#how-it-works" className="hover:text-[#1C1917] transition-colors">How It Works</a>
+          <a href="/#industries" className="hover:text-[#1C1917] transition-colors">Industries</a>
+          <Link to="/marketplace" className="hover:text-[#1C1917] transition-colors">Spare Parts</Link>
+          <Link to="/wiki" className="hover:text-[#1C1917] transition-colors">Repair Wiki</Link>
+          <a href="/#pricing" className="hover:text-[#1C1917] transition-colors">Plans &amp; AMC</a>
         </nav>
 
         <div className="hidden sm:flex items-center gap-2.5">
@@ -49,9 +49,9 @@ export function PublicHeader() {
             <Link
               to="/cart"
               aria-label={`View cart with ${cartCount} items`}
-              className="px-3 py-2 rounded-xl border border-[#EBD5BC] bg-white hover:bg-[#F9EAD7] text-[#1D2E20] text-xs font-bold flex items-center gap-1.5"
+              className="px-3 py-2 rounded-xl border border-[#EBD5BC] bg-white hover:bg-[#F9EAD7] text-[#1C1917] text-xs font-bold flex items-center gap-1.5"
             >
-              <i className="fa-solid fa-cart-shopping text-[#1D2E20]" aria-hidden="true"></i>
+              <i className="fa-solid fa-cart-shopping text-[#1C1917]" aria-hidden="true"></i>
               <span>{cartCount}</span>
             </Link>
           )}
@@ -59,7 +59,7 @@ export function PublicHeader() {
           {signedIn ? (
             <Link
               to="/dashboard"
-              className="px-4 py-2 rounded-xl border border-[#789575]/25 bg-white hover:bg-[#F9EAD7] text-xs font-bold text-[#1D2E20] flex items-center gap-2"
+              className="px-4 py-2 rounded-xl border border-[#1C1917]/25 bg-white hover:bg-[#F9EAD7] text-xs font-bold text-[#1C1917] flex items-center gap-2"
             >
               <span className="w-2 h-2 rounded-full bg-[#BFE23A] ring-2 ring-[#0F3B2E]/30"></span>
               <span>{user?.fullName ?? 'My Dashboard'}</span>
@@ -67,7 +67,7 @@ export function PublicHeader() {
           ) : (
             <Link
               to="/login"
-              className="px-4 py-2 rounded-xl border border-[#789575]/25 bg-white hover:bg-[#F9EAD7] text-xs font-bold text-[#1D2E20] transition-colors"
+              className="px-4 py-2 rounded-xl border border-[#1C1917]/25 bg-white hover:bg-[#F9EAD7] text-xs font-bold text-[#1C1917] transition-colors"
             >
               Sign In
             </Link>
@@ -87,15 +87,15 @@ export function PublicHeader() {
           type="button"
           onClick={() => setMenuOpen((v) => !v)}
           aria-label={menuOpen ? 'Close navigation menu' : 'Open navigation menu'}
-          className="lg:hidden w-10 h-10 rounded-xl bg-[#F9EAD7] hover:bg-[#F1D8B8] flex items-center justify-center text-[#1D2E20] cursor-pointer"
+          className="lg:hidden w-10 h-10 rounded-xl bg-[#F9EAD7] hover:bg-[#F1D8B8] flex items-center justify-center text-[#1C1917] cursor-pointer"
         >
           <i className={`fa-solid ${menuOpen ? 'fa-xmark' : 'fa-bars'}`} aria-hidden="true"></i>
         </button>
       </div>
 
       {menuOpen && (
-        <div className="lg:hidden border-t border-[#EBD5BC] bg-[#FDF7F0] px-4 py-4 space-y-3">
-          <div className="flex flex-col gap-2 text-sm font-semibold text-[#1D2E20]">
+        <div className="lg:hidden border-t border-[#EBD5BC] bg-[#FDF8F2] px-4 py-4 space-y-3">
+          <div className="flex flex-col gap-2 text-sm font-semibold text-[#1C1917]">
             <a href="/#features" onClick={() => setMenuOpen(false)} className="py-1.5">Features</a>
             <a href="/#how-it-works" onClick={() => setMenuOpen(false)} className="py-1.5">How It Works</a>
             <a href="/#industries" onClick={() => setMenuOpen(false)} className="py-1.5">Industries</a>
@@ -105,11 +105,11 @@ export function PublicHeader() {
           </div>
           <div className="pt-3 border-t border-[#EBD5BC] flex flex-col gap-2">
             {signedIn ? (
-              <Link to="/dashboard" onClick={() => setMenuOpen(false)} className="w-full py-2.5 rounded-xl bg-[#789575] text-white text-center text-xs font-bold">
+              <Link to="/dashboard" onClick={() => setMenuOpen(false)} className="w-full py-2.5 rounded-xl bg-[#1C1917] text-white text-center text-xs font-bold">
                 Open Dashboard
               </Link>
             ) : (
-              <Link to="/login" onClick={() => setMenuOpen(false)} className="w-full py-2.5 rounded-xl border border-[#789575]/25 bg-white text-center text-xs font-bold text-[#1D2E20]">
+              <Link to="/login" onClick={() => setMenuOpen(false)} className="w-full py-2.5 rounded-xl border border-[#1C1917]/25 bg-white text-center text-xs font-bold text-[#1C1917]">
                 Sign In
               </Link>
             )}
@@ -134,7 +134,7 @@ export function PublicFooter() {
   const { setCookieModalOpen } = useOwnerStore();
 
   return (
-    <footer className="bg-[#789575] text-white/95 border-t border-[#627E5F]">
+    <footer className="bg-[#1C1917] text-white/95 border-t border-[#332E2B]">
       <div className="mx-auto max-w-7xl px-4 sm:px-6 py-12 grid grid-cols-1 md:grid-cols-4 gap-8">
         <div className="space-y-3">
           <div className="flex items-center gap-2.5">
@@ -187,7 +187,7 @@ export function PublicFooter() {
         </div>
       </div>
 
-      <div className="border-t border-[#627E5F] py-4 px-4 sm:px-6 text-center text-[11px] text-[#F9EAD7]/90">
+      <div className="border-t border-[#332E2B] py-4 px-4 sm:px-6 text-center text-[11px] text-[#F9EAD7]/90">
         © {new Date().getFullYear()} UPTIME Industrial Technologies Pvt. Ltd. • ISO 9001:2015 &amp; ISO 45001 Safety Compliant • All Rights Reserved.
       </div>
     </footer>

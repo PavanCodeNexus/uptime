@@ -47,7 +47,7 @@ export default function SettingsPage() {
             <TextField label="Emergency Dispatch Phone" value={phone} onChange={(e) => setPhone(e.target.value)} />
             <TextField label="Billing &amp; Invoice Email" type="email" value={email} onChange={(e) => setEmail(e.target.value)} />
           </div>
-          <Button type="submit" className="bg-[#789575] hover:bg-[#5E7B5B]">Save Corporate Profile</Button>
+          <Button type="submit" className="bg-[#1C1917] hover:bg-[#292524]">Save Corporate Profile</Button>
         </form>
 
         <div className="lg:col-span-5 space-y-5">
@@ -62,7 +62,7 @@ export default function SettingsPage() {
                   type="button"
                   onClick={() => setLanguage(l.code)}
                   className={`py-2 px-2 rounded-xl border text-xs font-bold cursor-pointer transition-colors ${
-                    language === l.code ? 'border-[#789575] bg-[#F9EAD7] text-[#1D2E20]' : 'border-slate-200 bg-slate-50 text-slate-700 hover:bg-white'
+                    language === l.code ? 'border-[#1C1917] bg-[#F9EAD7] text-[#1C1917]' : 'border-slate-200 bg-slate-50 text-slate-700 hover:bg-white'
                   }`}
                 >
                   {l.label.split(' ')[0]}
@@ -115,7 +115,7 @@ export default function SettingsPage() {
               </strong>
             </p>
             <Button variant="secondary" onClick={() => setCookieModalOpen(true)}>
-              <i className="fa-solid fa-cookie-bite text-[#1D2E20]" aria-hidden="true"></i>
+              <i className="fa-solid fa-cookie-bite text-[#1C1917]" aria-hidden="true"></i>
               Manage Cookie Preferences
             </Button>
           </section>

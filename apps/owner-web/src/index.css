@@ -5,21 +5,21 @@
 @tailwind utilities;
 
 :root {
-  --owner-sage: #789575;
-  --owner-sage-deep: #5E7B5B;
-  --owner-ink: #1D2E20;
+  --owner-charcoal: #1C1917;
+  --owner-charcoal-elevated: #292524;
+  --owner-charcoal-deep: #110F0E;
   --owner-peach: #F9EAD7;
-  --owner-peach-soft: #FDF7F0;
+  --owner-peach-soft: #FDF8F2;
   --owner-lime: #BFE23A;
   --owner-crimson: #E10600;
 }
 
 body {
-  background-color: #FDF7F0;
-  color: #1D2E20;
+  background-color: #FDF8F2;
+  color: #1C1917;
 }
 
 ::selection {
   background-color: #BFE23A;
-  color: #1D2E20;
+  color: #1C1917;
 }
