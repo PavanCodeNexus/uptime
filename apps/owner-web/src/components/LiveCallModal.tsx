@@ -23,7 +23,7 @@ export default function LiveCallModal({
   peerName,
   assetName,
   initialMode,
-  accentClass = 'bg-[#1C1917]',
+  accentClass = 'bg-[#09090B]',
   onClose,
 }: LiveCallModalProps) {
   const [mode, setMode] = useState<'VIDEO' | 'AUDIO'>(initialMode);
@@ -133,8 +133,8 @@ export default function LiveCallModal({
   const ss = String(seconds % 60).padStart(2, '0');
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-[#110F0E]/80 p-4 backdrop-blur-sm">
-      <div className="w-full max-w-2xl overflow-hidden rounded-3xl border border-slate-700 bg-[#1C1917] text-white shadow-2xl">
+    <div className="fixed inset-0 z-50 flex items-center justify-center bg-zinc-950/80 p-4 backdrop-blur-sm">
+      <div className="w-full max-w-2xl overflow-hidden rounded-3xl border border-slate-700 bg-[#09090B] text-white shadow-2xl">
         {/* Top Bar */}
         <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-800 px-5 py-3.5">
           <div>
@@ -151,7 +151,7 @@ export default function LiveCallModal({
         </div>
 
         {/* Video / Audio Stage */}
-        <div className="relative flex aspect-video items-center justify-center bg-[#110F0E]">
+        <div className="relative flex aspect-video items-center justify-center bg-zinc-950">
           <video
             ref={localVideoRef}
             autoPlay
@@ -171,14 +171,14 @@ export default function LiveCallModal({
           )}
 
           {/* Safety Overlay */}
-          <div className="absolute bottom-3 left-3 right-3 flex items-center justify-between rounded-xl bg-[#1C1917]/85 px-3.5 py-2 text-[11px] text-amber-300 backdrop-blur">
+          <div className="absolute bottom-3 left-3 right-3 flex items-center justify-between rounded-xl bg-[#09090B]/85 px-3.5 py-2 text-[11px] text-amber-300 backdrop-blur">
             <span>415V Safety: Do not open energized panels during live video triage until LOTO is verified.</span>
             <span className="font-mono font-bold text-emerald-400">{mode}</span>
           </div>
         </div>
 
         {/* Controls */}
-        <div className="flex flex-wrap items-center justify-center gap-3 bg-[#1C1917] px-5 py-4">
+        <div className="flex flex-wrap items-center justify-center gap-3 bg-[#09090B] px-5 py-4">
           <button
             type="button"
             onClick={toggleMute}

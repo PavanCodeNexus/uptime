@@ -211,9 +211,9 @@ export default function ReportFaultPage() {
 
   return (
     <form onSubmit={onSubmit} className="space-y-6" noValidate>
-      <div className="rounded-3xl bg-[#1C1917] text-white p-6 border border-slate-800 flex flex-wrap items-center justify-between gap-4">
+      <div className="rounded-3xl bg-[#09090B] text-white p-6 border border-slate-800 flex flex-wrap items-center justify-between gap-4">
         <div className="space-y-1">
-          <div className="font-mono text-[11px] font-bold text-[#BFE23A] uppercase">15-Minute Guaranteed Emergency Dispatch</div>
+          <div className="font-mono text-[11px] font-bold text-emerald-400 uppercase">15-Minute Guaranteed Emergency Dispatch</div>
           <h1 className="text-2xl font-display font-black tracking-tight">Report Breakdown &amp; Book Certified Technician</h1>
           <p className="text-xs text-slate-300">Run Gemini AI triage, pick a top-ranked L2/L3 specialist, and receive your 6-digit arrival OTP immediately.</p>
         </div>
@@ -241,7 +241,7 @@ export default function ReportFaultPage() {
                     onClick={() => setIndustry(i.value as SectorKind)}
                     aria-pressed={selected}
                     className={`min-h-[42px] px-4 py-2 rounded-xl border text-xs font-bold transition-colors cursor-pointer ${
-                      selected ? 'border-[#1C1917] bg-[#1C1917] text-white' : 'border-slate-200 bg-slate-50 text-slate-700 hover:border-slate-300'
+                      selected ? 'border-zinc-950 bg-[#09090B] text-white' : 'border-slate-200 bg-slate-50 text-slate-700 hover:border-slate-300'
                     }`}
                   >
                     {i.label}
@@ -280,7 +280,7 @@ export default function ReportFaultPage() {
               value={description}
               onChange={(e) => setDescription(e.target.value)}
               placeholder="Describe abnormal sounds, vibration frequency, error codes, or power faults..."
-              className="w-full rounded-xl border border-slate-200 bg-slate-50 px-3.5 py-2.5 text-sm text-slate-900 placeholder:text-slate-400 outline-none focus:bg-white focus:border-[#1C1917] focus:ring-2 focus:ring-blue-600/15"
+              className="w-full rounded-xl border border-slate-200 bg-slate-50 px-3.5 py-2.5 text-sm text-slate-900 placeholder:text-slate-400 outline-none focus:bg-white focus:border-zinc-950 focus:ring-2 focus:ring-blue-600/15"
             />
           </div>
 
@@ -300,7 +300,7 @@ export default function ReportFaultPage() {
                 onClick={() => fileRef.current?.click()}
                 className="px-4 py-2 rounded-xl border border-slate-200 bg-slate-50 hover:bg-slate-100 text-xs font-bold text-slate-700 cursor-pointer flex items-center gap-2"
               >
-                <i className="fa-solid fa-camera text-[#1C1917]" aria-hidden="true"></i>
+                <i className="fa-solid fa-camera text-zinc-950" aria-hidden="true"></i>
                 <span>{photoName ? 'Change Photo' : 'Attach Equipment Photo'}</span>
               </button>
               {photoName && <span className="text-xs font-mono text-emerald-700 font-semibold">✓ {photoName}</span>}
@@ -326,7 +326,7 @@ export default function ReportFaultPage() {
                       selected
                         ? u.value === 'CRITICAL'
                           ? 'border-rose-600 bg-rose-50 text-rose-800'
-                          : 'border-[#1C1917] bg-[#F9EAD7] text-[#1C1917]'
+                          : 'border-zinc-950 bg-zinc-100 text-zinc-950'
                         : 'border-slate-200 bg-white text-slate-700 hover:border-slate-300'
                     }`}
                   >
@@ -346,7 +346,7 @@ export default function ReportFaultPage() {
             </div>
             <div className="flex flex-wrap items-center gap-3">
               <Button variant="secondary" onClick={useMyLocation}>
-                <i className="fa-solid fa-location-crosshairs text-[#1C1917]" aria-hidden="true"></i>
+                <i className="fa-solid fa-location-crosshairs text-zinc-950" aria-hidden="true"></i>
                 Use Current GPS
               </Button>
               {coords && (
@@ -362,7 +362,7 @@ export default function ReportFaultPage() {
         {/* Right 5 Cols */}
         <aside className="lg:col-span-5 space-y-5">
           {/* AI First Look */}
-          <section className="rounded-3xl border border-slate-800 bg-[#1C1917] text-white p-6 shadow-lg space-y-4" aria-labelledby="ai-h">
+          <section className="rounded-3xl border border-slate-800 bg-[#09090B] text-white p-6 shadow-lg space-y-4" aria-labelledby="ai-h">
             <div className="flex items-center gap-2.5">
               <div className="w-9 h-9 rounded-xl bg-purple-600 flex items-center justify-center text-white" aria-hidden="true">
                 <i className="fa-solid fa-brain"></i>
@@ -381,7 +381,7 @@ export default function ReportFaultPage() {
             {diagnose.isError && <Notice tone="danger">{errorMessage(diagnose.error)}</Notice>}
 
             {diagnosis && (
-              <div className="space-y-3 rounded-2xl bg-[#110F0E]/90 border border-slate-800 p-4 text-xs">
+              <div className="space-y-3 rounded-2xl bg-zinc-950/90 border border-slate-800 p-4 text-xs">
                 <div className="flex items-center justify-between">
                   <span className="px-2 py-0.5 rounded bg-emerald-500/20 text-emerald-300 font-mono font-bold">
                     {Math.round(diagnosis.confidenceScore)}% MATCH
@@ -392,9 +392,9 @@ export default function ReportFaultPage() {
                 </div>
                 <p className="font-bold text-white text-sm leading-snug">{diagnosis.predictedCause}</p>
                 {diagnosis.estimatedCostMax > 0 && (
-                  <div className="p-2.5 rounded-xl bg-[#1C1917] border border-slate-800 flex items-center justify-between font-mono">
+                  <div className="p-2.5 rounded-xl bg-[#09090B] border border-slate-800 flex items-center justify-between font-mono">
                     <span className="text-slate-400">Est. Repair Cost</span>
-                    <span className="font-black text-[#BFE23A]">
+                    <span className="font-black text-emerald-400">
                       {formatINR(diagnosis.estimatedCostMin)} – {formatINR(diagnosis.estimatedCostMax)}
                     </span>
                   </div>
@@ -433,7 +433,7 @@ export default function ReportFaultPage() {
                 <label
                   key={sp.id}
                   className={`flex items-start justify-between gap-2 p-3 rounded-2xl border-2 cursor-pointer transition-colors ${
-                    selectedTech === sp.name ? 'border-[#1C1917] bg-[#F9EAD7]/50' : 'border-slate-200 hover:border-slate-300'
+                    selectedTech === sp.name ? 'border-zinc-950 bg-zinc-50' : 'border-slate-200 hover:border-slate-300'
                   }`}
                 >
                   <div className="flex items-start gap-2.5">
@@ -468,7 +468,7 @@ export default function ReportFaultPage() {
                 <label
                   key={p.value}
                   className={`flex items-start gap-2.5 rounded-2xl border-2 p-3 cursor-pointer ${
-                    path === p.value ? 'border-[#1C1917] bg-[#F9EAD7]/40' : 'border-slate-200'
+                    path === p.value ? 'border-zinc-950 bg-zinc-100/40' : 'border-slate-200'
                   } ${p.available ? '' : 'opacity-55 cursor-not-allowed'}`}
                 >
                   <input type="radio" name="path" className="mt-1" checked={path === p.value} disabled={!p.available} onChange={() => setPath(p.value)} />
@@ -487,7 +487,7 @@ export default function ReportFaultPage() {
             <button
               type="submit"
               disabled={submit.isPending}
-              className="w-full min-h-tap py-3.5 rounded-2xl bg-[#E10600] hover:bg-[#BD0500] text-white font-display font-extrabold text-sm shadow-lg flex items-center justify-center gap-2 transition-colors cursor-pointer disabled:opacity-60"
+              className="w-full min-h-tap py-3.5 rounded-2xl bg-zinc-950 hover:bg-zinc-800 text-white font-display font-extrabold text-sm shadow-lg flex items-center justify-center gap-2 transition-colors cursor-pointer disabled:opacity-60"
             >
               <i className="fa-solid fa-paper-plane" aria-hidden="true"></i>
               <span>{submit.isPending ? 'Confirming Dispatch...' : path === 'AI_COPILOT' ? 'Start Guided AI Copilot' : 'Confirm & Dispatch Specialist'}</span>

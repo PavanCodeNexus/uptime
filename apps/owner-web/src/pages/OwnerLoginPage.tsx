@@ -145,24 +145,24 @@ export default function OwnerLoginPage() {
   const otpDigits = Array.from({ length: 6 }, (_, i) => otp[i] ?? '');
 
   return (
-    <div className="min-h-screen bg-[#FDF8F2] px-4 py-8 flex flex-col justify-center">
+    <div className="min-h-screen bg-[#FAFAFA] px-4 py-8 flex flex-col justify-center">
       <div className="mx-auto w-full max-w-5xl space-y-5">
         <div className="flex items-center justify-between text-xs">
-          <Link to="/" className="font-bold text-[#57534E] hover:text-[#1C1917] flex items-center gap-1.5">
+          <Link to="/" className="font-bold text-zinc-500 hover:text-zinc-950 flex items-center gap-1.5">
             <i className="fa-solid fa-arrow-left text-[10px]" aria-hidden="true"></i>
             <span>Back to UPTIME Home</span>
           </Link>
-          <span className="font-mono text-[11px] text-[#78716C]">100% Escrow Protected • DPDP Act 2023</span>
+          <span className="font-mono text-[11px] text-zinc-500">100% Escrow Protected • DPDP Act 2023</span>
         </div>
 
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-stretch">
           {/* Left Brand Panel */}
-          <div className="lg:col-span-5 rounded-3xl bg-[#1C1917] text-white p-8 flex flex-col justify-between border border-[#332E2B] shadow-2xl min-h-[460px]">
+          <div className="lg:col-span-5 rounded-3xl bg-[#09090B] text-white p-8 flex flex-col justify-between border border-zinc-800 shadow-2xl min-h-[460px]">
             <div className="flex items-center gap-3">
               <UptimeEmblem size="md" accent="teal" />
               <div>
                 <div className="text-base font-display font-black tracking-tight">UPTIME</div>
-                <div className="text-[10px] font-mono text-[#BFE23A] tracking-widest">PREDICT. REPAIR. PERFORM.</div>
+                <div className="text-[10px] font-mono text-emerald-400 tracking-widest">PREDICT. REPAIR. PERFORM.</div>
               </div>
             </div>
 
@@ -170,29 +170,29 @@ export default function OwnerLoginPage() {
               <h2 className="text-2xl font-display font-black leading-snug">
                 Fast, Verified Industrial &amp; Fleet Maintenance
               </h2>
-              <p className="text-xs text-[#F9EAD7] leading-relaxed">
+              <p className="text-xs text-zinc-300 leading-relaxed">
                 Sign in with your mobile number to run Gemini AI fault triage, dispatch certified engineers within 15 minutes, track live arrival, and access 18% GST ITC invoices.
               </p>
               <ul className="space-y-2 text-xs text-white pt-2">
-                <li className="flex items-center gap-2"><i className="fa-solid fa-shield-halved text-[#BFE23A]" aria-hidden="true"></i>500m geofence arrival OTP verification</li>
-                <li className="flex items-center gap-2"><i className="fa-solid fa-lock text-[#BFE23A]" aria-hidden="true"></i>100% Escrow protection until handover</li>
-                <li className="flex items-center gap-2"><i className="fa-solid fa-award text-[#BFE23A]" aria-hidden="true"></i>30-Day Zero-Fee Repair Warranty</li>
+                <li className="flex items-center gap-2"><i className="fa-solid fa-shield-halved text-emerald-400" aria-hidden="true"></i>500m geofence arrival OTP verification</li>
+                <li className="flex items-center gap-2"><i className="fa-solid fa-lock text-emerald-400" aria-hidden="true"></i>100% Escrow protection until handover</li>
+                <li className="flex items-center gap-2"><i className="fa-solid fa-award text-emerald-400" aria-hidden="true"></i>30-Day Zero-Fee Repair Warranty</li>
               </ul>
             </div>
 
-            <div className="pt-4 border-t border-[#332E2B] text-[11px] text-[#BFE23A] font-mono">
+            <div className="pt-4 border-t border-zinc-800 text-[11px] text-emerald-400 font-mono">
               24/7 Emergency Helpline: 1800-415-UPTIME
             </div>
           </div>
 
           {/* Right Form Panel */}
-          <div className="lg:col-span-7 rounded-3xl bg-white border border-[#EBD5BC] p-7 sm:p-9 shadow-xl flex flex-col justify-between">
+          <div className="lg:col-span-7 rounded-3xl bg-white border border-zinc-200 p-7 sm:p-9 shadow-xl flex flex-col justify-between">
             <div className="space-y-5">
               <div>
-                <h1 className="text-2xl font-display font-black tracking-tight text-[#1C1917]">
+                <h1 className="text-2xl font-display font-black tracking-tight text-zinc-950">
                   {showProfile ? 'Complete Your Plant Profile' : step === 'otp' ? 'Verify Your Mobile Number' : 'Sign In to UPTIME'}
                 </h1>
-                <p className="mt-1 text-xs text-[#57534E]">
+                <p className="mt-1 text-xs text-zinc-500">
                   {showProfile
                     ? 'Tell us your company name and primary sector so we can tailor AI diagnostics and technician matching.'
                     : step === 'otp'
@@ -210,11 +210,11 @@ export default function OwnerLoginPage() {
               {!showProfile && step === 'phone' && (
                 <form onSubmit={sendCode} className="space-y-4" noValidate>
                   <div>
-                    <label htmlFor="owner-phone" className="block text-[11px] font-mono font-bold uppercase tracking-wider text-[#78716C] mb-1.5">
+                    <label htmlFor="owner-phone" className="block text-[11px] font-mono font-bold uppercase tracking-wider text-zinc-500 mb-1.5">
                       Mobile Number
                     </label>
-                    <div className="flex rounded-xl bg-[#FDF8F2] border border-[#EBD5BC] overflow-hidden focus-within:bg-white focus-within:border-[#1C1917] focus-within:ring-2 focus-within:ring-[#BFE23A]/40">
-                      <span className="px-3.5 py-3 bg-[#F9EAD7] text-[#1C1917] font-mono text-xs font-bold border-r border-[#EBD5BC] flex items-center">
+                    <div className="flex rounded-xl bg-[#FAFAFA] border border-zinc-200 overflow-hidden focus-within:bg-white focus-within:border-zinc-950 focus-within:ring-2 focus-within:ring-zinc-950/10">
+                      <span className="px-3.5 py-3 bg-zinc-100 text-zinc-950 font-mono text-xs font-bold border-r border-zinc-200 flex items-center">
                         +91
                       </span>
                       <input
@@ -226,7 +226,7 @@ export default function OwnerLoginPage() {
                         value={phoneInput}
                         onChange={(e) => setPhoneInput(e.target.value)}
                         autoFocus
-                        className="flex-1 min-h-tap px-3.5 bg-transparent font-mono text-sm font-bold text-[#1C1917] outline-none"
+                        className="flex-1 min-h-tap px-3.5 bg-transparent font-mono text-sm font-bold text-zinc-950 outline-none"
                       />
                     </div>
                   </div>
@@ -234,7 +234,7 @@ export default function OwnerLoginPage() {
                   <button
                     type="submit"
                     disabled={busy}
-                    className="w-full min-h-tap py-3 rounded-xl bg-[#1C1917] hover:bg-[#292524] text-white text-sm font-extrabold shadow-sm transition-colors cursor-pointer disabled:opacity-60 flex items-center justify-center gap-2"
+                    className="w-full min-h-tap py-3 rounded-xl bg-[#09090B] hover:bg-zinc-800 text-white text-sm font-extrabold shadow-sm transition-colors cursor-pointer disabled:opacity-60 flex items-center justify-center gap-2"
                   >
                     <span>{busy ? 'Sending OTP...' : 'Send 6-Digit OTP'}</span>
                     <i className="fa-solid fa-arrow-right text-xs" aria-hidden="true"></i>
@@ -244,9 +244,9 @@ export default function OwnerLoginPage() {
 
               {!showProfile && step === 'otp' && (
                 <form onSubmit={verify} className="space-y-4" noValidate>
-                  <div className="flex items-center justify-between text-xs text-[#57534E]">
+                  <div className="flex items-center justify-between text-xs text-zinc-500">
                     <span>
-                      Sent to <strong className="font-mono text-[#1C1917]">+91 {phone}</strong>
+                      Sent to <strong className="font-mono text-zinc-950">+91 {phone}</strong>
                     </span>
                     <button
                       type="button"
@@ -254,7 +254,7 @@ export default function OwnerLoginPage() {
                         setStep('phone');
                         setError(null);
                       }}
-                      className="font-bold text-[#E10600] hover:underline cursor-pointer"
+                      className="font-bold text-zinc-900 hover:underline cursor-pointer"
                     >
                       Change number
                     </button>
@@ -265,7 +265,7 @@ export default function OwnerLoginPage() {
                       <div
                         key={idx}
                         className={`h-12 rounded-xl border-2 flex items-center justify-center font-mono text-lg font-black ${
-                          d ? 'border-[#1C1917] bg-[#F9EAD7] text-[#1C1917]' : 'border-[#EBD5BC] bg-[#FDF8F2] text-[#A8A29E]'
+                          d ? 'border-zinc-950 bg-zinc-100 text-zinc-950' : 'border-zinc-200 bg-[#FAFAFA] text-[#A8A29E]'
                         }`}
                       >
                         {d || '•'}
@@ -285,7 +285,7 @@ export default function OwnerLoginPage() {
                   />
 
                   <div className="flex flex-col gap-2">
-                    <Button type="submit" loading={busy} className="w-full bg-[#E10600] hover:bg-[#BD0500] text-white">
+                    <Button type="submit" loading={busy} className="w-full bg-zinc-950 hover:bg-zinc-800 text-white">
                       Verify &amp; Continue
                     </Button>
                     <Button variant="ghost" onClick={() => void sendCode()} disabled={cooldown > 0 || busy} className="w-full">
@@ -307,7 +307,7 @@ export default function OwnerLoginPage() {
                   />
                   <TextField label="Business Email (optional)" type="email" autoComplete="email" value={email} onChange={(e) => setEmail(e.target.value)} />
                   <div className="space-y-2">
-                    <span className="block text-[11px] font-mono font-bold uppercase tracking-wider text-[#78716C]">Primary Operating Sector</span>
+                    <span className="block text-[11px] font-mono font-bold uppercase tracking-wider text-zinc-500">Primary Operating Sector</span>
                     <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
                       {INDUSTRIES.map((i) => (
                         <button
@@ -315,7 +315,7 @@ export default function OwnerLoginPage() {
                           type="button"
                           onClick={() => setIndustry(i.value)}
                           className={`p-3 rounded-xl border-2 text-left text-xs font-bold transition-colors cursor-pointer ${
-                            industry === i.value ? 'border-[#1C1917] bg-[#F9EAD7] text-[#1C1917]' : 'border-[#EBD5BC] bg-white text-[#57534E] hover:border-[#1C1917]/50'
+                            industry === i.value ? 'border-zinc-950 bg-zinc-100 text-zinc-950' : 'border-zinc-200 bg-white text-zinc-500 hover:border-zinc-950/50'
                           }`}
                         >
                           {i.label}
@@ -324,7 +324,7 @@ export default function OwnerLoginPage() {
                     </div>
                   </div>
                   <div className="flex flex-wrap gap-2">
-                    <Button type="submit" loading={busy} className="bg-[#1C1917] hover:bg-[#292524] text-white">
+                    <Button type="submit" loading={busy} className="bg-[#09090B] hover:bg-zinc-800 text-white">
                       Save &amp; Continue
                     </Button>
                     <Button
@@ -341,9 +341,9 @@ export default function OwnerLoginPage() {
               )}
             </div>
 
-            <div className="pt-5 mt-6 border-t border-[#EBD5BC] flex flex-wrap items-center justify-between gap-2 text-xs text-[#57534E]">
+            <div className="pt-5 mt-6 border-t border-zinc-200 flex flex-wrap items-center justify-between gap-2 text-xs text-zinc-500">
               <span>New factory, workshop, or fleet?</span>
-              <Link to="/signup" className="font-bold text-[#E10600] hover:underline">
+              <Link to="/signup" className="font-bold text-zinc-900 hover:underline">
                 Register your company (18% GST ITC) →
               </Link>
             </div>

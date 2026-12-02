@@ -60,16 +60,16 @@ export default function DigitalTwinPage() {
 
   return (
     <div className="space-y-6">
-      <div className="rounded-3xl bg-[#1C1917] text-white p-6 border border-slate-800 flex flex-wrap items-center justify-between gap-4">
+      <div className="rounded-3xl bg-[#09090B] text-white p-6 border border-slate-800 flex flex-wrap items-center justify-between gap-4">
         <div className="space-y-1">
-          <div className="font-mono text-[11px] font-bold text-[#BFE23A] uppercase">Physics-Informed Acoustic Diagnostics</div>
+          <div className="font-mono text-[11px] font-bold text-emerald-400 uppercase">Physics-Informed Acoustic Diagnostics</div>
           <h1 className="text-2xl font-display font-black tracking-tight">Digital Twin &amp; Live Vibration FFT</h1>
           <p className="text-xs text-slate-300">Detect bearing wear, misalignment, and electrical harmonics before unplanned breakdowns occur.</p>
         </div>
         <button
           type="button"
           onClick={schedulePreventive}
-          className="px-4 py-2.5 rounded-xl bg-[#E10600] hover:bg-[#BD0500] text-white text-xs font-bold cursor-pointer"
+          className="px-4 py-2.5 rounded-xl bg-zinc-950 hover:bg-zinc-800 text-white text-xs font-bold cursor-pointer"
         >
           Schedule Preventive Repair →
         </button>
@@ -83,7 +83,7 @@ export default function DigitalTwinPage() {
             type="button"
             onClick={() => setActiveId(a.id)}
             className={`px-3.5 py-2 rounded-xl border text-xs font-bold cursor-pointer transition-colors ${
-              a.id === asset?.id ? 'border-[#1C1917] bg-[#1C1917] text-white' : 'border-slate-200 bg-white text-slate-700 hover:bg-slate-50'
+              a.id === asset?.id ? 'border-zinc-950 bg-[#09090B] text-white' : 'border-slate-200 bg-white text-slate-700 hover:bg-slate-50'
             }`}
           >
             {a.name} ({a.healthScore}%)
@@ -94,7 +94,7 @@ export default function DigitalTwinPage() {
       {asset && (
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
           {/* FFT Spectrogram Visualizer */}
-          <section className="lg:col-span-7 rounded-3xl bg-[#110F0E] text-white border border-slate-800 p-6 shadow-xl space-y-5">
+          <section className="lg:col-span-7 rounded-3xl bg-zinc-950 text-white border border-slate-800 p-6 shadow-xl space-y-5">
             <div className="flex flex-wrap items-center justify-between gap-2">
               <div>
                 <div className="font-mono text-[10px] text-slate-400 uppercase">Live Acoustic Frequency Spectrum</div>
@@ -114,7 +114,7 @@ export default function DigitalTwinPage() {
             </div>
 
             {/* Interactive SVG Bar Spectrogram */}
-            <div className="h-56 rounded-2xl bg-[#1C1917]/90 border border-slate-800 p-4 flex items-end gap-2">
+            <div className="h-56 rounded-2xl bg-[#09090B]/90 border border-slate-800 p-4 flex items-end gap-2">
               {profile.bars.map((val, idx) => {
                 const high = val >= 75;
                 const med = val >= 50 && val < 75;
@@ -134,17 +134,17 @@ export default function DigitalTwinPage() {
             </div>
 
             <div className="grid grid-cols-3 gap-3 text-xs font-mono">
-              <div className="p-3 rounded-xl bg-[#1C1917] border border-slate-800">
+              <div className="p-3 rounded-xl bg-[#09090B] border border-slate-800">
                 <div className="text-[10px] text-slate-400">DOMINANT PEAK</div>
                 <div className="font-bold text-white mt-0.5">{profile.peakHz}</div>
               </div>
-              <div className="p-3 rounded-xl bg-[#1C1917] border border-slate-800">
+              <div className="p-3 rounded-xl bg-[#09090B] border border-slate-800">
                 <div className="text-[10px] text-slate-400">CORE TEMP</div>
                 <div className="font-bold text-amber-400 mt-0.5">{profile.tempC}°C</div>
               </div>
-              <div className="p-3 rounded-xl bg-[#1C1917] border border-slate-800">
+              <div className="p-3 rounded-xl bg-[#09090B] border border-slate-800">
                 <div className="text-[10px] text-slate-400">ESTIMATED RUL</div>
-                <div className="font-bold text-[#BFE23A] mt-0.5">{asset.rulHours ?? 480} hrs</div>
+                <div className="font-bold text-emerald-400 mt-0.5">{asset.rulHours ?? 480} hrs</div>
               </div>
             </div>
           </section>
@@ -172,7 +172,7 @@ export default function DigitalTwinPage() {
             <button
               type="button"
               onClick={schedulePreventive}
-              className="w-full min-h-tap mt-2 py-3 rounded-xl bg-[#1C1917] hover:bg-black text-white text-xs font-bold cursor-pointer"
+              className="w-full min-h-tap mt-2 py-3 rounded-xl bg-[#09090B] hover:bg-black text-white text-xs font-bold cursor-pointer"
             >
               Book Preventive Specialist for {asset.name}
             </button>

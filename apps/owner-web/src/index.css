@@ -5,21 +5,41 @@
 @tailwind utilities;
 
 :root {
-  --owner-charcoal: #1C1917;
-  --owner-charcoal-elevated: #292524;
-  --owner-charcoal-deep: #110F0E;
-  --owner-peach: #F9EAD7;
-  --owner-peach-soft: #FDF8F2;
-  --owner-lime: #BFE23A;
-  --owner-crimson: #E10600;
+  --owner-carbon: #09090B;
+  --owner-carbon-surface: #111113;
+  --owner-carbon-elevated: #18181B;
+  --owner-canvas: #FAFAFA;
+  --owner-card: #FFFFFF;
+  --owner-border: #E4E4E7;
+  --owner-ink: #09090B;
+  --owner-muted: #52525B;
+  --owner-emerald: #10B981;
+  --owner-emerald-deep: #059669;
+  --owner-sos: #DC2626;
 }
 
 body {
-  background-color: #FDF8F2;
-  color: #1C1917;
+  background-color: #FAFAFA;
+  color: #09090B;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
 }
 
 ::selection {
-  background-color: #BFE23A;
-  color: #1C1917;
+  background-color: #18181B;
+  color: #FFFFFF;
+}
+
+.hero-carbon-glow {
+  background-color: #09090B;
+  background-image:
+    radial-gradient(ellipse 75% 55% at 50% -15%, rgba(16, 185, 129, 0.14), transparent 65%),
+    radial-gradient(ellipse 45% 40% at 85% 15%, rgba(255, 255, 255, 0.05), transparent 60%);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    transition-duration: 0.01ms !important;
+  }
 }
