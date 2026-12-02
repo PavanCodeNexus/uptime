@@ -285,5 +285,27 @@ void main() {
       expect(fakePay.callCount, 2);
       expect(find.text('Pay via Razorpay'), findsNothing);
     });
+
+    testWidgets('Live A-to-Z search bar finds exact machine (Boiler) and matches certified technicians',
+        (tester) async {
+      await tester.pumpWidget(
+        ProviderScope(
+          overrides: [ownerAuthApiProvider.overrideWithValue(_StrictTestOwnerAuthApi())],
+          child: const UptimeOwnerApp(),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      // Type "Boiler" into Home search bar -> live A-Z match appears
+      await tester.enterText(find.byType(TextField).first, 'Boiler');
+      await tester.pumpAndSettle();
+      expect(find.text('Boiler Technician'), findsOneWidget);
+
+      // Tap Boiler Technician -> opens matched verified technicians sheet
+      await tester.tap(find.text('Boiler Technician'));
+      await tester.pumpAndSettle();
+      expect(find.textContaining('MATCHED VERIFIED TECHNICIANS'), findsOneWidget);
+      expect(find.text('Manjunath R. Hegde'), findsOneWidget);
+    });
   });
 }

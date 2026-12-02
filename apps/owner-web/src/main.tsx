@@ -2,11 +2,13 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import React from 'react';
 import ReactDOM from 'react-dom/client';
 import { BrowserRouter } from 'react-router-dom';
-import { AuthProvider } from '@uptime/shared';
+import { AuthProvider, initSentry } from '@uptime/shared';
 import App from './App';
 import { session } from './lib/api';
 import { OwnerStoreProvider } from './store/ownerStore';
 import './index.css';
+
+initSentry(import.meta.env.VITE_SENTRY_DSN as string | undefined, 'uptime-owner-web');
 
 const queryClient = new QueryClient({
   defaultOptions: { queries: { retry: 1, refetchOnWindowFocus: false } },

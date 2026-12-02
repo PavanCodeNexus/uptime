@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import '../../core/network/dio_client.dart';
 import '../../core/services/owner_auth_service.dart';
+import '../data/atoz_catalog.dart';
 import '../models/owner_models.dart';
 
 // ── Theme Mode Provider (Clean White Default — Urban Company / Zomato Style) ──
@@ -382,72 +383,26 @@ final ownerAssetsProvider =
 // ── Smart Matching Provider (40% Distance + 60% Skill, Fatigue Excluded) ──
 final rankedTechniciansProvider = FutureProvider.autoDispose
     .family<List<TechnicianCandidate>, String>((ref, industry) async {
-  const allCandidates = [
-    TechnicianCandidate(
-      id: 201,
-      fullName: 'Raju Sharma',
-      industry: 'INDUSTRIAL',
-      tradeTitle: 'Master CNC & HV Industrial Electrician',
-      verificationLevel: 3,
-      isProvisional: false,
-      isFatigueRestricted: false,
-      rating: 4.9,
-      jobsCompleted: 312,
-      distanceKm: 1.8,
-      etaMinutes: 7,
-      matchScore: 96.5,
-      estimatedQuoteInr: 1200,
-      badges: ['L3 Master Tech', 'CEA HV Licensed', 'Polygon NFT #409', 'Zero Rework'],
+  final allCandidates = <TechnicianCandidate>[
+    ...kCatalogTechnicians.map(
+      (t) => TechnicianCandidate(
+        id: t.id,
+        fullName: t.fullName,
+        industry: t.sector,
+        tradeTitle: t.tradeTitle,
+        verificationLevel: t.verificationLevel,
+        isProvisional: false,
+        isFatigueRestricted: false,
+        rating: t.rating,
+        jobsCompleted: t.jobsCompleted,
+        distanceKm: t.distanceKm,
+        etaMinutes: t.etaMinutes,
+        matchScore: (90.0 + (t.rating - 4.5) * 10 - t.distanceKm).clamp(80.0, 99.0),
+        estimatedQuoteInr: t.baseRateInr.toDouble(),
+        badges: t.badges,
+      ),
     ),
-    TechnicianCandidate(
-      id: 202,
-      fullName: 'Karthik Gowda',
-      industry: 'INDUSTRIAL',
-      tradeTitle: 'PLC, Servo & VFD Automation Specialist',
-      verificationLevel: 2,
-      isProvisional: false,
-      isFatigueRestricted: false,
-      rating: 4.8,
-      jobsCompleted: 148,
-      distanceKm: 3.1,
-      etaMinutes: 12,
-      matchScore: 91.0,
-      estimatedQuoteInr: 950,
-      badges: ['L2 Verified', 'Siemens/Fanuc Certified', 'Polygon NFT #512'],
-    ),
-    TechnicianCandidate(
-      id: 203,
-      fullName: 'Arun Prakash',
-      industry: 'AUTOMOBILE',
-      tradeTitle: 'EV High-Voltage & CAN-Bus Diagnostic Lead',
-      verificationLevel: 2,
-      isProvisional: true,
-      isFatigueRestricted: false,
-      rating: 4.7,
-      jobsCompleted: 4,
-      distanceKm: 2.2,
-      etaMinutes: 9,
-      matchScore: 88.4,
-      estimatedQuoteInr: 850,
-      badges: ['L2-P Provisional (4/5)', 'EV HV Gloves Certified'],
-    ),
-    TechnicianCandidate(
-      id: 204,
-      fullName: 'Mohammed Irfan',
-      industry: 'ELECTRONICS',
-      tradeTitle: 'Inverter PCB & Smart HVAC Specialist',
-      verificationLevel: 3,
-      isProvisional: false,
-      isFatigueRestricted: false,
-      rating: 4.9,
-      jobsCompleted: 274,
-      distanceKm: 1.5,
-      etaMinutes: 6,
-      matchScore: 95.8,
-      estimatedQuoteInr: 750,
-      badges: ['L3 Master Tech', 'R-32 Gas Certified', 'Polygon NFT #188'],
-    ),
-    TechnicianCandidate(
+    const TechnicianCandidate(
       id: 299,
       fullName: 'Suresh Kumar (Resting)',
       industry: 'INDUSTRIAL',

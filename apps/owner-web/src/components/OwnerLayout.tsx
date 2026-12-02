@@ -37,6 +37,7 @@ export function OwnerLayout() {
       title: 'Operations',
       items: [
         { to: '/dashboard', label: 'Dashboard', icon: 'fa-gauge-high' },
+        { to: '/catalog', label: 'A–Z Tech Finder', icon: 'fa-magnifying-glass' },
         { to: '/report', label: 'Report Breakdown', icon: 'fa-bolt' },
         { to: '/ai-triage', label: 'AI Fault Triage', icon: 'fa-brain' },
         { to: '/jobs', label: 'My Jobs & Tracking', icon: 'fa-clipboard-list' },

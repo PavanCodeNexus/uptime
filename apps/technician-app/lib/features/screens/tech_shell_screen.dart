@@ -6,6 +6,7 @@ import '../../core/config/theme.dart';
 import '../../core/services/tech_auth_service.dart';
 import '../../core/utils/kyc_and_fatigue_validators.dart';
 import '../../shared/widgets/uptime_brand_logo.dart';
+import '../data/atoz_catalog.dart';
 import '../models/tech_models.dart';
 import '../providers/tech_providers.dart';
 
@@ -55,7 +56,10 @@ class _TechRootScreenState extends ConsumerState<TechRootScreen> {
   final _regNameCtrl = TextEditingController();
   final _phoneCtrl = TextEditingController();
   final _otpCtrl = TextEditingController();
+  final _tradeSearchCtrl = TextEditingController();
   String _regSector = 'INDUSTRIAL';
+  String _regSpecialtyTitle = 'CNC Operator / Technician';
+  String _tradeSearchQuery = '';
   String? _authError;
   String? _authInfo;
 
@@ -159,6 +163,7 @@ class _TechRootScreenState extends ConsumerState<TechRootScreen> {
     _regNameCtrl.dispose();
     _phoneCtrl.dispose();
     _otpCtrl.dispose();
+    _tradeSearchCtrl.dispose();
     _arrivalOtpCtrl.dispose();
     _docNumCtrl.dispose();
     _docIssuerCtrl.dispose();
@@ -613,6 +618,30 @@ class _TechRootScreenState extends ConsumerState<TechRootScreen> {
                             onTap: () => setState(() => _regSector = 'ELECTRONICS'),
                           ),
                         ],
+                      ),
+                      const SizedBox(height: 10),
+                      TextField(
+                        controller: _tradeSearchCtrl,
+                        onChanged: (v) => setState(() => _tradeSearchQuery = v),
+                        decoration: InputDecoration(
+                          isDense: true,
+                          labelText: 'A–Z Trade Specialty ($_regSpecialtyTitle)',
+                          hintText: 'Search 233 trades (Boiler, CNC, EV, AC, Laptop)...',
+                          prefixIcon: const Icon(Icons.search_rounded, size: 18),
+                        ),
+                      ),
+                      const SizedBox(height: 6),
+                      Wrap(
+                        spacing: 6,
+                        runSpacing: 4,
+                        children: searchAtoZSpecialties(_tradeSearchQuery, sector: _regSector, limit: 6)
+                            .map((s) => ChoiceChip(
+                                  label: Text(s.title, style: const TextStyle(fontSize: 10, fontWeight: FontWeight.w700)),
+                                  selected: _regSpecialtyTitle == s.title,
+                                  selectedColor: UptimeTheme.teal100,
+                                  onSelected: (_) => setState(() => _regSpecialtyTitle = s.title),
+                                ))
+                            .toList(),
                       ),
                       const SizedBox(height: 12),
                     ],

@@ -6,6 +6,7 @@ import '../../core/services/owner_auth_service.dart';
 import '../../core/services/owner_payment_service.dart';
 import '../../core/utils/format_utils.dart';
 import '../../shared/widgets/uptime_brand_logo.dart';
+import '../data/atoz_catalog.dart';
 import '../models/owner_models.dart';
 import '../providers/owner_providers.dart';
 
@@ -223,6 +224,7 @@ class _OwnerRootScreenState extends ConsumerState<OwnerRootScreen> {
   String _urgency = 'HIGH';
   bool _triageRan = false;
   bool _paymentBusy = false;
+  String _searchQuery = '';
   String _aiCause = 'Braking resistor open-circuit or DC bus capacitor drift';
   String _aiCostBand = '₹850 – ₹1,650';
   String _aiSafety = 'Mandatory 415V Lockout-Tagout (LOTO) required before opening drive cabinet.';
@@ -880,10 +882,394 @@ class _OwnerRootScreenState extends ConsumerState<OwnerRootScreen> {
     );
   }
 
+  TechnicianCandidate _toCandidate(CatalogTechnician t) => TechnicianCandidate(
+        id: t.id,
+        fullName: t.fullName,
+        industry: t.sector,
+        tradeTitle: t.tradeTitle,
+        verificationLevel: t.verificationLevel,
+        isProvisional: false,
+        isFatigueRestricted: false,
+        rating: t.rating,
+        jobsCompleted: t.jobsCompleted,
+        distanceKm: t.distanceKm,
+        etaMinutes: t.etaMinutes,
+        matchScore: (90.0 + (t.rating - 4.5) * 10 - t.distanceKm).clamp(82.0, 99.0),
+        estimatedQuoteInr: t.baseRateInr.toDouble(),
+        badges: t.badges,
+      );
+
+  void _openMatchedTechniciansSheet(AtoZSpecialty item) {
+    final matched = matchTechniciansForSpecialty(item, limit: 4);
+    final sectorColor = UptimeTheme.industryColor(item.sector);
+    final sectorBg = UptimeTheme.industrySoftBg(item.sector);
+
+    showModalBottomSheet<void>(
+      context: context,
+      isScrollControlled: true,
+      useSafeArea: true,
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
+      ),
+      builder: (ctx) => DraggableScrollableSheet(
+        expand: false,
+        initialChildSize: 0.78,
+        maxChildSize: 0.94,
+        minChildSize: 0.5,
+        builder: (_, scrollCtrl) => ListView(
+          controller: scrollCtrl,
+          padding: const EdgeInsets.fromLTRB(18, 12, 18, 28),
+          children: [
+            Center(
+              child: Container(
+                width: 42,
+                height: 4,
+                decoration: BoxDecoration(color: UptimeTheme.gray300, borderRadius: BorderRadius.circular(2)),
+              ),
+            ),
+            const SizedBox(height: 14),
+            Row(
+              children: [
+                Container(
+                  padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 4),
+                  decoration: BoxDecoration(color: sectorBg, borderRadius: BorderRadius.circular(8)),
+                  child: Text(
+                    '${item.letter} • ${item.sector}',
+                    style: TextStyle(fontSize: 10, fontWeight: FontWeight.w900, color: sectorColor),
+                  ),
+                ),
+                const SizedBox(width: 8),
+                Text(
+                  '${item.nearbyCount} specialists nearby',
+                  style: const TextStyle(fontSize: 11, fontWeight: FontWeight.w700, color: UptimeTheme.teal700),
+                ),
+              ],
+            ),
+            const SizedBox(height: 8),
+            Text(item.title, style: const TextStyle(fontSize: 19, fontWeight: FontWeight.w900, color: UptimeTheme.dark)),
+            const SizedBox(height: 4),
+            Text(item.fixes, style: const TextStyle(fontSize: 13, color: UptimeTheme.gray700, height: 1.35)),
+            const SizedBox(height: 12),
+            Row(
+              children: [
+                Expanded(
+                  child: OutlinedButton.icon(
+                    onPressed: () {
+                      Navigator.pop(ctx);
+                      _selectSector(item.sector);
+                      _assetCtrl.text = item.title;
+                      _symptomCtrl.text = item.fixes;
+                      _runAiTriage(item.sector);
+                      setState(() => _tabIndex = 1);
+                    },
+                    icon: const Icon(Icons.auto_awesome_rounded, size: 16),
+                    label: const Text('Free AI Triage', style: TextStyle(fontSize: 12)),
+                  ),
+                ),
+                const SizedBox(width: 8),
+                Expanded(
+                  child: OutlinedButton.icon(
+                    onPressed: () {
+                      Navigator.pop(ctx);
+                      _selectSector(item.sector);
+                      _startVideoConsult(item.sector);
+                    },
+                    icon: const Icon(Icons.videocam_rounded, size: 16),
+                    label: const Text('₹199 Video', style: TextStyle(fontSize: 12)),
+                  ),
+                ),
+              ],
+            ),
+            const SizedBox(height: 16),
+            Text(
+              'MATCHED VERIFIED TECHNICIANS (${matched.length})',
+              style: const TextStyle(fontSize: 11, fontWeight: FontWeight.w800, letterSpacing: 0.7, color: UptimeTheme.gray500),
+            ),
+            const SizedBox(height: 10),
+            ...matched.map((tech) {
+              final initials = tech.fullName.split(' ').take(2).map((e) => e.isNotEmpty ? e[0] : '').join().toUpperCase();
+              return Container(
+                margin: const EdgeInsets.only(bottom: 10),
+                padding: const EdgeInsets.all(14),
+                decoration: BoxDecoration(
+                  color: Colors.white,
+                  borderRadius: BorderRadius.circular(16),
+                  border: Border.all(color: UptimeTheme.gray200),
+                ),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Row(
+                      children: [
+                        CircleAvatar(
+                          radius: 20,
+                          backgroundColor: UptimeTheme.teal50,
+                          child: Text(initials,
+                              style: const TextStyle(color: UptimeTheme.teal700, fontWeight: FontWeight.w800, fontSize: 13)),
+                        ),
+                        const SizedBox(width: 10),
+                        Expanded(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Row(
+                                children: [
+                                  Flexible(
+                                    child: Text(tech.fullName,
+                                        maxLines: 1,
+                                        overflow: TextOverflow.ellipsis,
+                                        style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w800)),
+                                  ),
+                                  const SizedBox(width: 6),
+                                  Container(
+                                    padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+                                    decoration: BoxDecoration(color: UptimeTheme.teal50, borderRadius: BorderRadius.circular(6)),
+                                    child: Text('L${tech.verificationLevel}',
+                                        style: const TextStyle(
+                                            fontSize: 10, fontWeight: FontWeight.w800, color: UptimeTheme.teal700)),
+                                  ),
+                                ],
+                              ),
+                              Text(tech.tradeTitle,
+                                  maxLines: 2,
+                                  overflow: TextOverflow.ellipsis,
+                                  style: const TextStyle(fontSize: 11, color: UptimeTheme.gray500)),
+                            ],
+                          ),
+                        ),
+                        Column(
+                          crossAxisAlignment: CrossAxisAlignment.end,
+                          children: [
+                            Text(FormatUtils.formatInr(tech.baseRateInr.toDouble()),
+                                style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w900)),
+                            const Text('base visit', style: TextStyle(fontSize: 10, color: UptimeTheme.gray500)),
+                          ],
+                        ),
+                      ],
+                    ),
+                    const SizedBox(height: 8),
+                    Text(
+                      '★ ${tech.rating} (${tech.jobsCompleted} jobs) • ${tech.distanceKm} km • ${tech.etaMinutes} min ETA • ${tech.cluster}',
+                      style: const TextStyle(fontSize: 11, fontWeight: FontWeight.w700, color: UptimeTheme.teal700),
+                    ),
+                    const SizedBox(height: 10),
+                    SizedBox(
+                      width: double.infinity,
+                      child: ElevatedButton(
+                        onPressed: () {
+                          Navigator.pop(ctx);
+                          _selectSector(item.sector);
+                          _assetCtrl.text = item.title;
+                          _symptomCtrl.text = item.fixes;
+                          _bookTechnician(_toCandidate(tech), item.sector);
+                        },
+                        child: Text('Book ${tech.fullName} for ${item.title}',
+                            maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 12)),
+                      ),
+                    ),
+                  ],
+                ),
+              );
+            }),
+          ],
+        ),
+      ),
+    );
+  }
+
+  void _openAtoZExplorerSheet(String initialSector) {
+    String filterSector = initialSector;
+    String filterLetter = 'ALL';
+    final sheetSearchCtrl = TextEditingController();
+    String sheetQuery = '';
+
+    showModalBottomSheet<void>(
+      context: context,
+      isScrollControlled: true,
+      useSafeArea: true,
+      shape: const RoundedRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(24))),
+      builder: (ctx) => StatefulBuilder(
+        builder: (ctx, setSheet) {
+          final raw = sheetQuery.trim().isNotEmpty
+              ? searchAtoZSpecialties(sheetQuery, sector: filterSector == 'ALL' ? null : filterSector, limit: 250)
+              : (filterSector == 'ALL'
+                  ? kAtoZSpecialties
+                  : kAtoZSpecialties.where((e) => e.sector == filterSector).toList());
+          final list = filterLetter == 'ALL' ? raw : raw.where((e) => e.letter == filterLetter).toList();
+
+          return SizedBox(
+            height: MediaQuery.of(ctx).size.height * 0.88,
+            child: Column(
+              children: [
+                const SizedBox(height: 10),
+                Container(
+                  width: 42,
+                  height: 4,
+                  decoration: BoxDecoration(color: UptimeTheme.gray300, borderRadius: BorderRadius.circular(2)),
+                ),
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(16, 12, 16, 8),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Row(
+                        mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                        children: [
+                          Text('A–Z Technician Finder (${kAtoZSpecialties.length})',
+                              style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w900)),
+                          IconButton(onPressed: () => Navigator.pop(ctx), icon: const Icon(Icons.close_rounded)),
+                        ],
+                      ),
+                      TextField(
+                        controller: sheetSearchCtrl,
+                        onChanged: (v) => setSheet(() {
+                          sheetQuery = v;
+                          filterLetter = 'ALL';
+                        }),
+                        decoration: const InputDecoration(
+                          isDense: true,
+                          hintText: 'Type any machine, vehicle, or appliance...',
+                          prefixIcon: Icon(Icons.search_rounded),
+                        ),
+                      ),
+                      const SizedBox(height: 8),
+                      SingleChildScrollView(
+                        scrollDirection: Axis.horizontal,
+                        child: Row(
+                          children: ['ALL', 'INDUSTRIAL', 'AUTOMOBILE', 'ELECTRONICS'].map((s) {
+                            final sel = filterSector == s;
+                            return Padding(
+                              padding: const EdgeInsets.only(right: 6),
+                              child: ChoiceChip(
+                                label: Text(
+                                  s == 'ALL' ? 'All (${kAtoZSpecialties.length})' : _metaFor(s).shortName,
+                                  style: TextStyle(fontSize: 11, fontWeight: FontWeight.w700, color: sel ? Colors.white : UptimeTheme.dark),
+                                ),
+                                selected: sel,
+                                selectedColor: UptimeTheme.teal600,
+                                onSelected: (_) => setSheet(() => filterSector = s),
+                              ),
+                            );
+                          }).toList(),
+                        ),
+                      ),
+                      const SizedBox(height: 6),
+                      SizedBox(
+                        height: 32,
+                        child: ListView(
+                          scrollDirection: Axis.horizontal,
+                          children: [
+                            'ALL',
+                            ...'ABCDEFGHIJKLMNOPQRSTUVWXYZ'.split(''),
+                          ].map((ch) {
+                            final sel = filterLetter == ch;
+                            return Padding(
+                              padding: const EdgeInsets.only(right: 4),
+                              child: InkWell(
+                                borderRadius: BorderRadius.circular(8),
+                                onTap: () => setSheet(() => filterLetter = ch),
+                                child: Container(
+                                  padding: const EdgeInsets.symmetric(horizontal: 10),
+                                  alignment: Alignment.center,
+                                  decoration: BoxDecoration(
+                                    color: sel ? UptimeTheme.teal600 : UptimeTheme.gray100,
+                                    borderRadius: BorderRadius.circular(8),
+                                  ),
+                                  child: Text(ch,
+                                      style: TextStyle(
+                                        fontSize: 11,
+                                        fontWeight: FontWeight.w800,
+                                        color: sel ? Colors.white : UptimeTheme.gray700,
+                                      )),
+                                ),
+                              ),
+                            );
+                          }).toList(),
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+                const Divider(height: 1),
+                Expanded(
+                  child: ListView.separated(
+                    padding: const EdgeInsets.all(14),
+                    itemCount: list.length,
+                    separatorBuilder: (_, __) => const SizedBox(height: 8),
+                    itemBuilder: (_, idx) {
+                      final item = list[idx];
+                      final accent = UptimeTheme.industryColor(item.sector);
+                      return InkWell(
+                        borderRadius: BorderRadius.circular(14),
+                        onTap: () {
+                          Navigator.pop(ctx);
+                          _openMatchedTechniciansSheet(item);
+                        },
+                        child: Container(
+                          padding: const EdgeInsets.all(12),
+                          decoration: BoxDecoration(
+                            color: Colors.white,
+                            borderRadius: BorderRadius.circular(14),
+                            border: Border.all(color: UptimeTheme.gray200),
+                          ),
+                          child: Row(
+                            children: [
+                              Container(
+                                width: 32,
+                                height: 32,
+                                alignment: Alignment.center,
+                                decoration: BoxDecoration(
+                                  color: UptimeTheme.industrySoftBg(item.sector),
+                                  borderRadius: BorderRadius.circular(9),
+                                ),
+                                child: Text(item.letter,
+                                    style: TextStyle(fontSize: 13, fontWeight: FontWeight.w900, color: accent)),
+                              ),
+                              const SizedBox(width: 10),
+                              Expanded(
+                                child: Column(
+                                  crossAxisAlignment: CrossAxisAlignment.start,
+                                  children: [
+                                    Text(item.title, style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w800)),
+                                    Text(item.fixes,
+                                        maxLines: 1,
+                                        overflow: TextOverflow.ellipsis,
+                                        style: const TextStyle(fontSize: 11, color: UptimeTheme.gray500)),
+                                  ],
+                                ),
+                              ),
+                              const SizedBox(width: 8),
+                              Column(
+                                crossAxisAlignment: CrossAxisAlignment.end,
+                                children: [
+                                  Text(FormatUtils.formatInr(item.baseRateInr.toDouble()),
+                                      style: const TextStyle(
+                                          fontSize: 12, fontWeight: FontWeight.w900, color: UptimeTheme.teal700)),
+                                  Text('${item.nearbyCount} techs',
+                                      style: const TextStyle(fontSize: 10, color: UptimeTheme.gray500)),
+                                ],
+                              ),
+                            ],
+                          ),
+                        ),
+                      );
+                    },
+                  ),
+                ),
+              ],
+            ),
+          );
+        },
+      ),
+    );
+  }
+
   // ── TAB 0: 3-PORTAL HOME COMMAND HUB (Guest-First Free Browse) ───────────
   Widget _buildHomeTab(_SectorMeta meta, OwnerUser? user) {
     final techsAsync = ref.watch(rankedTechniciansProvider(meta.code));
     final wikiArticles = ref.watch(wikiArticlesProvider);
+    final liveSearchResults =
+        _searchQuery.trim().isNotEmpty ? searchAtoZSpecialties(_searchQuery, limit: 8) : const <AtoZSpecialty>[];
 
     return ListView(
       padding: const EdgeInsets.fromLTRB(16, 10, 16, 90),
@@ -925,11 +1311,15 @@ class _OwnerRootScreenState extends ConsumerState<OwnerRootScreen> {
           const SizedBox(height: 10),
         ],
 
-        // Search Bar (Urban Company / Zomato style)
+        // Live A-to-Z Machine / Vehicle / Electronics Search Bar (233 Specialties → Matched Technicians!)
         TextField(
           controller: _searchCtrl,
+          onChanged: (v) => setState(() => _searchQuery = v),
           onSubmitted: (q) {
-            if (q.trim().isNotEmpty) {
+            final matches = searchAtoZSpecialties(q, limit: 1);
+            if (matches.isNotEmpty) {
+              _openMatchedTechniciansSheet(matches.first);
+            } else if (q.trim().isNotEmpty) {
               _symptomCtrl.text = q.trim();
               setState(() => _tabIndex = 1);
             }
@@ -938,14 +1328,94 @@ class _OwnerRootScreenState extends ConsumerState<OwnerRootScreen> {
             isDense: true,
             hintText: meta.searchHint,
             hintStyle: const TextStyle(fontSize: 13, color: UptimeTheme.gray500),
-            prefixIcon: const Icon(Icons.search_rounded, color: UptimeTheme.gray500),
-            suffixIcon: IconButton(
-              tooltip: 'AI Fault Triage',
-              icon: const Icon(Icons.mic_rounded, color: UptimeTheme.teal600),
-              onPressed: () => setState(() => _tabIndex = 1),
-            ),
+            prefixIcon: const Icon(Icons.search_rounded, color: UptimeTheme.teal600),
+            suffixIcon: _searchQuery.isNotEmpty
+                ? IconButton(
+                    tooltip: 'Clear search',
+                    icon: const Icon(Icons.close_rounded, color: UptimeTheme.gray500),
+                    onPressed: () {
+                      _searchCtrl.clear();
+                      setState(() => _searchQuery = '');
+                    },
+                  )
+                : IconButton(
+                    tooltip: 'Browse All 233 A–Z Specialties',
+                    icon: const Icon(Icons.grid_view_rounded, color: UptimeTheme.teal600),
+                    onPressed: () => _openAtoZExplorerSheet(meta.code),
+                  ),
           ),
         ),
+        if (liveSearchResults.isNotEmpty) ...[
+          const SizedBox(height: 8),
+          Container(
+            decoration: BoxDecoration(
+              color: Colors.white,
+              borderRadius: BorderRadius.circular(16),
+              border: Border.all(color: UptimeTheme.teal600, width: 1.4),
+              boxShadow: const [BoxShadow(color: Color(0x140F172A), blurRadius: 12, offset: Offset(0, 4))],
+            ),
+            child: Material(
+              type: MaterialType.transparency,
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Padding(
+                    padding: const EdgeInsets.fromLTRB(12, 10, 12, 6),
+                    child: Row(
+                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                      children: [
+                        Text(
+                          'A–Z MATCHES (${liveSearchResults.length}) — TAP TO VIEW TECHNICIANS',
+                          style: const TextStyle(
+                              fontSize: 10, fontWeight: FontWeight.w800, color: UptimeTheme.teal700, letterSpacing: 0.4),
+                        ),
+                        InkWell(
+                          onTap: () => _openAtoZExplorerSheet('ALL'),
+                          child: const Text('All 233 →',
+                              style: TextStyle(fontSize: 11, fontWeight: FontWeight.w800, color: UptimeTheme.teal700)),
+                        ),
+                      ],
+                    ),
+                  ),
+                  const Divider(height: 1),
+                  ...liveSearchResults.map((item) => ListTile(
+                        dense: true,
+                        leading: Container(
+                          width: 30,
+                          height: 30,
+                          alignment: Alignment.center,
+                          decoration: BoxDecoration(
+                            color: UptimeTheme.industrySoftBg(item.sector),
+                            borderRadius: BorderRadius.circular(8),
+                          ),
+                          child: Text(item.letter,
+                              style: TextStyle(
+                                  fontSize: 12, fontWeight: FontWeight.w900, color: UptimeTheme.industryColor(item.sector))),
+                        ),
+                        title: Text(item.title, style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w800)),
+                        subtitle: Text('${item.sector} • ${item.fixes}',
+                            maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 11)),
+                        trailing: Column(
+                          mainAxisAlignment: MainAxisAlignment.center,
+                          crossAxisAlignment: CrossAxisAlignment.end,
+                          children: [
+                            Text(FormatUtils.formatInr(item.baseRateInr.toDouble()),
+                                style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w900, color: UptimeTheme.teal700)),
+                            Text('${item.nearbyCount} techs',
+                                style: const TextStyle(fontSize: 9, color: UptimeTheme.gray500)),
+                          ],
+                        ),
+                        onTap: () {
+                          _searchCtrl.clear();
+                          setState(() => _searchQuery = '');
+                          _openMatchedTechniciansSheet(item);
+                        },
+                      )),
+                ],
+              ),
+            ),
+          ),
+        ],
         const SizedBox(height: 10),
 
         // Explicit 3-Sector Portal Switcher: Industries | Automobile | Electronics
@@ -1138,8 +1608,9 @@ class _OwnerRootScreenState extends ConsumerState<OwnerRootScreen> {
               style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w800, color: UptimeTheme.dark),
             ),
             TextButton(
-              onPressed: () => setState(() => _tabIndex = 1),
-              child: const Text('AI Studio →', style: TextStyle(fontWeight: FontWeight.w700, color: UptimeTheme.teal700)),
+              onPressed: () => _openAtoZExplorerSheet(meta.code),
+              child: Text('See All ${kAtoZSpecialties.length} A–Z →',
+                  style: const TextStyle(fontWeight: FontWeight.w800, color: UptimeTheme.teal700)),
             ),
           ],
         ),

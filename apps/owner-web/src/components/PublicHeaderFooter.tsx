@@ -36,8 +36,7 @@ export function PublicHeader() {
         </Link>
 
         <nav className="hidden lg:flex items-center gap-6 text-sm font-medium text-[#4B635E]" aria-label="Primary">
-          <a href="/#features" className="hover:text-[#0F766E] transition-colors">Features</a>
-          <a href="/#how-it-works" className="hover:text-[#0F766E] transition-colors">How It Works</a>
+          <Link to="/catalog" className="font-bold text-[#0F766E] hover:text-[#0D9488] transition-colors">A–Z Directory</Link>
           <a href="/#industries" className="hover:text-[#0F766E] transition-colors">Industries</a>
           <Link to="/marketplace" className="hover:text-[#0F766E] transition-colors">Spare Parts</Link>
           <Link to="/wiki" className="hover:text-[#0F766E] transition-colors">Repair Wiki</Link>
@@ -96,8 +95,7 @@ export function PublicHeader() {
       {menuOpen && (
         <div className="lg:hidden border-t border-[#E2ECE9] bg-white px-4 py-4 space-y-3">
           <div className="flex flex-col gap-2 text-sm font-medium text-[#112A26]">
-            <a href="/#features" onClick={() => setMenuOpen(false)} className="py-1.5">Features</a>
-            <a href="/#how-it-works" onClick={() => setMenuOpen(false)} className="py-1.5">How It Works</a>
+            <Link to="/catalog" onClick={() => setMenuOpen(false)} className="py-1.5 font-bold text-[#0F766E]">A–Z Tech Finder (233 Specialties)</Link>
             <a href="/#industries" onClick={() => setMenuOpen(false)} className="py-1.5">Industries</a>
             <Link to="/marketplace" onClick={() => setMenuOpen(false)} className="py-1.5">Spare Parts Store</Link>
             <Link to="/wiki" onClick={() => setMenuOpen(false)} className="py-1.5">Repair Wiki</Link>

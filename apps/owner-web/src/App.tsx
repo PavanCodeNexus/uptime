@@ -8,6 +8,7 @@ import { env } from './lib/env';
 import AiTriagePage from './pages/AiTriagePage';
 import AssetsPage from './pages/AssetsPage';
 import CartCheckoutPage from './pages/CartCheckoutPage';
+import CatalogPage from './pages/CatalogPage';
 import DashboardPage from './pages/DashboardPage';
 import DigitalTwinPage from './pages/DigitalTwinPage';
 import JobDetailPage from './pages/JobDetailPage';
@@ -35,8 +36,9 @@ export default function App() {
         <Route path="/terms" element={<TermsPage />} />
         <Route path="/privacy" element={<PrivacyPage />} />
 
-        {/* Publicly browsable Marketplace, Cart & Repair Wiki (uses OwnerLayout when signed in, PublicHeader/Footer when guest) */}
+        {/* Publicly browsable A-Z Directory, Marketplace, Cart & Repair Wiki */}
         <Route element={<HybridLayout />}>
+          <Route path="/catalog" element={<CatalogPage />} />
           <Route path="/marketplace" element={<MarketplacePage />} />
           <Route path="/cart" element={<CartCheckoutPage />} />
           <Route path="/wiki" element={<WikiPage />} />

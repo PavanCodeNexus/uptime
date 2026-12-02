@@ -31,6 +31,7 @@ class AppConfig {
   }
 
   static const String googleMapsKey = String.fromEnvironment('GOOGLE_MAPS_KEY');
+  static const String sentryDsn = String.fromEnvironment('SENTRY_DSN');
   static const String razorpayKey = String.fromEnvironment(
     'RAZORPAY_KEY',
     defaultValue: 'rzp_test_uptime_demo',

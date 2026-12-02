@@ -65,6 +65,13 @@ uptime:
     admin-ip-whitelist-enabled: false
     kyc-signing-secret: ${KYC_SIGNING_SECRET:uptime-kyc-signed-url-secret-key-2026}
 
+sentry:
+  dsn: ${SENTRY_DSN:}
+  environment: ${APP_ENV:dev}
+  release: uptime-backend@1.0.0
+  traces-sample-rate: 0.2
+  send-default-pii: false
+
 logging:
   level:
     com.uptime: INFO

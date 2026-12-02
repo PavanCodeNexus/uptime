@@ -1,5 +1,5 @@
-import { isValidIndianMobile, normalizeIndianMobile, UptimeEmblem } from '@uptime/shared';
-import { useState, type FormEvent } from 'react';
+import { isValidIndianMobile, normalizeIndianMobile, searchAtoZSpecialties, UptimeEmblem } from '@uptime/shared';
+import { useMemo, useState, type FormEvent } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { useTechStore } from '../store/techStore';
 
@@ -30,7 +30,11 @@ export default function TechSignupPage() {
   const [experienceYears, setExperienceYears] = useState('4');
   const [upiId, setUpiId] = useState('');
   const [serviceRadiusKm, setServiceRadiusKm] = useState('15');
+  const [tradeQuery, setTradeQuery] = useState('');
+  const [selectedTrade, setSelectedTrade] = useState<string>('CNC Operator / Technician');
   const [err, setErr] = useState<string | null>(null);
+
+  const matchingTrades = useMemo(() => searchAtoZSpecialties(tradeQuery, sector, 8), [tradeQuery, sector]);
 
   function handleSubmit(e: FormEvent) {
     e.preventDefault();
@@ -59,7 +63,7 @@ export default function TechSignupPage() {
       serviceRadiusKm: parsedRadius,
       tier: track === 'CERTIFIED' && Number(experienceYears) >= 5 ? 'L3 Master 415V' : 'L2 Senior Specialist',
       upiId: upiId.trim() || `${fullName.trim().toLowerCase().replace(/\s+/g, '.')}@upi`,
-      skills: [...selectedSector.skills],
+      skills: [selectedTrade, ...selectedSector.skills.filter((s) => s !== selectedTrade)],
     });
 
     navigate('/login', {
@@ -226,6 +230,37 @@ export default function TechSignupPage() {
                   }`}
                 >
                   {opt.label}
+                </button>
+              ))}
+            </div>
+          </div>
+
+          {/* Searchable A-Z Trade Specialty Picker (233 specialties) */}
+          <div className="space-y-2">
+            <label htmlFor="reg-trade-search" className="block font-mono text-[11px] font-bold uppercase tracking-wider text-[#526B66]">
+              Your Exact A–Z Trade Specialty ({selectedTrade})
+            </label>
+            <input
+              id="reg-trade-search"
+              type="text"
+              value={tradeQuery}
+              onChange={(e) => setTradeQuery(e.target.value)}
+              placeholder="Search your exact trade (e.g. Boiler, CNC, Forklift, EV Battery, Royal Enfield, Split AC, Laptop)..."
+              className="w-full rounded-xl border border-[#E2ECE9] bg-[#F7FAF9] px-3.5 py-2.5 text-xs font-semibold text-[#112A26] outline-none focus:border-[#0D9488] focus:bg-white"
+            />
+            <div className="flex flex-wrap gap-1.5">
+              {matchingTrades.map((t) => (
+                <button
+                  key={t.id}
+                  type="button"
+                  onClick={() => setSelectedTrade(t.title)}
+                  className={`cursor-pointer rounded-lg border px-2.5 py-1 text-[11px] font-bold transition-colors ${
+                    selectedTrade === t.title
+                      ? 'border-[#0D9488] bg-[#0D9488] text-white'
+                      : 'border-[#DCEAE6] bg-white text-[#4B635E] hover:bg-[#F0FDFA]'
+                  }`}
+                >
+                  {t.title}
                 </button>
               ))}
             </div>
