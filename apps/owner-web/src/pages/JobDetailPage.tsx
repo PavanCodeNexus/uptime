@@ -163,7 +163,14 @@ export default function JobDetailPage() {
               </div>
 
               {!isFinished && (
-                <div className="p-4 rounded-2xl bg-slate-950/90 border border-slate-800 flex flex-wrap items-center justify-between gap-3">
+                <>
+                  <iframe
+                    title="Live OpenStreetMap plant corridor map"
+                    className="h-56 w-full rounded-2xl border border-slate-700 bg-slate-950"
+                    loading="lazy"
+                    src="https://www.openstreetmap.org/export/embed.html?bbox=77.5017%2C13.0160%2C77.5377%2C13.0410&layer=mapnik&marker=13.0285%2C77.5197"
+                  />
+                  <div className="p-4 rounded-2xl bg-slate-950/90 border border-slate-800 flex flex-wrap items-center justify-between gap-3">
                   <div className="text-xs text-slate-300">
                     {status === 'EN_ROUTE' && 'Live PostGIS GPS streaming from specialist van (Peenya Industrial Corridor).'}
                     {status === 'ARRIVED' && 'Specialist has arrived at your plant gate. Share Arrival OTP to begin repair.'}
@@ -213,6 +220,7 @@ export default function JobDetailPage() {
                     )}
                   </div>
                 </div>
+                </>
               )}
             </section>
 

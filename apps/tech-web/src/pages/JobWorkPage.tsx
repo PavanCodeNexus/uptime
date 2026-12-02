@@ -107,20 +107,28 @@ export default function JobWorkPage() {
 
       {/* Stage Execution Controls */}
       {job.status === 'ACCEPTED' && (
-        <section className="tech-card p-6 flex flex-wrap items-center justify-between gap-4">
-          <div>
-            <h2 className="font-display text-lg font-bold text-[#102020]">Step 1: Arrive at Plant Gate</h2>
-            <p className="text-xs text-[#556868]">
-              Navigate to {job.gateAddress} ({job.distanceKm} km). Mark arrival once at security gate.
-            </p>
+        <section className="tech-card p-6 space-y-4">
+          <div className="flex flex-wrap items-center justify-between gap-4">
+            <div>
+              <h2 className="font-display text-lg font-bold text-[#102020]">Step 1: Arrive at Plant Gate</h2>
+              <p className="text-xs text-[#556868]">
+                Navigate to {job.gateAddress} ({job.distanceKm} km). Mark arrival once at security gate.
+              </p>
+            </div>
+            <button
+              type="button"
+              onClick={() => markArrived(job.id)}
+              className="cursor-pointer rounded-xl bg-[#D96B27] px-5 py-2.5 text-xs font-bold text-white shadow-sm hover:opacity-95"
+            >
+              Mark Arrived at Plant Gate
+            </button>
           </div>
-          <button
-            type="button"
-            onClick={() => markArrived(job.id)}
-            className="cursor-pointer rounded-xl bg-[#D96B27] px-5 py-2.5 text-xs font-bold text-white shadow-sm hover:opacity-95"
-          >
-            Mark Arrived at Plant Gate
-          </button>
+          <iframe
+            title="OpenStreetMap plant gate navigation"
+            className="h-56 w-full rounded-xl border border-[#E2EAE7]"
+            loading="lazy"
+            src="https://www.openstreetmap.org/export/embed.html?bbox=77.5017%2C13.0160%2C77.5377%2C13.0410&layer=mapnik&marker=13.0285%2C77.5197"
+          />
         </section>
       )}
 
