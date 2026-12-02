@@ -141,9 +141,9 @@ export default function AiTriagePage() {
 
   return (
     <div className="space-y-6">
-      <div className="rounded-3xl bg-[#09090B] text-white p-6 border border-slate-800 flex flex-wrap items-center justify-between gap-4">
+      <div className="rounded-3xl bg-[#0D9488] text-white p-6 border border-slate-800 flex flex-wrap items-center justify-between gap-4">
         <div className="space-y-1">
-          <div className="font-mono text-[11px] font-bold text-emerald-400 uppercase">Gemini 2.5 Multimodal Triage</div>
+          <div className="font-mono text-[11px] font-bold text-[#FEF3C7] uppercase">Gemini 2.5 Multimodal Triage</div>
           <h1 className="text-2xl font-display font-black tracking-tight">AI Fault Diagnosis &amp; Safety Advisor</h1>
           <p className="text-xs text-slate-300">Identify root causes, 415V LOTO hazards, and transparent repair cost ranges before booking.</p>
         </div>
@@ -154,7 +154,7 @@ export default function AiTriagePage() {
               state: { draft: { industry, equipment, description: symptom } },
             })
           }
-          className="px-4 py-2.5 rounded-xl bg-zinc-950 hover:bg-zinc-800 text-white text-xs font-bold cursor-pointer"
+          className="px-4 py-2.5 rounded-xl bg-[#0D9488] hover:bg-[#0F766E] text-white text-xs font-bold cursor-pointer"
         >
           Proceed to Book Technician →
         </button>
@@ -172,7 +172,7 @@ export default function AiTriagePage() {
                 type="button"
                 onClick={() => setIndustry(sec)}
                 className={`py-2 px-2 rounded-xl border text-xs font-bold cursor-pointer ${
-                  industry === sec ? 'border-zinc-950 bg-zinc-100 text-zinc-950' : 'border-slate-200 bg-slate-50 text-slate-600'
+                  industry === sec ? 'border-[#0D9488] bg-zinc-100 text-[#112A26]' : 'border-slate-200 bg-slate-50 text-slate-600'
                 }`}
               >
                 {sec === 'INDUSTRIAL' ? 'Industrial' : sec === 'AUTOMOTIVE' ? 'Fleet / Auto' : 'Power / UPS'}
@@ -189,7 +189,7 @@ export default function AiTriagePage() {
               value={equipment}
               onChange={(e) => setEquipment(e.target.value)}
               placeholder="e.g. Siemens Sinumerik 828D CNC"
-              className="w-full min-h-[44px] rounded-xl border border-slate-200 bg-slate-50 px-3.5 text-sm outline-none focus:bg-white focus:border-zinc-950"
+              className="w-full min-h-[44px] rounded-xl border border-slate-200 bg-slate-50 px-3.5 text-sm outline-none focus:bg-white focus:border-[#0D9488]"
             />
           </div>
 
@@ -203,11 +203,11 @@ export default function AiTriagePage() {
               value={symptom}
               onChange={(e) => setSymptom(e.target.value)}
               placeholder="e.g. High-pitched bearing whine above 4000 RPM, spindle temperature spiked to 78°C..."
-              className="w-full rounded-xl border border-slate-200 bg-slate-50 px-3.5 py-2.5 text-sm outline-none focus:bg-white focus:border-zinc-950"
+              className="w-full rounded-xl border border-slate-200 bg-slate-50 px-3.5 py-2.5 text-sm outline-none focus:bg-white focus:border-[#0D9488]"
             />
           </div>
 
-          <Button type="submit" loading={runDiagnosis.isPending} className="w-full bg-[#09090B] hover:bg-zinc-800">
+          <Button type="submit" loading={runDiagnosis.isPending} className="w-full bg-[#0D9488] hover:bg-[#0F766E]">
             <i className="fa-solid fa-brain" aria-hidden="true"></i>
             Analyze Fault with Gemini AI
           </Button>
@@ -241,7 +241,7 @@ export default function AiTriagePage() {
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                   <div className="p-4 rounded-2xl bg-slate-50 border border-slate-200">
                     <div className="text-[10px] font-mono uppercase text-slate-500 font-bold">Estimated Repair Cost</div>
-                    <div className="text-xl font-display font-black text-zinc-950 mt-0.5">
+                    <div className="text-xl font-display font-black text-[#112A26] mt-0.5">
                       {formatINR(result.estimatedCostMin)} – {formatINR(result.estimatedCostMax)}
                     </div>
                   </div>
@@ -272,7 +272,7 @@ export default function AiTriagePage() {
                         state: { draft: { industry, equipment, description: symptom, diagnosis: result } },
                       })
                     }
-                    className="min-h-tap px-5 py-3 rounded-xl bg-zinc-950 hover:bg-zinc-800 text-white text-xs font-bold cursor-pointer"
+                    className="min-h-tap px-5 py-3 rounded-xl bg-[#0D9488] hover:bg-[#0F766E] text-white text-xs font-bold cursor-pointer"
                   >
                     Book Certified Specialist Now →
                   </button>
@@ -287,7 +287,7 @@ export default function AiTriagePage() {
                     <div
                       key={idx}
                       className={`p-3 rounded-2xl text-xs leading-relaxed ${
-                        m.role === 'ai' ? 'bg-slate-50 border border-slate-200 text-slate-800' : 'bg-[#09090B] text-white ml-8'
+                        m.role === 'ai' ? 'bg-slate-50 border border-slate-200 text-slate-800' : 'bg-[#0D9488] text-white ml-8'
                       }`}
                     >
                       {m.text}
@@ -299,7 +299,7 @@ export default function AiTriagePage() {
                     value={followUp}
                     onChange={(e) => setFollowUp(e.target.value)}
                     placeholder="Ask about LOTO safety, spare parts availability, or ETA..."
-                    className="flex-1 min-h-[42px] rounded-xl border border-slate-200 bg-slate-50 px-3 text-xs outline-none focus:bg-white focus:border-zinc-950"
+                    className="flex-1 min-h-[42px] rounded-xl border border-slate-200 bg-slate-50 px-3 text-xs outline-none focus:bg-white focus:border-[#0D9488]"
                   />
                   <Button type="submit" variant="secondary" className="!min-h-[42px]">
                     Send

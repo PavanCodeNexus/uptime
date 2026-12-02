@@ -102,25 +102,25 @@ export default function LandingPage() {
   const currentTestimonial = TESTIMONIALS[testimonialIdx];
 
   return (
-    <div className="min-h-screen bg-[#FAFAFA] text-zinc-950 flex flex-col">
+    <div className="min-h-screen bg-[#F7FAF9] text-[#112A26] flex flex-col">
       <PublicHeader />
 
       <main className="flex-1">
-        {/* 1. HERO + FLOATING INSTANT TRIAGE CARD */}
-        <section className="hero-carbon-glow text-white border-b border-zinc-800">
-          <div className="mx-auto max-w-7xl px-4 sm:px-6 py-16 lg:py-24 grid grid-cols-1 lg:grid-cols-12 gap-12 items-center">
+        {/* 1. BRIGHT LUMINOUS SOFT-MINT HERO (ZERO BLACK!) */}
+        <section className="hero-light-mint border-b border-[#D8ECE7]">
+          <div className="mx-auto max-w-7xl px-4 sm:px-6 py-16 lg:py-22 grid grid-cols-1 lg:grid-cols-12 gap-12 items-center">
             <div className="lg:col-span-7 space-y-6">
-              <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-white/5 border border-white/10 text-emerald-400 font-mono text-[11px] font-semibold tracking-wide">
-                <span className="w-2 h-2 rounded-full bg-emerald-400 pulse-live" aria-hidden="true"></span>
+              <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-white border border-[#99F6E4] text-[#0F766E] font-mono text-[11px] font-bold tracking-wide shadow-2xs">
+                <span className="w-2 h-2 rounded-full bg-[#0D9488] pulse-live" aria-hidden="true"></span>
                 15-MINUTE EMERGENCY DISPATCH SLA • BENGALURU &amp; CHENNAI CLUSTERS
               </div>
 
-              <h1 className="text-4xl sm:text-5xl lg:text-[54px] font-display font-black tracking-tight leading-[1.06] text-white">
+              <h1 className="text-4xl sm:text-5xl lg:text-[54px] font-display font-black tracking-tight leading-[1.06] text-[#112A26]">
                 Zero Unplanned Downtime.{' '}
-                <span className="text-emerald-400">Verified Engineers</span> on Site in Minutes.
+                <span className="text-[#0D9488]">Verified Engineers</span> on Site in Minutes.
               </h1>
 
-              <p className="text-base text-zinc-400 leading-relaxed max-w-2xl">
+              <p className="text-base text-[#4B635E] leading-relaxed max-w-2xl">
                 Report a breakdown, run instant Gemini AI fault triage with 415V safety advisories, dispatch L0–L3 certified technicians, track live GPS arrival, and pay with 100% escrow protection &amp; 18% GST ITC invoices.
               </p>
 
@@ -128,55 +128,55 @@ export default function LandingPage() {
                 <button
                   type="button"
                   onClick={() => goToProtectedFlow('/report', 'Sign in to report a breakdown and dispatch a verified specialist.')}
-                  className="min-h-tap px-6 py-3.5 rounded-xl bg-white hover:bg-zinc-200 text-zinc-950 text-sm font-bold shadow-lg transition-colors cursor-pointer flex items-center gap-2"
+                  className="min-h-tap px-6 py-3.5 rounded-xl bg-[#D97706] hover:bg-[#B45309] text-white text-sm font-bold shadow-md shadow-amber-600/20 transition-colors cursor-pointer flex items-center gap-2"
                 >
-                  <i className="fa-solid fa-bolt text-emerald-600" aria-hidden="true"></i>
+                  <i className="fa-solid fa-bolt" aria-hidden="true"></i>
                   <span>Book Emergency Technician</span>
                 </button>
                 <button
                   type="button"
                   onClick={() => goToProtectedFlow('/ai-triage', 'Sign in to run Gemini 2.5 AI multimodal fault diagnostics on your asset.')}
-                  className="min-h-tap px-6 py-3.5 rounded-xl bg-white/8 hover:bg-white/14 border border-white/15 text-white text-sm font-semibold transition-colors cursor-pointer flex items-center gap-2"
+                  className="min-h-tap px-6 py-3.5 rounded-xl bg-white hover:bg-[#F0FDFA] border border-[#99F6E4] text-[#0F766E] text-sm font-bold transition-colors cursor-pointer flex items-center gap-2 shadow-2xs"
                 >
-                  <i className="fa-solid fa-brain text-emerald-400" aria-hidden="true"></i>
+                  <i className="fa-solid fa-brain text-[#0D9488]" aria-hidden="true"></i>
                   <span>Try AI Fault Triage</span>
                 </button>
               </div>
 
-              <div className="pt-6 grid grid-cols-2 sm:grid-cols-4 gap-5 border-t border-zinc-800/90">
+              <div className="pt-6 grid grid-cols-2 sm:grid-cols-4 gap-5 border-t border-[#D8ECE7]">
                 <div>
-                  <div className="text-2xl font-display font-black text-emerald-400">11.4 min</div>
-                  <div className="text-xs text-zinc-400">Median arrival time</div>
+                  <div className="text-2xl font-display font-black text-[#0D9488]">11.4 min</div>
+                  <div className="text-xs text-[#526B66]">Median arrival time</div>
                 </div>
                 <div>
-                  <div className="text-2xl font-display font-black text-white">98.4%</div>
-                  <div className="text-xs text-zinc-400">On-time SLA rate</div>
+                  <div className="text-2xl font-display font-black text-[#112A26]">98.4%</div>
+                  <div className="text-xs text-[#526B66]">On-time SLA rate</div>
                 </div>
                 <div>
-                  <div className="text-2xl font-display font-black text-white">2,840+</div>
-                  <div className="text-xs text-zinc-400">Certified engineers</div>
+                  <div className="text-2xl font-display font-black text-[#112A26]">2,840+</div>
+                  <div className="text-xs text-[#526B66]">Certified engineers</div>
                 </div>
                 <div>
-                  <div className="text-2xl font-display font-black text-emerald-400">100%</div>
-                  <div className="text-xs text-zinc-400">Escrow protected</div>
+                  <div className="text-2xl font-display font-black text-[#D97706]">100%</div>
+                  <div className="text-xs text-[#526B66]">Escrow protected</div>
                 </div>
               </div>
             </div>
 
             <div className="lg:col-span-5">
-              <form onSubmit={handleHeroSubmit} className="rounded-3xl bg-white text-zinc-950 p-6 sm:p-7 shadow-2xl border border-zinc-200 space-y-5">
+              <form onSubmit={handleHeroSubmit} className="rounded-3xl bg-white text-[#112A26] p-6 sm:p-7 shadow-xl shadow-teal-900/10 border border-[#CCFBF1] space-y-5">
                 <div className="flex items-center justify-between gap-2">
                   <div>
-                    <h2 className="text-lg font-display font-bold text-zinc-950">Instant Breakdown Triage</h2>
-                    <p className="text-xs text-zinc-500">Describe what stopped working — get AI diagnosis or dispatch now.</p>
+                    <h2 className="text-lg font-display font-bold text-[#112A26]">Instant Breakdown Triage</h2>
+                    <p className="text-xs text-[#526B66]">Describe what stopped working — get AI diagnosis or dispatch now.</p>
                   </div>
-                  <span className="px-2.5 py-1 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200 font-mono text-[10px] font-bold shrink-0">
+                  <span className="px-2.5 py-1 rounded-full bg-[#F0FDFA] text-[#0F766E] border border-[#99F6E4] font-mono text-[10px] font-bold shrink-0">
                     LIVE 24/7
                   </span>
                 </div>
 
                 <div className="space-y-1.5">
-                  <span className="block text-[11px] font-mono font-semibold uppercase tracking-wider text-zinc-500">Select Sector</span>
+                  <span className="block text-[11px] font-mono font-bold uppercase tracking-wider text-[#526B66]">Select Sector</span>
                   <div className="grid grid-cols-3 gap-2">
                     {(
                       [
@@ -189,10 +189,10 @@ export default function LandingPage() {
                         key={sec.id}
                         type="button"
                         onClick={() => setHeroSector(sec.id)}
-                        className={`py-2.5 px-2 rounded-xl border text-xs font-semibold flex flex-col items-center gap-1 transition-colors cursor-pointer ${
+                        className={`py-2.5 px-2 rounded-xl border text-xs font-bold flex flex-col items-center gap-1 transition-colors cursor-pointer ${
                           heroSector === sec.id
-                            ? 'border-zinc-950 bg-zinc-950 text-white'
-                            : 'border-zinc-200 bg-zinc-50 text-zinc-600 hover:border-zinc-400'
+                            ? 'border-[#0D9488] bg-[#F0FDFA] text-[#0F766E]'
+                            : 'border-[#E2ECE9] bg-[#F7FAF9] text-[#526B66] hover:border-[#99F6E4]'
                         }`}
                       >
                         <i className={`fa-solid ${sec.icon}`} aria-hidden="true"></i>
@@ -203,7 +203,7 @@ export default function LandingPage() {
                 </div>
 
                 <div className="space-y-1.5">
-                  <label htmlFor="hero-equip" className="block text-[11px] font-mono font-semibold uppercase tracking-wider text-zinc-500">
+                  <label htmlFor="hero-equip" className="block text-[11px] font-mono font-bold uppercase tracking-wider text-[#526B66]">
                     Machine, Vehicle or Device
                   </label>
                   <input
@@ -212,12 +212,12 @@ export default function LandingPage() {
                     value={heroEquipment}
                     onChange={(e) => setHeroEquipment(e.target.value)}
                     placeholder="e.g. Siemens 828D CNC, Tata Prima BS-VI, 40kVA UPS"
-                    className="w-full min-h-[44px] rounded-xl border border-zinc-200 bg-zinc-50/70 px-3.5 text-sm text-zinc-950 placeholder:text-zinc-400 outline-none focus:bg-white focus:border-zinc-950 focus:ring-2 focus:ring-zinc-950/10"
+                    className="w-full min-h-[44px] rounded-xl border border-[#DCEAE6] bg-[#F7FAF9] px-3.5 text-sm text-[#112A26] placeholder:text-[#86A39D] outline-none focus:bg-white focus:border-[#0D9488] focus:ring-2 focus:ring-[#0D9488]/15"
                   />
                 </div>
 
                 <div className="space-y-1.5">
-                  <label htmlFor="hero-desc" className="block text-[11px] font-mono font-semibold uppercase tracking-wider text-zinc-500">
+                  <label htmlFor="hero-desc" className="block text-[11px] font-mono font-bold uppercase tracking-wider text-[#526B66]">
                     Symptom or Error Code
                   </label>
                   <textarea
@@ -226,7 +226,7 @@ export default function LandingPage() {
                     value={heroProblem}
                     onChange={(e) => setHeroProblem(e.target.value)}
                     placeholder="e.g. Spindle vibration alarm F30002 above 4000 RPM..."
-                    className="w-full rounded-xl border border-zinc-200 bg-zinc-50/70 px-3.5 py-2.5 text-sm text-zinc-950 placeholder:text-zinc-400 outline-none focus:bg-white focus:border-zinc-950 focus:ring-2 focus:ring-zinc-950/10"
+                    className="w-full rounded-xl border border-[#DCEAE6] bg-[#F7FAF9] px-3.5 py-2.5 text-sm text-[#112A26] placeholder:text-[#86A39D] outline-none focus:bg-white focus:border-[#0D9488] focus:ring-2 focus:ring-[#0D9488]/15"
                   />
                 </div>
 
@@ -234,21 +234,21 @@ export default function LandingPage() {
                   <button
                     type="button"
                     onClick={() => goToProtectedFlow('/ai-triage', 'Sign in to run Gemini AI Fault Triage and view repair cost estimates.')}
-                    className="min-h-tap py-3 px-4 rounded-xl border border-zinc-200 bg-white hover:bg-zinc-100 text-zinc-950 text-xs font-semibold transition-colors cursor-pointer flex items-center justify-center gap-2"
+                    className="min-h-tap py-3 px-4 rounded-xl bg-[#0D9488] hover:bg-[#0F766E] text-white text-xs font-bold transition-colors cursor-pointer flex items-center justify-center gap-2"
                   >
-                    <i className="fa-solid fa-wand-magic-sparkles text-emerald-600" aria-hidden="true"></i>
+                    <i className="fa-solid fa-wand-magic-sparkles" aria-hidden="true"></i>
                     <span>Run AI Triage</span>
                   </button>
                   <button
                     type="submit"
-                    className="min-h-tap py-3 px-4 rounded-xl bg-zinc-950 hover:bg-zinc-800 text-white text-xs font-semibold shadow-sm transition-colors cursor-pointer flex items-center justify-center gap-2"
+                    className="min-h-tap py-3 px-4 rounded-xl bg-[#D97706] hover:bg-[#B45309] text-white text-xs font-bold shadow-sm transition-colors cursor-pointer flex items-center justify-center gap-2"
                   >
-                    <i className="fa-solid fa-user-gear text-emerald-400" aria-hidden="true"></i>
+                    <i className="fa-solid fa-user-gear" aria-hidden="true"></i>
                     <span>Book Technician</span>
                   </button>
                 </div>
 
-                <p className="text-[11px] text-zinc-500 text-center">
+                <p className="text-[11px] text-[#526B66] text-center">
                   {signedIn
                     ? 'Signed in — your request dispatches directly from your plant account.'
                     : 'No upfront fee. You will sign in with OTP before confirming dispatch.'}
@@ -261,38 +261,38 @@ export default function LandingPage() {
         {/* 2. HOW IT WORKS */}
         <section id="how-it-works" className="mx-auto max-w-7xl px-4 sm:px-6 py-20 space-y-10">
           <div className="text-center max-w-2xl mx-auto space-y-2">
-            <span className="font-mono text-xs font-semibold uppercase tracking-widest text-emerald-700">How UPTIME Works</span>
-            <h2 className="text-3xl font-display font-black tracking-tight text-zinc-950">From Breakdown to Running Again in 3 Steps</h2>
-            <p className="text-sm text-zinc-500">Built for factory floors, highway logistics, and critical server infrastructure.</p>
+            <span className="font-mono text-xs font-bold uppercase tracking-widest text-[#0D9488]">How UPTIME Works</span>
+            <h2 className="text-3xl font-display font-black tracking-tight text-[#112A26]">From Breakdown to Running Again in 3 Steps</h2>
+            <p className="text-sm text-[#526B66]">Built for factory floors, highway logistics, and critical server infrastructure.</p>
           </div>
 
           <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-            <div className="rounded-2xl bg-white border border-zinc-200/90 p-6 space-y-3 shadow-xs hover:shadow-md transition-shadow">
-              <div className="w-10 h-10 rounded-xl bg-zinc-950 text-white flex items-center justify-center font-mono font-bold text-xs">
+            <div className="rounded-2xl bg-white border border-[#E2ECE9] p-6 space-y-3 shadow-xs hover:shadow-md transition-shadow">
+              <div className="w-10 h-10 rounded-xl bg-[#CCFBF1] text-[#0F766E] flex items-center justify-center font-mono font-bold text-xs">
                 01
               </div>
-              <h3 className="text-base font-display font-bold text-zinc-950">AI Multimodal Diagnosis</h3>
-              <p className="text-sm text-zinc-500 leading-relaxed">
+              <h3 className="text-base font-display font-bold text-[#112A26]">AI Multimodal Diagnosis</h3>
+              <p className="text-sm text-[#526B66] leading-relaxed">
                 Describe the symptom, record machine noise, or enter the controller error code. Gemini AI delivers root-cause probability, 415V LOTO warnings, and cost bounds instantly.
               </p>
             </div>
 
-            <div className="rounded-2xl bg-white border border-zinc-200/90 p-6 space-y-3 shadow-xs hover:shadow-md transition-shadow">
-              <div className="w-10 h-10 rounded-xl bg-zinc-950 text-white flex items-center justify-center font-mono font-bold text-xs">
+            <div className="rounded-2xl bg-white border border-[#E2ECE9] p-6 space-y-3 shadow-xs hover:shadow-md transition-shadow">
+              <div className="w-10 h-10 rounded-xl bg-[#FEF3C7] text-[#B45309] flex items-center justify-center font-mono font-bold text-xs">
                 02
               </div>
-              <h3 className="text-base font-display font-bold text-zinc-950">40/60 Verified Specialist Match</h3>
-              <p className="text-sm text-zinc-500 leading-relaxed">
+              <h3 className="text-base font-display font-bold text-[#112A26]">40/60 Verified Specialist Match</h3>
+              <p className="text-sm text-[#526B66] leading-relaxed">
                 Our PostGIS dispatch engine ranks KYC-verified L2/L3 engineers using 40% proximity + 60% OEM trade skill — excluding fatigued technicians automatically (ISO 45001).
               </p>
             </div>
 
-            <div className="rounded-2xl bg-white border border-zinc-200/90 p-6 space-y-3 shadow-xs hover:shadow-md transition-shadow">
-              <div className="w-10 h-10 rounded-xl bg-emerald-600 text-white flex items-center justify-center font-mono font-bold text-xs">
+            <div className="rounded-2xl bg-white border border-[#E2ECE9] p-6 space-y-3 shadow-xs hover:shadow-md transition-shadow">
+              <div className="w-10 h-10 rounded-xl bg-[#0D9488] text-white flex items-center justify-center font-mono font-bold text-xs">
                 03
               </div>
-              <h3 className="text-base font-display font-bold text-zinc-950">500m OTP Handover &amp; Escrow</h3>
-              <p className="text-sm text-zinc-500 leading-relaxed">
+              <h3 className="text-base font-display font-bold text-[#112A26]">500m OTP Handover &amp; Escrow</h3>
+              <p className="text-sm text-[#526B66] leading-relaxed">
                 Track arrival live on GPS, verify the 6-digit arrival code at your plant gate, pay via 100% protected Razorpay escrow, and receive a 30-day warranty + 18% GST ITC invoice.
               </p>
             </div>
@@ -300,17 +300,17 @@ export default function LandingPage() {
         </section>
 
         {/* 3. CORE PLATFORM FEATURES */}
-        <section id="features" className="bg-white border-y border-zinc-200/80 py-20">
+        <section id="features" className="bg-white border-y border-[#E2ECE9] py-20">
           <div className="mx-auto max-w-7xl px-4 sm:px-6 space-y-10">
             <div className="flex flex-wrap items-end justify-between gap-4">
               <div className="max-w-2xl space-y-2">
-                <span className="font-mono text-xs font-semibold uppercase tracking-widest text-emerald-700">Complete Maintenance Operating System</span>
-                <h2 className="text-3xl font-display font-black tracking-tight text-zinc-950">Everything Your Plant &amp; Fleet Needs in One Portal</h2>
+                <span className="font-mono text-xs font-bold uppercase tracking-widest text-[#0D9488]">Complete Maintenance Operating System</span>
+                <h2 className="text-3xl font-display font-black tracking-tight text-[#112A26]">Everything Your Plant &amp; Fleet Needs in One Portal</h2>
               </div>
               <button
                 type="button"
                 onClick={() => goToProtectedFlow('/dashboard', 'Sign in to access your plant operations dashboard.')}
-                className="text-sm font-semibold text-zinc-950 hover:text-emerald-700 cursor-pointer flex items-center gap-1.5 transition-colors"
+                className="text-sm font-bold text-[#0D9488] hover:text-[#0F766E] cursor-pointer flex items-center gap-1.5 transition-colors"
               >
                 <span>Open Operations Dashboard</span>
                 <i className="fa-solid fa-arrow-right text-xs" aria-hidden="true"></i>
@@ -320,60 +320,60 @@ export default function LandingPage() {
             <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
               {[
                 {
-                  icon: 'fa-brain text-emerald-700 bg-emerald-50 border border-emerald-100',
+                  icon: 'fa-brain text-[#0D9488] bg-[#F0FDFA] border border-[#CCFBF1]',
                   title: 'Gemini AI Fault Triage & Copilot',
                   desc: 'Instant root-cause detection, step-by-step guided self-repair copilot, mandatory 415V electrical safety alerts, and upfront ₹ cost range.',
                   cta: 'Start AI Triage',
                   onClick: () => goToProtectedFlow('/ai-triage', 'Sign in to run Gemini AI Fault Triage on your equipment.'),
                 },
                 {
-                  icon: 'fa-map-location-dot text-zinc-900 bg-zinc-100 border border-zinc-200',
+                  icon: 'fa-map-location-dot text-[#D97706] bg-[#FFFBEB] border border-[#FDE68A]',
                   title: 'Live PostGIS GPS Tracking & OTP',
                   desc: 'Watch your assigned specialist approach in real time with ETA updates, 500m geofence arrival lock, and tamper-proof before/after handover evidence.',
                   cta: 'Book Technician',
                   onClick: () => goToProtectedFlow('/report', 'Sign in to book and track a verified field specialist.'),
                 },
                 {
-                  icon: 'fa-wave-square text-emerald-700 bg-emerald-50 border border-emerald-100',
+                  icon: 'fa-wave-square text-[#0D9488] bg-[#F0FDFA] border border-[#CCFBF1]',
                   title: 'Digital Twin & Acoustic FFT',
                   desc: 'Monitor spindle vibration spectrograms, subsystem health scores, and remaining useful life (RUL) to fix bearings before catastrophic failure.',
                   cta: 'View Digital Twin',
                   onClick: () => goToProtectedFlow('/digital-twin', 'Sign in to view your plant Digital Twin acoustic telemetry.'),
                 },
                 {
-                  icon: 'fa-boxes-stacked text-zinc-900 bg-zinc-100 border border-zinc-200',
+                  icon: 'fa-boxes-stacked text-[#D97706] bg-[#FFFBEB] border border-[#FDE68A]',
                   title: 'OEM Spare Parts Store (60-Min)',
                   desc: 'Order QR-authenticated SKF bearings, Siemens 415V contactors, Bosch DEF injectors, and ABB VFDs with 60-minute cluster runner delivery.',
                   cta: 'Browse Spare Parts',
                   onClick: () => navigate('/marketplace'),
                 },
                 {
-                  icon: 'fa-shield-halved text-emerald-700 bg-emerald-50 border border-emerald-100',
+                  icon: 'fa-shield-halved text-[#0D9488] bg-[#F0FDFA] border border-[#CCFBF1]',
                   title: '30-Day Warranty, Insurance & AMC',
                   desc: 'Every repair includes a 30-day warranty with zero-fee revisit claims, optional ₹15 micro-insurance (₹1L cover), and multi-plant AMC contracts.',
                   cta: 'View Protection Plans',
                   onClick: () => goToProtectedFlow('/protection', 'Sign in to view your warranties, claims, and AMC plans.'),
                 },
                 {
-                  icon: 'fa-book-open text-zinc-900 bg-zinc-100 border border-zinc-200',
+                  icon: 'fa-book-open text-[#D97706] bg-[#FFFBEB] border border-[#FDE68A]',
                   title: '415V Repair Wiki & GST Escrow Wallet',
                   desc: 'Search verified Siemens/Fanuc wiring pinouts, pre-fund your corporate wallet for 1-click SOS dispatch, and download 18% GST ITC invoices.',
                   cta: 'Explore Repair Wiki',
                   onClick: () => navigate('/wiki'),
                 },
               ].map((feat) => (
-                <article key={feat.title} className="rounded-2xl border border-zinc-200/90 bg-[#FAFAFA] p-6 flex flex-col justify-between gap-4 hover:border-zinc-400 hover:bg-white transition-all">
+                <article key={feat.title} className="rounded-2xl border border-[#E2ECE9] bg-[#F7FAF9] p-6 flex flex-col justify-between gap-4 hover:border-[#0D9488] hover:bg-white transition-all">
                   <div className="space-y-3">
                     <div className={`w-10 h-10 rounded-xl flex items-center justify-center text-base ${feat.icon}`} aria-hidden="true">
                       <i className={`fa-solid ${feat.icon.split(' ')[0]}`}></i>
                     </div>
-                    <h3 className="text-base font-display font-bold text-zinc-950">{feat.title}</h3>
-                    <p className="text-sm text-zinc-500 leading-relaxed">{feat.desc}</p>
+                    <h3 className="text-base font-display font-bold text-[#112A26]">{feat.title}</h3>
+                    <p className="text-sm text-[#526B66] leading-relaxed">{feat.desc}</p>
                   </div>
                   <button
                     type="button"
                     onClick={feat.onClick}
-                    className="self-start text-xs font-semibold text-zinc-950 hover:text-emerald-700 flex items-center gap-1.5 cursor-pointer transition-colors"
+                    className="self-start text-xs font-bold text-[#0D9488] hover:text-[#0F766E] flex items-center gap-1.5 cursor-pointer transition-colors"
                   >
                     <span>{feat.cta}</span>
                     <i className="fa-solid fa-arrow-right text-[10px]" aria-hidden="true"></i>
@@ -387,8 +387,8 @@ export default function LandingPage() {
         {/* 4. INDUSTRIES TABS */}
         <section id="industries" className="mx-auto max-w-7xl px-4 sm:px-6 py-20 space-y-8">
           <div className="text-center max-w-2xl mx-auto space-y-2">
-            <span className="font-mono text-xs font-semibold uppercase tracking-widest text-emerald-700">Specialized Verticals</span>
-            <h2 className="text-3xl font-display font-black tracking-tight text-zinc-950">Dedicated Specialists for Every Asset Class</h2>
+            <span className="font-mono text-xs font-bold uppercase tracking-widest text-[#0D9488]">Specialized Verticals</span>
+            <h2 className="text-3xl font-display font-black tracking-tight text-[#112A26]">Dedicated Specialists for Every Asset Class</h2>
           </div>
 
           <div className="flex flex-wrap justify-center gap-2" role="tablist" aria-label="Industries">
@@ -402,8 +402,8 @@ export default function LandingPage() {
                   role="tab"
                   aria-selected={active}
                   onClick={() => setActiveTab(key)}
-                  className={`min-h-[44px] px-5 py-2.5 rounded-xl text-xs sm:text-sm font-semibold flex items-center gap-2 transition-colors cursor-pointer ${
-                    active ? 'bg-zinc-950 text-white shadow-sm' : 'bg-white border border-zinc-200 text-zinc-700 hover:bg-zinc-100'
+                  className={`min-h-[44px] px-5 py-2.5 rounded-xl text-xs sm:text-sm font-bold flex items-center gap-2 transition-colors cursor-pointer ${
+                    active ? 'bg-[#0D9488] text-white shadow-sm' : 'bg-white border border-[#E2ECE9] text-[#4B635E] hover:bg-[#F0FDFA]'
                   }`}
                 >
                   <i className={`fa-solid ${item.icon}`} aria-hidden="true"></i>
@@ -413,29 +413,29 @@ export default function LandingPage() {
             })}
           </div>
 
-          <div className="rounded-3xl bg-white border border-zinc-200 p-7 sm:p-9 grid grid-cols-1 lg:grid-cols-12 gap-8 items-center shadow-xs">
+          <div className="rounded-3xl bg-white border border-[#E2ECE9] p-7 sm:p-9 grid grid-cols-1 lg:grid-cols-12 gap-8 items-center shadow-xs">
             <div className="lg:col-span-7 space-y-4">
               <span className={`inline-block px-3 py-1 rounded-full border font-mono text-xs font-semibold ${sectorInfo.badgeColor}`}>
                 {sectorInfo.mttr}
               </span>
-              <h3 className="text-2xl font-display font-bold text-zinc-950">{sectorInfo.headline}</h3>
-              <p className="text-sm text-zinc-500 leading-relaxed">{sectorInfo.desc}</p>
+              <h3 className="text-2xl font-display font-bold text-[#112A26]">{sectorInfo.headline}</h3>
+              <p className="text-sm text-[#526B66] leading-relaxed">{sectorInfo.desc}</p>
               <button
                 type="button"
                 onClick={() => {
                   setHeroSector(activeTab);
                   goToProtectedFlow('/report', `Sign in to dispatch a certified ${sectorInfo.label} specialist.`);
                 }}
-                className="min-h-tap px-5 py-3 rounded-xl bg-zinc-950 hover:bg-zinc-800 text-white text-xs sm:text-sm font-semibold cursor-pointer inline-flex items-center gap-2 transition-colors"
+                className="min-h-tap px-5 py-3 rounded-xl bg-[#0D9488] hover:bg-[#0F766E] text-white text-xs sm:text-sm font-bold cursor-pointer inline-flex items-center gap-2 transition-colors"
               >
                 <span>Request {sectorInfo.label} Engineer</span>
-                <i className="fa-solid fa-arrow-right text-xs text-emerald-400" aria-hidden="true"></i>
+                <i className="fa-solid fa-arrow-right text-xs" aria-hidden="true"></i>
               </button>
             </div>
             <div className="lg:col-span-5 grid grid-cols-1 sm:grid-cols-2 gap-3">
               {sectorInfo.examples.map((ex) => (
-                <div key={ex} className="p-4 rounded-2xl bg-zinc-50 border border-zinc-200/80 flex items-center gap-2.5 text-xs font-semibold text-zinc-800">
-                  <i className="fa-solid fa-circle-check text-emerald-600 shrink-0" aria-hidden="true"></i>
+                <div key={ex} className="p-4 rounded-2xl bg-[#F0FDFA]/70 border border-[#CCFBF1] flex items-center gap-2.5 text-xs font-semibold text-[#112A26]">
+                  <i className="fa-solid fa-circle-check text-[#0D9488] shrink-0" aria-hidden="true"></i>
                   <span>{ex}</span>
                 </div>
               ))}
@@ -443,78 +443,78 @@ export default function LandingPage() {
           </div>
         </section>
 
-        {/* 5. PRICING */}
-        <section id="pricing" className="bg-white border-y border-zinc-200/80 py-20">
+        {/* 5. PRICING (100% LIGHT & AIRY — ZERO BLACK CARDS!) */}
+        <section id="pricing" className="bg-white border-y border-[#E2ECE9] py-20">
           <div className="mx-auto max-w-7xl px-4 sm:px-6 space-y-10">
             <div className="text-center max-w-2xl mx-auto space-y-2">
-              <span className="font-mono text-xs font-semibold uppercase tracking-widest text-emerald-700">Transparent Pricing</span>
-              <h2 className="text-3xl font-display font-black tracking-tight text-zinc-950">Start Free or Lock Guaranteed 15-Minute SLAs</h2>
+              <span className="font-mono text-xs font-bold uppercase tracking-widest text-[#0D9488]">Transparent Pricing</span>
+              <h2 className="text-3xl font-display font-black tracking-tight text-[#112A26]">Start Free or Lock Guaranteed 15-Minute SLAs</h2>
             </div>
 
             <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-              <div className="rounded-3xl border border-zinc-200 bg-[#FAFAFA] p-7 flex flex-col justify-between space-y-6">
+              <div className="rounded-3xl border border-[#E2ECE9] bg-[#F7FAF9] p-7 flex flex-col justify-between space-y-6">
                 <div className="space-y-3">
-                  <div className="font-mono text-xs font-semibold text-zinc-500 uppercase">Pay-Per-Repair</div>
-                  <div className="text-3xl font-display font-black text-zinc-950">
-                    ₹0 <span className="text-sm font-normal text-zinc-500">/ month</span>
+                  <div className="font-mono text-xs font-bold text-[#526B66] uppercase">Pay-Per-Repair</div>
+                  <div className="text-3xl font-display font-black text-[#112A26]">
+                    ₹0 <span className="text-sm font-normal text-[#526B66]">/ month</span>
                   </div>
-                  <p className="text-xs text-zinc-500">Ideal for single-machine workshops and individual vehicle owners.</p>
-                  <ul className="space-y-2 pt-3 text-xs text-zinc-700">
-                    <li className="flex items-center gap-2"><i className="fa-solid fa-check text-emerald-600" aria-hidden="true"></i>Free Gemini AI Fault Triage &amp; Copilot</li>
-                    <li className="flex items-center gap-2"><i className="fa-solid fa-check text-emerald-600" aria-hidden="true"></i>100% Escrow payment protection</li>
-                    <li className="flex items-center gap-2"><i className="fa-solid fa-check text-emerald-600" aria-hidden="true"></i>30-Day Repair Warranty on every job</li>
-                    <li className="flex items-center gap-2"><i className="fa-solid fa-check text-emerald-600" aria-hidden="true"></i>18% GST ITC invoices</li>
+                  <p className="text-xs text-[#526B66]">Ideal for single-machine workshops and individual vehicle owners.</p>
+                  <ul className="space-y-2 pt-3 text-xs text-[#2B423E]">
+                    <li className="flex items-center gap-2"><i className="fa-solid fa-check text-[#0D9488]" aria-hidden="true"></i>Free Gemini AI Fault Triage &amp; Copilot</li>
+                    <li className="flex items-center gap-2"><i className="fa-solid fa-check text-[#0D9488]" aria-hidden="true"></i>100% Escrow payment protection</li>
+                    <li className="flex items-center gap-2"><i className="fa-solid fa-check text-[#0D9488]" aria-hidden="true"></i>30-Day Repair Warranty on every job</li>
+                    <li className="flex items-center gap-2"><i className="fa-solid fa-check text-[#0D9488]" aria-hidden="true"></i>18% GST ITC invoices</li>
                   </ul>
                 </div>
-                <Link to="/signup" className="w-full py-3 rounded-xl border border-zinc-300 bg-white hover:bg-zinc-100 text-center text-xs font-semibold text-zinc-950 transition-colors">
+                <Link to="/signup" className="w-full py-3 rounded-xl border border-[#CCE5DF] bg-white hover:bg-[#F0FDFA] text-center text-xs font-bold text-[#0F766E] transition-colors">
                   Create Free Account
                 </Link>
               </div>
 
-              <div className="hero-carbon-glow rounded-3xl border border-zinc-800 text-white p-7 flex flex-col justify-between space-y-6 shadow-2xl ring-1 ring-emerald-500/30">
+              <div className="rounded-3xl border-2 border-[#0D9488] bg-gradient-to-b from-[#F0FDFA] to-white p-7 flex flex-col justify-between space-y-6 shadow-xl shadow-teal-900/10">
                 <div className="space-y-3">
                   <div className="flex items-center justify-between">
-                    <span className="font-mono text-xs font-semibold text-emerald-400 uppercase">UPTIME Pro Pass</span>
-                    <span className="px-2.5 py-0.5 rounded-full bg-emerald-500/15 text-emerald-400 border border-emerald-500/30 font-mono text-[10px] font-bold">MOST POPULAR</span>
+                    <span className="font-mono text-xs font-bold text-[#0F766E] uppercase">UPTIME Pro Pass</span>
+                    <span className="px-2.5 py-0.5 rounded-full bg-[#0D9488] text-white font-mono text-[10px] font-bold">MOST POPULAR</span>
                   </div>
-                  <div className="text-3xl font-display font-black">
-                    ₹999 <span className="text-sm font-normal text-zinc-400">/ month</span>
+                  <div className="text-3xl font-display font-black text-[#112A26]">
+                    ₹999 <span className="text-sm font-normal text-[#526B66]">/ month</span>
                   </div>
-                  <p className="text-xs text-zinc-400">Built for MSME factories and active commercial fleets.</p>
-                  <ul className="space-y-2 pt-3 text-xs text-zinc-200">
-                    <li className="flex items-center gap-2"><i className="fa-solid fa-check text-emerald-400" aria-hidden="true"></i>₹0 Platform booking &amp; express runner fees</li>
-                    <li className="flex items-center gap-2"><i className="fa-solid fa-check text-emerald-400" aria-hidden="true"></i>Priority 15-Minute Emergency SOS SLA</li>
-                    <li className="flex items-center gap-2"><i className="fa-solid fa-check text-emerald-400" aria-hidden="true"></i>5 Free Digital Twin Acoustic FFT slots</li>
-                    <li className="flex items-center gap-2"><i className="fa-solid fa-check text-emerald-400" aria-hidden="true"></i>Pre-funded Corporate Wallet + 1-click dispatch</li>
+                  <p className="text-xs text-[#526B66]">Built for MSME factories and active commercial fleets.</p>
+                  <ul className="space-y-2 pt-3 text-xs text-[#112A26]">
+                    <li className="flex items-center gap-2"><i className="fa-solid fa-check text-[#0D9488]" aria-hidden="true"></i>₹0 Platform booking &amp; express runner fees</li>
+                    <li className="flex items-center gap-2"><i className="fa-solid fa-check text-[#0D9488]" aria-hidden="true"></i>Priority 15-Minute Emergency SOS SLA</li>
+                    <li className="flex items-center gap-2"><i className="fa-solid fa-check text-[#0D9488]" aria-hidden="true"></i>5 Free Digital Twin Acoustic FFT slots</li>
+                    <li className="flex items-center gap-2"><i className="fa-solid fa-check text-[#0D9488]" aria-hidden="true"></i>Pre-funded Corporate Wallet + 1-click dispatch</li>
                   </ul>
                 </div>
                 <button
                   type="button"
                   onClick={() => goToProtectedFlow('/wallet', 'Sign in to activate your 30-day free UPTIME Pro Pass trial.')}
-                  className="w-full py-3 rounded-xl bg-white hover:bg-zinc-200 text-zinc-950 text-xs font-bold cursor-pointer transition-colors"
+                  className="w-full py-3 rounded-xl bg-[#D97706] hover:bg-[#B45309] text-white text-xs font-bold cursor-pointer transition-colors shadow-sm"
                 >
                   Start 30-Day Free Trial
                 </button>
               </div>
 
-              <div className="rounded-3xl border border-zinc-200 bg-[#FAFAFA] p-7 flex flex-col justify-between space-y-6">
+              <div className="rounded-3xl border border-[#E2ECE9] bg-[#F7FAF9] p-7 flex flex-col justify-between space-y-6">
                 <div className="space-y-3">
-                  <div className="font-mono text-xs font-semibold text-zinc-500 uppercase">Enterprise Multi-Plant AMC</div>
-                  <div className="text-3xl font-display font-black text-zinc-950">
-                    Custom <span className="text-sm font-normal text-zinc-500">/ plant</span>
+                  <div className="font-mono text-xs font-bold text-[#526B66] uppercase">Enterprise Multi-Plant AMC</div>
+                  <div className="text-3xl font-display font-black text-[#112A26]">
+                    Custom <span className="text-sm font-normal text-[#526B66]">/ plant</span>
                   </div>
-                  <p className="text-xs text-zinc-500">For multi-facility industrial estates and 50+ vehicle fleets.</p>
-                  <ul className="space-y-2 pt-3 text-xs text-zinc-700">
-                    <li className="flex items-center gap-2"><i className="fa-solid fa-check text-emerald-600" aria-hidden="true"></i>Dedicated L3 cluster lead engineer</li>
-                    <li className="flex items-center gap-2"><i className="fa-solid fa-check text-emerald-600" aria-hidden="true"></i>Quarterly thermography &amp; acoustic audits</li>
-                    <li className="flex items-center gap-2"><i className="fa-solid fa-check text-emerald-600" aria-hidden="true"></i>Pre-stocked critical OEM spares at cluster depot</li>
-                    <li className="flex items-center gap-2"><i className="fa-solid fa-check text-emerald-600" aria-hidden="true"></i>PO-based Net-30 corporate billing</li>
+                  <p className="text-xs text-[#526B66]">For multi-facility industrial estates and 50+ vehicle fleets.</p>
+                  <ul className="space-y-2 pt-3 text-xs text-[#2B423E]">
+                    <li className="flex items-center gap-2"><i className="fa-solid fa-check text-[#0D9488]" aria-hidden="true"></i>Dedicated L3 cluster lead engineer</li>
+                    <li className="flex items-center gap-2"><i className="fa-solid fa-check text-[#0D9488]" aria-hidden="true"></i>Quarterly thermography &amp; acoustic audits</li>
+                    <li className="flex items-center gap-2"><i className="fa-solid fa-check text-[#0D9488]" aria-hidden="true"></i>Pre-stocked critical OEM spares at cluster depot</li>
+                    <li className="flex items-center gap-2"><i className="fa-solid fa-check text-[#0D9488]" aria-hidden="true"></i>PO-based Net-30 corporate billing</li>
                   </ul>
                 </div>
                 <button
                   type="button"
                   onClick={() => goToProtectedFlow('/protection', 'Sign in to configure multi-plant Annual Maintenance Contracts.')}
-                  className="w-full py-3 rounded-xl bg-zinc-950 hover:bg-zinc-800 text-white text-xs font-semibold cursor-pointer transition-colors"
+                  className="w-full py-3 rounded-xl bg-[#0D9488] hover:bg-[#0F766E] text-white text-xs font-bold cursor-pointer transition-colors"
                 >
                   Configure AMC Plan
                 </button>
@@ -525,45 +525,45 @@ export default function LandingPage() {
 
         {/* 6. TESTIMONIALS */}
         <section className="mx-auto max-w-7xl px-4 sm:px-6 py-20">
-          <div className="rounded-3xl bg-white border border-zinc-200 p-8 sm:p-10 shadow-xs space-y-6">
+          <div className="rounded-3xl bg-white border border-[#CCFBF1] p-8 sm:p-10 shadow-sm space-y-6">
             <div className="flex flex-wrap items-center justify-between gap-3">
               <div>
-                <span className="font-mono text-xs font-semibold uppercase tracking-widest text-emerald-700">Verified Plant Outcomes</span>
-                <h2 className="text-2xl font-display font-bold text-zinc-950 mt-1">Trusted Across Peenya, Whitefield &amp; E-City</h2>
+                <span className="font-mono text-xs font-bold uppercase tracking-widest text-[#0D9488]">Verified Plant Outcomes</span>
+                <h2 className="text-2xl font-display font-bold text-[#112A26] mt-1">Trusted Across Peenya, Whitefield &amp; E-City</h2>
               </div>
               <div className="flex items-center gap-2">
                 <button
                   type="button"
                   aria-label="Previous testimonial"
                   onClick={() => setTestimonialIdx((i) => (i - 1 + TESTIMONIALS.length) % TESTIMONIALS.length)}
-                  className="w-10 h-10 rounded-xl border border-zinc-200 bg-white hover:bg-zinc-950 hover:text-white flex items-center justify-center text-zinc-700 cursor-pointer transition-colors"
+                  className="w-10 h-10 rounded-xl border border-[#CCE5DF] bg-white hover:bg-[#0D9488] hover:text-white flex items-center justify-center text-[#0F766E] cursor-pointer transition-colors"
                 >
                   <i className="fa-solid fa-chevron-left text-xs" aria-hidden="true"></i>
                 </button>
-                <span className="font-mono text-xs text-zinc-600 font-semibold px-1">
+                <span className="font-mono text-xs text-[#526B66] font-semibold px-1">
                   {testimonialIdx + 1} / {TESTIMONIALS.length}
                 </span>
                 <button
                   type="button"
                   aria-label="Next testimonial"
                   onClick={() => setTestimonialIdx((i) => (i + 1) % TESTIMONIALS.length)}
-                  className="w-10 h-10 rounded-xl border border-zinc-200 bg-white hover:bg-zinc-950 hover:text-white flex items-center justify-center text-zinc-700 cursor-pointer transition-colors"
+                  className="w-10 h-10 rounded-xl border border-[#CCE5DF] bg-white hover:bg-[#0D9488] hover:text-white flex items-center justify-center text-[#0F766E] cursor-pointer transition-colors"
                 >
                   <i className="fa-solid fa-chevron-right text-xs" aria-hidden="true"></i>
                 </button>
               </div>
             </div>
 
-            <blockquote className="text-lg sm:text-xl font-medium text-zinc-800 leading-relaxed max-w-4xl">
+            <blockquote className="text-lg sm:text-xl font-medium text-[#112A26] leading-relaxed max-w-4xl">
               &ldquo;{currentTestimonial.quote}&rdquo;
             </blockquote>
 
-            <div className="flex flex-wrap items-center justify-between gap-3 pt-4 border-t border-zinc-100">
+            <div className="flex flex-wrap items-center justify-between gap-3 pt-4 border-t border-[#E2ECE9]">
               <div>
-                <div className="text-sm font-display font-bold text-zinc-950">{currentTestimonial.author}</div>
-                <div className="text-xs text-zinc-500">{currentTestimonial.role}</div>
+                <div className="text-sm font-display font-bold text-[#112A26]">{currentTestimonial.author}</div>
+                <div className="text-xs text-[#526B66]">{currentTestimonial.role}</div>
               </div>
-              <span className="px-3.5 py-1.5 rounded-full bg-emerald-50 border border-emerald-200 text-emerald-800 font-mono text-xs font-semibold">
+              <span className="px-3.5 py-1.5 rounded-full bg-[#FEF3C7] border border-[#FDE68A] text-[#B45309] font-mono text-xs font-bold">
                 {currentTestimonial.metric}
               </span>
             </div>

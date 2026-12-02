@@ -10,7 +10,7 @@ export function HybridLayout() {
     return <OwnerLayout />;
   }
   return (
-    <div className="min-h-screen bg-[#FAFAFA] flex flex-col">
+    <div className="min-h-screen bg-[#F7FAF9] flex flex-col">
       <PublicHeader />
       <main className="flex-1 mx-auto w-full max-w-7xl px-4 sm:px-6 py-8">
         <Outlet />

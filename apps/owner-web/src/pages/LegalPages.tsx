@@ -4,12 +4,12 @@ import { useOwnerStore } from '../store/ownerStore';
 
 export function TermsPage() {
   return (
-    <div className="min-h-screen bg-[#FAFAFA] flex flex-col">
+    <div className="min-h-screen bg-[#F7FAF9] flex flex-col">
       <PublicHeader />
       <main className="flex-1 mx-auto w-full max-w-4xl px-4 sm:px-6 py-10">
         <article className="rounded-3xl bg-white border border-slate-200 p-8 shadow-sm space-y-6">
           <div className="border-b border-slate-100 pb-4">
-            <span className="font-mono text-xs font-bold text-zinc-950 uppercase">Legal &amp; SLA Charter</span>
+            <span className="font-mono text-xs font-bold text-[#112A26] uppercase">Legal &amp; SLA Charter</span>
             <h1 className="text-3xl font-display font-black text-slate-900 mt-1">Terms of Service &amp; Escrow Charter</h1>
             <p className="text-xs text-slate-500 mt-1">Effective November 2026 • UPTIME Industrial Technologies Pvt. Ltd.</p>
           </div>
@@ -38,7 +38,7 @@ export function PrivacyPage() {
   const { setCookieModalOpen } = useOwnerStore();
 
   return (
-    <div className="min-h-screen bg-[#FAFAFA] flex flex-col">
+    <div className="min-h-screen bg-[#F7FAF9] flex flex-col">
       <PublicHeader />
       <main className="flex-1 mx-auto w-full max-w-4xl px-4 sm:px-6 py-10">
         <article className="rounded-3xl bg-white border border-slate-200 p-8 shadow-sm space-y-6">
@@ -58,7 +58,7 @@ export function PrivacyPage() {
               <button
                 type="button"
                 onClick={() => setCookieModalOpen(true)}
-                className="mt-2 px-4 py-2 rounded-xl bg-[#09090B] hover:bg-black text-white text-xs font-bold cursor-pointer"
+                className="mt-2 px-4 py-2 rounded-xl bg-[#0D9488] hover:bg-[#0F766E] text-white text-xs font-bold cursor-pointer"
               >
                 Update Cookie Preferences
               </button>
@@ -73,17 +73,17 @@ export function PrivacyPage() {
 
 export function NotFoundPage() {
   return (
-    <div className="min-h-screen bg-[#FAFAFA] flex flex-col">
+    <div className="min-h-screen bg-[#F7FAF9] flex flex-col">
       <PublicHeader />
       <main className="flex-1 mx-auto max-w-lg px-4 py-20 text-center space-y-4 flex flex-col items-center justify-center">
         <span className="px-3 py-1 rounded-full bg-slate-100 text-slate-700 font-mono text-xs font-bold">404 • PAGE NOT FOUND</span>
         <h1 className="text-3xl font-display font-black text-slate-900">We couldn&apos;t find that page</h1>
         <p className="text-sm text-slate-600">The link may have moved or expired. Return to UPTIME Home or report a machine breakdown immediately.</p>
         <div className="flex flex-wrap gap-3 pt-2">
-          <Link to="/" className="px-5 py-3 rounded-xl bg-[#09090B] hover:bg-black text-white text-xs font-bold">
+          <Link to="/" className="px-5 py-3 rounded-xl bg-[#0D9488] hover:bg-[#0F766E] text-white text-xs font-bold">
             Go to Home
           </Link>
-          <Link to="/report" className="px-5 py-3 rounded-xl bg-zinc-950 hover:bg-zinc-800 text-white text-xs font-bold">
+          <Link to="/report" className="px-5 py-3 rounded-xl bg-[#0D9488] hover:bg-[#0F766E] text-white text-xs font-bold">
             Book Emergency Repair
           </Link>
         </div>

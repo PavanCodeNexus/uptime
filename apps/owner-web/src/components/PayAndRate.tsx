@@ -27,14 +27,14 @@ export function PayCard({ job }: { job: Job }) {
       </div>
       <p className="text-xs text-slate-600">
         Work completed: <strong className="text-slate-900">{job.workDoneSummary ?? '-'}</strong>. Total{' '}
-        <strong className="font-mono text-zinc-950">{formatINR(job.totalAmount)}</strong> (incl. 18% GST).
+        <strong className="font-mono text-[#112A26]">{formatINR(job.totalAmount)}</strong> (incl. 18% GST).
       </p>
       {pay.isError && <Notice tone="danger">{errorMessage(pay.error)}</Notice>}
       {done ? (
         <Notice tone="success">Payment received and secured in UPTIME Escrow until handover verification completes.</Notice>
       ) : (
         <div className="space-y-2">
-          <Button onClick={() => pay.mutate()} loading={pay.isPending} className="bg-[#09090B] hover:bg-zinc-800">
+          <Button onClick={() => pay.mutate()} loading={pay.isPending} className="bg-[#0D9488] hover:bg-[#0F766E]">
             <i className="fa-solid fa-lock"></i>
             Pay {formatINR(job.totalAmount)} via Escrow
           </Button>

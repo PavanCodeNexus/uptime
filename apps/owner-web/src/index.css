@@ -5,36 +5,36 @@
 @tailwind utilities;
 
 :root {
-  --owner-carbon: #09090B;
-  --owner-carbon-surface: #111113;
-  --owner-carbon-elevated: #18181B;
-  --owner-canvas: #FAFAFA;
+  --owner-teal: #0D9488;
+  --owner-teal-deep: #0F766E;
+  --owner-teal-soft: #F0FDFA;
+  --owner-amber: #D97706;
+  --owner-amber-deep: #B45309;
+  --owner-amber-soft: #FFFBEB;
+  --owner-canvas: #F7FAF9;
   --owner-card: #FFFFFF;
-  --owner-border: #E4E4E7;
-  --owner-ink: #09090B;
-  --owner-muted: #52525B;
-  --owner-emerald: #10B981;
-  --owner-emerald-deep: #059669;
-  --owner-sos: #DC2626;
+  --owner-border: #E2ECE9;
+  --owner-ink: #112A26;
+  --owner-muted: #526B66;
 }
 
 body {
-  background-color: #FAFAFA;
-  color: #09090B;
+  background-color: #F7FAF9;
+  color: #112A26;
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
 }
 
 ::selection {
-  background-color: #18181B;
-  color: #FFFFFF;
+  background-color: #CCFBF1;
+  color: #112A26;
 }
 
-.hero-carbon-glow {
-  background-color: #09090B;
-  background-image:
-    radial-gradient(ellipse 75% 55% at 50% -15%, rgba(16, 185, 129, 0.14), transparent 65%),
-    radial-gradient(ellipse 45% 40% at 85% 15%, rgba(255, 255, 255, 0.05), transparent 60%);
+.hero-light-mint {
+  background:
+    radial-gradient(ellipse 65% 55% at 15% 0%, rgba(20, 184, 166, 0.14), transparent 65%),
+    radial-gradient(ellipse 55% 45% at 90% 10%, rgba(245, 158, 11, 0.11), transparent 60%),
+    linear-gradient(180deg, #F0FDFA 0%, #FFFFFF 100%);
 }
 
 @media (prefers-reduced-motion: reduce) {
