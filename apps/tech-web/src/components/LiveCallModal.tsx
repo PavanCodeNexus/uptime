@@ -140,7 +140,7 @@ export default function LiveCallModal({
               {peerName} — <span className="font-normal text-[#CBE0DD]">{assetName}</span>
             </h2>
           </div>
-          <span className="rounded-full border border-[#1E5C5C] bg-[#0F4C4C] px-3 py-1 font-mono text-[10px] text-[#CBE0DD]">
+          <span className="rounded-full border border-[#1E5C5C] bg-[#0D9488] px-3 py-1 font-mono text-[10px] text-[#CBE0DD]">
             {channel}
           </span>
         </div>
@@ -155,7 +155,7 @@ export default function LiveCallModal({
           />
           {(cameraOff || mode === 'AUDIO' || cameraError) && (
             <div className="flex flex-col items-center gap-3 px-6 text-center">
-              <div className="flex h-20 w-20 items-center justify-center rounded-full bg-[#D96B27] text-2xl font-black text-white shadow-lg">
+              <div className="flex h-20 w-20 items-center justify-center rounded-full bg-[#D97706] text-2xl font-black text-white shadow-lg">
                 {peerName.slice(0, 2).toUpperCase()}
               </div>
               <p className="font-display text-lg font-bold text-white">{peerName}</p>
@@ -175,7 +175,7 @@ export default function LiveCallModal({
             type="button"
             onClick={toggleMute}
             className={`cursor-pointer rounded-xl px-4 py-2.5 text-xs font-bold ${
-              muted ? 'bg-[#D96B27] text-white' : 'bg-[#0F4C4C] text-white hover:bg-[#146060]'
+              muted ? 'bg-[#D97706] text-white' : 'bg-[#0D9488] text-white hover:bg-[#146060]'
             }`}
           >
             {muted ? 'Unmute Mic' : 'Mute Mic'}
@@ -184,7 +184,7 @@ export default function LiveCallModal({
             type="button"
             onClick={toggleCamera}
             className={`cursor-pointer rounded-xl px-4 py-2.5 text-xs font-bold ${
-              cameraOff ? 'bg-[#D96B27] text-white' : 'bg-[#0F4C4C] text-white hover:bg-[#146060]'
+              cameraOff ? 'bg-[#D97706] text-white' : 'bg-[#0D9488] text-white hover:bg-[#146060]'
             }`}
           >
             {cameraOff ? 'Turn Camera On' : 'Turn Camera Off'}

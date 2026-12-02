@@ -121,16 +121,16 @@ export default function VerificationPage() {
   return (
     <div className="space-y-6">
       <div>
-        <span className="inline-flex rounded-full border border-[#E2EAE7] bg-white px-3 py-1 font-mono text-[10px] font-bold uppercase tracking-[0.14em] text-[#0F4C4C]">
+        <span className="inline-flex rounded-full border border-[#E2ECE9] bg-white px-3 py-1 font-mono text-[10px] font-bold uppercase tracking-[0.14em] text-[#0F766E]">
           Trust, Aadhaar e-KYC &amp; Licensing
         </span>
-        <h1 className="mt-2 font-display text-2xl font-bold text-[#102020] sm:text-3xl">
+        <h1 className="mt-2 font-display text-2xl font-bold text-[#112A26] sm:text-3xl">
           Aadhaar e-KYC &amp; Electrical Permits
         </h1>
       </div>
 
       {/* Tier & Soulbound Credential Banner */}
-      <section className="rounded-2xl bg-[#0F4C4C] p-6 text-white flex flex-wrap items-center justify-between gap-4">
+      <section className="rounded-2xl bg-[#0D9488] p-6 text-white flex flex-wrap items-center justify-between gap-4">
         <div>
           <p className="font-mono text-[10px] font-bold uppercase tracking-[0.16em] text-[#10B981]">
             VERIFIED SPECIALIST CREDENTIAL
@@ -149,14 +149,14 @@ export default function VerificationPage() {
       <section className="tech-card p-6 space-y-4">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <div>
-            <h2 className="font-display text-lg font-bold text-[#102020]">
+            <h2 className="font-display text-lg font-bold text-[#112A26]">
               Identity Verification — Aadhaar e-KYC (DPDP Act 2023 Compliant)
             </h2>
-            <p className="text-xs text-[#556868]">
+            <p className="text-xs text-[#526B66]">
               Full 12-digit Aadhaar numbers are automatically blocked; only DigiLocker tokens and masked last-4 digits are stored.
             </p>
           </div>
-          <span className="rounded-full bg-[#EBF3F2] px-3 py-1 font-mono text-[10px] font-bold text-[#0F4C4C]">
+          <span className="rounded-full bg-[#F0FDFA] px-3 py-1 font-mono text-[10px] font-bold text-[#0F766E]">
             {[digiLockerDone, selfieDone, upiDone].filter(Boolean).length} / 3 STEPS VERIFIED
           </span>
         </div>
@@ -174,48 +174,48 @@ export default function VerificationPage() {
 
         <div className="grid gap-4 lg:grid-cols-3">
           {/* Step 1: DigiLocker Aadhaar e-KYC */}
-          <form onSubmit={handleDigiLockerAadhaar} className="rounded-xl border border-[#E2EAE7] bg-[#F4F7F6] p-4 space-y-3">
+          <form onSubmit={handleDigiLockerAadhaar} className="rounded-xl border border-[#E2ECE9] bg-[#F7FAF9] p-4 space-y-3">
             <div className="flex items-center justify-between">
-              <span className="font-mono text-[10px] font-bold uppercase text-[#0F4C4C]">Step 1 • DigiLocker</span>
-              <span className={`font-mono text-[10px] font-bold ${digiLockerDone ? 'text-[#065F46]' : 'text-[#D96B27]'}`}>
+              <span className="font-mono text-[10px] font-bold uppercase text-[#0F766E]">Step 1 • DigiLocker</span>
+              <span className={`font-mono text-[10px] font-bold ${digiLockerDone ? 'text-[#065F46]' : 'text-[#D97706]'}`}>
                 {digiLockerDone ? 'VERIFIED' : 'ACTION'}
               </span>
             </div>
-            <p className="text-xs font-bold text-[#102020]">Aadhaar e-KYC + PAN</p>
+            <p className="text-xs font-bold text-[#112A26]">Aadhaar e-KYC + PAN</p>
             <input
               type="text"
               value={aadhaarLast4}
               onChange={(e) => setAadhaarLast4(e.target.value)}
               placeholder="Masked: XXXX-XXXX-4829"
-              className="w-full rounded-lg border border-[#E2EAE7] bg-white px-3 py-2 font-mono text-xs text-[#102020] outline-none focus:border-[#0F4C4C]"
+              className="w-full rounded-lg border border-[#E2ECE9] bg-white px-3 py-2 font-mono text-xs text-[#112A26] outline-none focus:border-[#0D9488]"
             />
             <input
               type="text"
               value={panNumber}
               onChange={(e) => setPanNumber(e.target.value.toUpperCase().slice(0, 10))}
               placeholder="PAN (Optional, e.g. ABCDE1234F)"
-              className="w-full rounded-lg border border-[#E2EAE7] bg-white px-3 py-2 font-mono text-xs text-[#102020] outline-none focus:border-[#0F4C4C]"
+              className="w-full rounded-lg border border-[#E2ECE9] bg-white px-3 py-2 font-mono text-xs text-[#112A26] outline-none focus:border-[#0D9488]"
             />
             <button
               type="submit"
               disabled={kycBusy}
-              className="w-full cursor-pointer rounded-lg bg-[#0F4C4C] py-2 text-xs font-bold text-white hover:bg-[#0A3535] disabled:opacity-60"
+              className="w-full cursor-pointer rounded-lg bg-[#0D9488] py-2 text-xs font-bold text-white hover:bg-[#0F766E] disabled:opacity-60"
             >
               {digiLockerDone ? 'Re-Verify Aadhaar e-KYC' : 'Verify via DigiLocker'}
             </button>
           </form>
 
           {/* Step 2: Selfie Liveness */}
-          <div className="rounded-xl border border-[#E2EAE7] bg-[#F4F7F6] p-4 flex flex-col justify-between space-y-3">
+          <div className="rounded-xl border border-[#E2ECE9] bg-[#F7FAF9] p-4 flex flex-col justify-between space-y-3">
             <div className="space-y-2">
               <div className="flex items-center justify-between">
-                <span className="font-mono text-[10px] font-bold uppercase text-[#0F4C4C]">Step 2 • Biometric</span>
-                <span className={`font-mono text-[10px] font-bold ${selfieDone ? 'text-[#065F46]' : 'text-[#D96B27]'}`}>
+                <span className="font-mono text-[10px] font-bold uppercase text-[#0F766E]">Step 2 • Biometric</span>
+                <span className={`font-mono text-[10px] font-bold ${selfieDone ? 'text-[#065F46]' : 'text-[#D97706]'}`}>
                   {selfieDone ? 'VERIFIED' : 'PENDING'}
                 </span>
               </div>
-              <p className="text-xs font-bold text-[#102020]">Selfie Liveness Match</p>
-              <p className="text-[11px] leading-relaxed text-[#556868]">
+              <p className="text-xs font-bold text-[#112A26]">Selfie Liveness Match</p>
+              <p className="text-[11px] leading-relaxed text-[#526B66]">
                 Matches live camera selfie against UIDAI DigiLocker Aadhaar photograph to prevent impersonation on 415V sites.
               </p>
             </div>
@@ -223,35 +223,35 @@ export default function VerificationPage() {
               type="button"
               disabled={kycBusy}
               onClick={() => void handleSelfieLiveness()}
-              className="w-full cursor-pointer rounded-lg bg-[#0F4C4C] py-2 text-xs font-bold text-white hover:bg-[#0A3535] disabled:opacity-60"
+              className="w-full cursor-pointer rounded-lg bg-[#0D9488] py-2 text-xs font-bold text-white hover:bg-[#0F766E] disabled:opacity-60"
             >
               {selfieDone ? 'Liveness Confirmed' : 'Run Selfie Liveness Check'}
             </button>
           </div>
 
           {/* Step 3: UPI Penny-Drop */}
-          <div className="rounded-xl border border-[#E2EAE7] bg-[#F4F7F6] p-4 flex flex-col justify-between space-y-3">
+          <div className="rounded-xl border border-[#E2ECE9] bg-[#F7FAF9] p-4 flex flex-col justify-between space-y-3">
             <div className="space-y-2">
               <div className="flex items-center justify-between">
-                <span className="font-mono text-[10px] font-bold uppercase text-[#0F4C4C]">Step 3 • Bank / IMPS</span>
-                <span className={`font-mono text-[10px] font-bold ${upiDone ? 'text-[#065F46]' : 'text-[#D96B27]'}`}>
+                <span className="font-mono text-[10px] font-bold uppercase text-[#0F766E]">Step 3 • Bank / IMPS</span>
+                <span className={`font-mono text-[10px] font-bold ${upiDone ? 'text-[#065F46]' : 'text-[#D97706]'}`}>
                   {upiDone ? 'VERIFIED' : 'PENDING'}
                 </span>
               </div>
-              <p className="text-xs font-bold text-[#102020]">UPI Penny-Drop Verification</p>
+              <p className="text-xs font-bold text-[#112A26]">UPI Penny-Drop Verification</p>
               <input
                 type="text"
                 value={upiId}
                 onChange={(e) => setUpiId(e.target.value)}
                 placeholder="specialist@okaxis"
-                className="w-full rounded-lg border border-[#E2EAE7] bg-white px-3 py-2 font-mono text-xs text-[#102020] outline-none focus:border-[#0F4C4C]"
+                className="w-full rounded-lg border border-[#E2ECE9] bg-white px-3 py-2 font-mono text-xs text-[#112A26] outline-none focus:border-[#0D9488]"
               />
             </div>
             <button
               type="button"
               disabled={kycBusy}
               onClick={() => void handleUpiPennyDrop()}
-              className="w-full cursor-pointer rounded-lg bg-[#D96B27] py-2 text-xs font-bold text-white hover:opacity-95 disabled:opacity-60"
+              className="w-full cursor-pointer rounded-lg bg-[#D97706] py-2 text-xs font-bold text-white hover:opacity-95 disabled:opacity-60"
             >
               {upiDone ? 'UPI Verified for IMPS' : 'Verify UPI via ₹1 Penny-Drop'}
             </button>
@@ -262,16 +262,16 @@ export default function VerificationPage() {
       <div className="grid gap-6 lg:grid-cols-12">
         {/* Existing Documents */}
         <section className="tech-card p-6 space-y-3 lg:col-span-7">
-          <h2 className="font-display text-lg font-bold text-[#102020]">Submitted Credentials ({documents.length})</h2>
+          <h2 className="font-display text-lg font-bold text-[#112A26]">Submitted Credentials ({documents.length})</h2>
           <ul className="space-y-3">
             {documents.map((doc) => (
               <li
                 key={doc.id}
-                className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-[#E2EAE7] bg-[#F4F7F6] p-4"
+                className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-[#E2ECE9] bg-[#F7FAF9] p-4"
               >
                 <div>
-                  <p className="text-xs font-bold text-[#102020]">{doc.docType}</p>
-                  <p className="font-mono text-[11px] text-[#556868]">
+                  <p className="text-xs font-bold text-[#112A26]">{doc.docType}</p>
+                  <p className="font-mono text-[11px] text-[#526B66]">
                     {doc.docNumber} • {doc.issuer}
                   </p>
                   <p className="text-[10px] text-[#6E8282]">Uploaded {doc.uploadedAt}</p>
@@ -280,7 +280,7 @@ export default function VerificationPage() {
                   className={`rounded-full px-2.5 py-1 font-mono text-[10px] font-bold ${
                     doc.status === 'VERIFIED'
                       ? 'bg-[#ECFDF5] text-[#065F46]'
-                      : 'bg-[#FDF2EA] text-[#D96B27]'
+                      : 'bg-[#FEF3C7] text-[#D97706]'
                   }`}
                 >
                   {doc.status.replace('_', ' ')}
@@ -293,8 +293,8 @@ export default function VerificationPage() {
         {/* Upload New Credential */}
         <section className="tech-card p-6 space-y-4 lg:col-span-5">
           <div>
-            <h2 className="font-display text-lg font-bold text-[#102020]">Submit Additional Permit / KYC</h2>
-            <p className="text-xs text-[#556868]">Unlock Level 3 Master 415V SOS dispatches with higher payouts.</p>
+            <h2 className="font-display text-lg font-bold text-[#112A26]">Submit Additional Permit / KYC</h2>
+            <p className="text-xs text-[#526B66]">Unlock Level 3 Master 415V SOS dispatches with higher payouts.</p>
           </div>
 
           {docError && (
@@ -311,14 +311,14 @@ export default function VerificationPage() {
 
           <form onSubmit={handleUpload} className="space-y-3">
             <div>
-              <label htmlFor="doc-type" className="mb-1 block text-xs font-semibold text-[#102020]">
+              <label htmlFor="doc-type" className="mb-1 block text-xs font-semibold text-[#112A26]">
                 Document Type
               </label>
               <select
                 id="doc-type"
                 value={docType}
                 onChange={(e) => setDocType(e.target.value)}
-                className="w-full rounded-xl border border-[#E2EAE7] bg-[#F4F7F6] px-3 py-2.5 text-xs font-semibold text-[#102020]"
+                className="w-full rounded-xl border border-[#E2ECE9] bg-[#F7FAF9] px-3 py-2.5 text-xs font-semibold text-[#112A26]"
               >
                 <option>Aadhaar e-KYC (Masked Last-4)</option>
                 <option>CEA 415V Safety Permit</option>
@@ -328,7 +328,7 @@ export default function VerificationPage() {
               </select>
             </div>
             <div>
-              <label htmlFor="doc-num" className="mb-1 block text-xs font-semibold text-[#102020]">
+              <label htmlFor="doc-num" className="mb-1 block text-xs font-semibold text-[#112A26]">
                 Masked Aadhaar / Permit Number
               </label>
               <input
@@ -338,11 +338,11 @@ export default function VerificationPage() {
                 value={docNumber}
                 onChange={(e) => setDocNumber(e.target.value)}
                 placeholder="e.g. XXXX-XXXX-4829 or LOTO-KA-2026-4410"
-                className="w-full rounded-xl border border-[#E2EAE7] bg-[#F4F7F6] px-3.5 py-2.5 font-mono text-xs text-[#102020] outline-none focus:border-[#0F4C4C] focus:bg-white"
+                className="w-full rounded-xl border border-[#E2ECE9] bg-[#F7FAF9] px-3.5 py-2.5 font-mono text-xs text-[#112A26] outline-none focus:border-[#0D9488] focus:bg-white"
               />
             </div>
             <div>
-              <label htmlFor="doc-issuer" className="mb-1 block text-xs font-semibold text-[#102020]">
+              <label htmlFor="doc-issuer" className="mb-1 block text-xs font-semibold text-[#112A26]">
                 Issuing Authority
               </label>
               <input
@@ -352,12 +352,12 @@ export default function VerificationPage() {
                 value={issuer}
                 onChange={(e) => setIssuer(e.target.value)}
                 placeholder="e.g. UIDAI DigiLocker or Siemens India"
-                className="w-full rounded-xl border border-[#E2EAE7] bg-[#F4F7F6] px-3.5 py-2.5 text-xs text-[#102020] outline-none focus:border-[#0F4C4C] focus:bg-white"
+                className="w-full rounded-xl border border-[#E2ECE9] bg-[#F7FAF9] px-3.5 py-2.5 text-xs text-[#112A26] outline-none focus:border-[#0D9488] focus:bg-white"
               />
             </div>
             <button
               type="submit"
-              className="w-full cursor-pointer rounded-xl bg-[#0F4C4C] py-2.5 text-xs font-bold text-white hover:bg-[#0A3535]"
+              className="w-full cursor-pointer rounded-xl bg-[#0D9488] py-2.5 text-xs font-bold text-white hover:bg-[#0F766E]"
             >
               Upload for KYC Verification
             </button>

@@ -15,10 +15,10 @@ import VerificationPage from './pages/VerificationPage';
 
 function NotFound() {
   return (
-    <main className="mx-auto flex min-h-screen max-w-md flex-col items-center justify-center gap-4 bg-[#F4F7F6] px-4 text-center">
-      <span className="rounded-full bg-[#EBF3F2] px-3 py-1 font-mono text-xs font-bold text-[#0F4C4C]">404 • NOT FOUND</span>
-      <h1 className="font-display text-2xl font-bold text-[#102020]">Page Not Found</h1>
-      <Link to="/" className="rounded-xl bg-[#0F4C4C] px-5 py-2.5 text-xs font-bold text-white">
+    <main className="mx-auto flex min-h-screen max-w-md flex-col items-center justify-center gap-4 bg-[#F7FAF9] px-4 text-center">
+      <span className="rounded-full bg-[#F0FDFA] px-3 py-1 font-mono text-xs font-bold text-[#0F766E]">404 • NOT FOUND</span>
+      <h1 className="font-display text-2xl font-bold text-[#112A26]">Page Not Found</h1>
+      <Link to="/" className="rounded-xl bg-[#0D9488] px-5 py-2.5 text-xs font-bold text-white">
         Return to Home
       </Link>
     </main>

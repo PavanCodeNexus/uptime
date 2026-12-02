@@ -73,29 +73,29 @@ export default function TechSignupPage() {
   }
 
   return (
-    <div className="flex min-h-screen flex-col justify-center bg-[#F4F7F6] px-4 py-8 text-[#102020]">
+    <div className="flex min-h-screen flex-col justify-center bg-[#F7FAF9] px-4 py-8 text-[#112A26]">
       <div className="mx-auto w-full max-w-3xl space-y-5">
         <div className="flex items-center justify-between text-xs">
-          <Link to="/" className="font-bold text-[#556868] transition-colors hover:text-[#0F4C4C]">
+          <Link to="/" className="font-bold text-[#526B66] transition-colors hover:text-[#0F766E]">
             ← Back to Home
           </Link>
-          <Link to="/login" className="font-bold text-[#0F4C4C] hover:underline">
+          <Link to="/login" className="font-bold text-[#0F766E] hover:underline">
             Already registered? Sign In
           </Link>
         </div>
 
         <form onSubmit={handleSubmit} className="tech-card space-y-6 p-7 sm:p-9" noValidate>
-          <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[#E2EAE7] pb-5">
+          <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[#E2ECE9] pb-5">
             <div className="flex items-center gap-3">
               <UptimeEmblem size="md" />
               <div>
-                <p className="font-mono text-[10px] font-bold uppercase tracking-[0.14em] text-[#D96B27]">
+                <p className="font-mono text-[10px] font-bold uppercase tracking-[0.14em] text-[#D97706]">
                   New Specialist Registration
                 </p>
-                <h1 className="font-display text-xl font-bold text-[#102020] sm:text-2xl">
+                <h1 className="font-display text-xl font-bold text-[#112A26] sm:text-2xl">
                   Join the UPTIME Field Network
                 </h1>
-                <p className="text-xs text-[#556868]">
+                <p className="text-xs text-[#526B66]">
                   Earn 88% instant IMPS payouts with verified industrial, EV fleet &amp; electronics dispatches.
                 </p>
               </div>
@@ -110,7 +110,7 @@ export default function TechSignupPage() {
 
           <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
             <div>
-              <label htmlFor="reg-name" className="mb-1.5 block font-mono text-[11px] font-bold uppercase tracking-wider text-[#556868]">
+              <label htmlFor="reg-name" className="mb-1.5 block font-mono text-[11px] font-bold uppercase tracking-wider text-[#526B66]">
                 Full Name *
               </label>
               <input
@@ -120,16 +120,16 @@ export default function TechSignupPage() {
                 value={fullName}
                 onChange={(e) => setFullName(e.target.value)}
                 placeholder="e.g. Mahesh Kumar"
-                className="w-full rounded-xl border border-[#E2EAE7] bg-[#F4F7F6] px-3.5 py-2.5 text-sm font-semibold text-[#102020] outline-none focus:border-[#0F4C4C] focus:bg-white"
+                className="w-full rounded-xl border border-[#E2ECE9] bg-[#F7FAF9] px-3.5 py-2.5 text-sm font-semibold text-[#112A26] outline-none focus:border-[#0D9488] focus:bg-white"
               />
             </div>
 
             <div>
-              <label htmlFor="reg-phone" className="mb-1.5 block font-mono text-[11px] font-bold uppercase tracking-wider text-[#556868]">
+              <label htmlFor="reg-phone" className="mb-1.5 block font-mono text-[11px] font-bold uppercase tracking-wider text-[#526B66]">
                 Mobile Number (OTP Login) *
               </label>
-              <div className="flex items-center overflow-hidden rounded-xl border border-[#E2EAE7] bg-[#F4F7F6] focus-within:border-[#0F4C4C] focus-within:bg-white">
-                <span className="border-r border-[#E2EAE7] px-3 py-2.5 font-mono text-xs font-bold text-[#0F4C4C]">
+              <div className="flex items-center overflow-hidden rounded-xl border border-[#E2ECE9] bg-[#F7FAF9] focus-within:border-[#0D9488] focus-within:bg-white">
+                <span className="border-r border-[#E2ECE9] px-3 py-2.5 font-mono text-xs font-bold text-[#0F766E]">
                   +91
                 </span>
                 <input
@@ -139,20 +139,20 @@ export default function TechSignupPage() {
                   value={phone}
                   onChange={(e) => setPhone(e.target.value.replace(/\D/g, '').slice(0, 10))}
                   placeholder="9845099111"
-                  className="w-full bg-transparent px-3 py-2.5 font-mono text-sm font-semibold text-[#102020] outline-none"
+                  className="w-full bg-transparent px-3 py-2.5 font-mono text-sm font-semibold text-[#112A26] outline-none"
                 />
               </div>
             </div>
 
             <div>
-              <label htmlFor="reg-cluster" className="mb-1.5 block font-mono text-[11px] font-bold uppercase tracking-wider text-[#556868]">
+              <label htmlFor="reg-cluster" className="mb-1.5 block font-mono text-[11px] font-bold uppercase tracking-wider text-[#526B66]">
                 Primary Industrial Cluster
               </label>
               <select
                 id="reg-cluster"
                 value={cluster}
                 onChange={(e) => setCluster(e.target.value)}
-                className="w-full rounded-xl border border-[#E2EAE7] bg-[#F4F7F6] px-3.5 py-2.5 text-sm font-semibold text-[#102020] outline-none focus:border-[#0F4C4C] focus:bg-white"
+                className="w-full rounded-xl border border-[#E2ECE9] bg-[#F7FAF9] px-3.5 py-2.5 text-sm font-semibold text-[#112A26] outline-none focus:border-[#0D9488] focus:bg-white"
               >
                 {CLUSTERS.map((c) => (
                   <option key={c} value={c}>
@@ -164,7 +164,7 @@ export default function TechSignupPage() {
 
             <div className="grid grid-cols-2 gap-3">
               <div>
-                <label htmlFor="reg-exp" className="mb-1.5 block font-mono text-[11px] font-bold uppercase tracking-wider text-[#556868]">
+                <label htmlFor="reg-exp" className="mb-1.5 block font-mono text-[11px] font-bold uppercase tracking-wider text-[#526B66]">
                   Experience (Yrs)
                 </label>
                 <input
@@ -174,11 +174,11 @@ export default function TechSignupPage() {
                   max={45}
                   value={experienceYears}
                   onChange={(e) => setExperienceYears(e.target.value)}
-                  className="w-full rounded-xl border border-[#E2EAE7] bg-[#F4F7F6] px-3.5 py-2.5 font-mono text-sm font-semibold text-[#102020] outline-none focus:border-[#0F4C4C] focus:bg-white"
+                  className="w-full rounded-xl border border-[#E2ECE9] bg-[#F7FAF9] px-3.5 py-2.5 font-mono text-sm font-semibold text-[#112A26] outline-none focus:border-[#0D9488] focus:bg-white"
                 />
               </div>
               <div>
-                <label htmlFor="reg-radius" className="mb-1.5 block font-mono text-[11px] font-bold uppercase tracking-wider text-[#556868]">
+                <label htmlFor="reg-radius" className="mb-1.5 block font-mono text-[11px] font-bold uppercase tracking-wider text-[#526B66]">
                   Radius (km)
                 </label>
                 <input
@@ -188,13 +188,13 @@ export default function TechSignupPage() {
                   max={40}
                   value={serviceRadiusKm}
                   onChange={(e) => setServiceRadiusKm(e.target.value)}
-                  className="w-full rounded-xl border border-[#E2EAE7] bg-[#F4F7F6] px-3.5 py-2.5 font-mono text-sm font-semibold text-[#102020] outline-none focus:border-[#0F4C4C] focus:bg-white"
+                  className="w-full rounded-xl border border-[#E2ECE9] bg-[#F7FAF9] px-3.5 py-2.5 font-mono text-sm font-semibold text-[#112A26] outline-none focus:border-[#0D9488] focus:bg-white"
                 />
               </div>
             </div>
 
             <div className="sm:col-span-2">
-              <label htmlFor="reg-upi" className="mb-1.5 block font-mono text-[11px] font-bold uppercase tracking-wider text-[#556868]">
+              <label htmlFor="reg-upi" className="mb-1.5 block font-mono text-[11px] font-bold uppercase tracking-wider text-[#526B66]">
                 UPI ID for Instant 88% IMPS Payouts (Optional — Verified via ₹1 Penny-Drop)
               </label>
               <input
@@ -203,14 +203,14 @@ export default function TechSignupPage() {
                 value={upiId}
                 onChange={(e) => setUpiId(e.target.value)}
                 placeholder="e.g. mahesh.tech@okhdfcbank"
-                className="w-full rounded-xl border border-[#E2EAE7] bg-[#F4F7F6] px-3.5 py-2.5 font-mono text-sm font-semibold text-[#102020] outline-none focus:border-[#0F4C4C] focus:bg-white"
+                className="w-full rounded-xl border border-[#E2ECE9] bg-[#F7FAF9] px-3.5 py-2.5 font-mono text-sm font-semibold text-[#112A26] outline-none focus:border-[#0D9488] focus:bg-white"
               />
             </div>
           </div>
 
           {/* Sector Picker */}
           <div className="space-y-2">
-            <span className="block font-mono text-[11px] font-bold uppercase tracking-wider text-[#556868]">
+            <span className="block font-mono text-[11px] font-bold uppercase tracking-wider text-[#526B66]">
               Primary Equipment Sector
             </span>
             <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-3">
@@ -221,8 +221,8 @@ export default function TechSignupPage() {
                   onClick={() => setSector(opt.id)}
                   className={`cursor-pointer rounded-2xl border-2 p-3.5 text-left text-xs font-bold transition-colors ${
                     sector === opt.id
-                      ? 'border-[#0F4C4C] bg-[#EBF3F2] text-[#0F4C4C]'
-                      : 'border-[#E2EAE7] bg-white text-[#556868] hover:border-[#0F4C4C]/40'
+                      ? 'border-[#0D9488] bg-[#F0FDFA] text-[#0F766E]'
+                      : 'border-[#E2ECE9] bg-white text-[#526B66] hover:border-[#0D9488]/40'
                   }`}
                 >
                   {opt.label}
@@ -233,7 +233,7 @@ export default function TechSignupPage() {
 
           {/* Verification Track Picker */}
           <div className="space-y-2">
-            <span className="block font-mono text-[11px] font-bold uppercase tracking-wider text-[#556868]">
+            <span className="block font-mono text-[11px] font-bold uppercase tracking-wider text-[#526B66]">
               Skill Verification Track
             </span>
             <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2">
@@ -242,12 +242,12 @@ export default function TechSignupPage() {
                 onClick={() => setTrack('CERTIFIED')}
                 className={`cursor-pointer rounded-2xl border-2 p-3.5 text-left transition-colors ${
                   track === 'CERTIFIED'
-                    ? 'border-[#0F4C4C] bg-[#EBF3F2]'
-                    : 'border-[#E2EAE7] bg-white hover:border-[#0F4C4C]/40'
+                    ? 'border-[#0D9488] bg-[#F0FDFA]'
+                    : 'border-[#E2ECE9] bg-white hover:border-[#0D9488]/40'
                 }`}
               >
-                <p className="text-xs font-bold text-[#102020]">Track A — ITI / Diploma / OEM Certified</p>
-                <p className="mt-1 text-[11px] text-[#556868]">
+                <p className="text-xs font-bold text-[#112A26]">Track A — ITI / Diploma / OEM Certified</p>
+                <p className="mt-1 text-[11px] text-[#526B66]">
                   Upload NCVT / Diploma / CEA 415V permit for direct L2/L3 emergency dispatch eligibility.
                 </p>
               </button>
@@ -256,12 +256,12 @@ export default function TechSignupPage() {
                 onClick={() => setTrack('USTAD')}
                 className={`cursor-pointer rounded-2xl border-2 p-3.5 text-left transition-colors ${
                   track === 'USTAD'
-                    ? 'border-[#0F4C4C] bg-[#EBF3F2]'
-                    : 'border-[#E2EAE7] bg-white hover:border-[#0F4C4C]/40'
+                    ? 'border-[#0D9488] bg-[#F0FDFA]'
+                    : 'border-[#E2ECE9] bg-white hover:border-[#0D9488]/40'
                 }`}
               >
-                <p className="text-xs font-bold text-[#102020]">Track B — Experienced Ustad (Hands-On)</p>
-                <p className="mt-1 text-[11px] text-[#556868]">
+                <p className="text-xs font-bold text-[#112A26]">Track B — Experienced Ustad (Hands-On)</p>
+                <p className="mt-1 text-[11px] text-[#526B66]">
                   No formal degree needed — qualify via Trade + Safety check &amp; practical skill proof.
                 </p>
               </button>
@@ -278,13 +278,13 @@ export default function TechSignupPage() {
           <div className="flex flex-wrap items-center justify-end gap-3 pt-1">
             <Link
               to="/login"
-              className="rounded-xl border border-[#E2EAE7] bg-white px-4 py-2.5 text-xs font-bold text-[#556868] hover:border-[#0F4C4C] hover:text-[#0F4C4C]"
+              className="rounded-xl border border-[#E2ECE9] bg-white px-4 py-2.5 text-xs font-bold text-[#526B66] hover:border-[#0D9488] hover:text-[#0F766E]"
             >
               Back to Sign In
             </Link>
             <button
               type="submit"
-              className="cursor-pointer rounded-xl bg-[#D96B27] px-6 py-3 text-sm font-bold text-white shadow-sm transition-opacity hover:opacity-95"
+              className="cursor-pointer rounded-xl bg-[#D97706] px-6 py-3 text-sm font-bold text-white shadow-sm transition-opacity hover:opacity-95"
             >
               Verify Phone &amp; Activate Account →
             </button>

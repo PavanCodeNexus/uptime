@@ -16,8 +16,8 @@ export default function JobWorkPage() {
   if (!job) {
     return (
       <div className="tech-card p-10 text-center space-y-3">
-        <h1 className="font-display text-xl font-bold text-[#102020]">Job Not Found</h1>
-        <Link to="/jobs" className="inline-block rounded-xl bg-[#0F4C4C] px-4 py-2 text-xs font-bold text-white">
+        <h1 className="font-display text-xl font-bold text-[#112A26]">Job Not Found</h1>
+        <Link to="/jobs" className="inline-block rounded-xl bg-[#0D9488] px-4 py-2 text-xs font-bold text-white">
           Back to Jobs
         </Link>
       </div>
@@ -50,49 +50,49 @@ export default function JobWorkPage() {
     <div className="space-y-6">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
-          <Link to="/jobs" className="text-xs font-semibold text-[#0F4C4C] hover:underline">
+          <Link to="/jobs" className="text-xs font-semibold text-[#0F766E] hover:underline">
             ← All Jobs
           </Link>
-          <h1 className="mt-1 font-display text-2xl font-bold text-[#102020]">
+          <h1 className="mt-1 font-display text-2xl font-bold text-[#112A26]">
             {job.id} • {job.asset}
           </h1>
-          <p className="text-xs text-[#556868]">
+          <p className="text-xs text-[#526B66]">
             {job.plantName} — {job.gateAddress}
           </p>
         </div>
         <div className="text-right">
-          <span className="rounded-full bg-[#EBF3F2] px-3 py-1 font-mono text-xs font-bold text-[#0F4C4C]">
+          <span className="rounded-full bg-[#F0FDFA] px-3 py-1 font-mono text-xs font-bold text-[#0F766E]">
             {job.status.replace('_', ' ')}
           </span>
-          <p className="mt-1 font-mono text-xl font-bold text-[#0F4C4C]">₹{job.payoutInr.toLocaleString('en-IN')}</p>
+          <p className="mt-1 font-mono text-xl font-bold text-[#0F766E]">₹{job.payoutInr.toLocaleString('en-IN')}</p>
         </div>
       </div>
 
       {/* Diagnostic Brief + Agora Live Call Actions */}
       <section className="tech-card p-5 space-y-3 border-l-4 border-l-[#0F4C4C]">
         <div className="flex flex-wrap items-center justify-between gap-2">
-          <p className="font-mono text-[11px] font-bold uppercase tracking-wider text-[#0F4C4C]">
+          <p className="font-mono text-[11px] font-bold uppercase tracking-wider text-[#0F766E]">
             Reported Symptom &amp; AI Triage Brief
           </p>
           <div className="flex flex-wrap gap-2">
             <button
               type="button"
               onClick={() => setCallMode('VIDEO')}
-              className="cursor-pointer rounded-lg bg-[#0F4C4C] px-3 py-1.5 text-[11px] font-bold text-white hover:bg-[#0A3535]"
+              className="cursor-pointer rounded-lg bg-[#0D9488] px-3 py-1.5 text-[11px] font-bold text-white hover:bg-[#0F766E]"
             >
               Video Call Plant Owner
             </button>
             <button
               type="button"
               onClick={() => setCallMode('AUDIO')}
-              className="cursor-pointer rounded-lg border border-[#0F4C4C] bg-white px-3 py-1.5 text-[11px] font-bold text-[#0F4C4C] hover:bg-[#EBF3F2]"
+              className="cursor-pointer rounded-lg border border-[#0D9488] bg-white px-3 py-1.5 text-[11px] font-bold text-[#0F766E] hover:bg-[#F0FDFA]"
             >
               Audio Call
             </button>
           </div>
         </div>
-        <p className="text-sm font-semibold text-[#102020]">{job.symptom}</p>
-        <p className="text-xs text-[#556868]">{job.aiBrief}</p>
+        <p className="text-sm font-semibold text-[#112A26]">{job.symptom}</p>
+        <p className="text-xs text-[#526B66]">{job.aiBrief}</p>
       </section>
 
       {callMode && (
@@ -110,22 +110,22 @@ export default function JobWorkPage() {
         <section className="tech-card p-6 space-y-4">
           <div className="flex flex-wrap items-center justify-between gap-4">
             <div>
-              <h2 className="font-display text-lg font-bold text-[#102020]">Step 1: Arrive at Plant Gate</h2>
-              <p className="text-xs text-[#556868]">
+              <h2 className="font-display text-lg font-bold text-[#112A26]">Step 1: Arrive at Plant Gate</h2>
+              <p className="text-xs text-[#526B66]">
                 Navigate to {job.gateAddress} ({job.distanceKm} km). Mark arrival once at security gate.
               </p>
             </div>
             <button
               type="button"
               onClick={() => markArrived(job.id)}
-              className="cursor-pointer rounded-xl bg-[#D96B27] px-5 py-2.5 text-xs font-bold text-white shadow-sm hover:opacity-95"
+              className="cursor-pointer rounded-xl bg-[#D97706] px-5 py-2.5 text-xs font-bold text-white shadow-sm hover:opacity-95"
             >
               Mark Arrived at Plant Gate
             </button>
           </div>
           <iframe
             title="OpenStreetMap plant gate navigation"
-            className="h-56 w-full rounded-xl border border-[#E2EAE7]"
+            className="h-56 w-full rounded-xl border border-[#E2ECE9]"
             loading="lazy"
             src="https://www.openstreetmap.org/export/embed.html?bbox=77.5017%2C13.0160%2C77.5377%2C13.0410&layer=mapnik&marker=13.0285%2C77.5197"
           />
@@ -135,10 +135,10 @@ export default function JobWorkPage() {
       {job.status === 'ARRIVED' && (
         <section className="tech-card p-6 space-y-5">
           <div>
-            <h2 className="font-display text-lg font-bold text-[#102020]">
+            <h2 className="font-display text-lg font-bold text-[#112A26]">
               Step 2: 415V LOTO Safety &amp; Arrival OTP Verification
             </h2>
-            <p className="text-xs text-[#556868]">
+            <p className="text-xs text-[#526B66]">
               Confirm all three Lockout-Tagout checks and enter the 6-digit OTP from the plant supervisor.
             </p>
           </div>
@@ -153,7 +153,7 @@ export default function JobWorkPage() {
             ).map(([key, label]) => (
               <label
                 key={key}
-                className="flex cursor-pointer items-center gap-3 rounded-xl border border-[#E2EAE7] bg-[#F4F7F6] p-3.5 text-xs font-semibold text-[#102020]"
+                className="flex cursor-pointer items-center gap-3 rounded-xl border border-[#E2ECE9] bg-[#F7FAF9] p-3.5 text-xs font-semibold text-[#112A26]"
               >
                 <input
                   type="checkbox"
@@ -166,12 +166,12 @@ export default function JobWorkPage() {
             ))}
           </div>
 
-          <form onSubmit={handleStartWork} className="space-y-3 border-t border-[#E2EAE7] pt-4">
+          <form onSubmit={handleStartWork} className="space-y-3 border-t border-[#E2ECE9] pt-4">
             {otpError && <p className="text-xs font-semibold text-red-600">{otpError}</p>}
             <div className="flex flex-wrap items-end gap-3">
               <div>
-                <label htmlFor="arrival-otp" className="mb-1 block text-xs font-semibold text-[#102020]">
-                  Customer Arrival OTP <span className="font-mono text-[#556868]">(Preview: {job.arrivalOtp})</span>
+                <label htmlFor="arrival-otp" className="mb-1 block text-xs font-semibold text-[#112A26]">
+                  Customer Arrival OTP <span className="font-mono text-[#526B66]">(Preview: {job.arrivalOtp})</span>
                 </label>
                 <input
                   id="arrival-otp"
@@ -181,12 +181,12 @@ export default function JobWorkPage() {
                   value={otpInput}
                   onChange={(e) => setOtpInput(e.target.value.replace(/\D/g, '').slice(0, 6))}
                   placeholder={job.arrivalOtp}
-                  className="w-48 rounded-xl border border-[#E2EAE7] bg-[#F4F7F6] px-3.5 py-2.5 font-mono text-base font-bold tracking-[0.25em] text-[#102020] outline-none focus:border-[#0F4C4C] focus:bg-white"
+                  className="w-48 rounded-xl border border-[#E2ECE9] bg-[#F7FAF9] px-3.5 py-2.5 font-mono text-base font-bold tracking-[0.25em] text-[#112A26] outline-none focus:border-[#0D9488] focus:bg-white"
                 />
               </div>
               <button
                 type="submit"
-                className="cursor-pointer rounded-xl bg-[#0F4C4C] px-5 py-2.5 text-xs font-bold text-white hover:bg-[#0A3535]"
+                className="cursor-pointer rounded-xl bg-[#0D9488] px-5 py-2.5 text-xs font-bold text-white hover:bg-[#0F766E]"
               >
                 Verify OTP &amp; Start Repair
               </button>
@@ -199,8 +199,8 @@ export default function JobWorkPage() {
         <section className="tech-card p-6 space-y-5">
           <div className="flex flex-wrap items-center justify-between gap-3">
             <div>
-              <h2 className="font-display text-lg font-bold text-[#102020]">Step 3: Repair Execution &amp; Parts Log</h2>
-              <p className="text-xs text-[#556868]">Log replaced spare parts and complete handover to credit escrow.</p>
+              <h2 className="font-display text-lg font-bold text-[#112A26]">Step 3: Repair Execution &amp; Parts Log</h2>
+              <p className="text-xs text-[#526B66]">Log replaced spare parts and complete handover to credit escrow.</p>
             </div>
             <button
               type="button"
@@ -217,11 +217,11 @@ export default function JobWorkPage() {
               value={partInput}
               onChange={(e) => setPartInput(e.target.value)}
               placeholder="Add replaced spare part (e.g. 47Ω Braking Resistor)"
-              className="flex-1 min-w-[220px] rounded-xl border border-[#E2EAE7] bg-[#F4F7F6] px-3.5 py-2 text-xs text-[#102020] outline-none focus:border-[#0F4C4C] focus:bg-white"
+              className="flex-1 min-w-[220px] rounded-xl border border-[#E2ECE9] bg-[#F7FAF9] px-3.5 py-2 text-xs text-[#112A26] outline-none focus:border-[#0D9488] focus:bg-white"
             />
             <button
               type="submit"
-              className="cursor-pointer rounded-xl border border-[#0F4C4C] px-4 py-2 text-xs font-bold text-[#0F4C4C] hover:bg-[#0F4C4C] hover:text-white"
+              className="cursor-pointer rounded-xl border border-[#0D9488] px-4 py-2 text-xs font-bold text-[#0F766E] hover:bg-[#0D9488] hover:text-white"
             >
               + Log Part
             </button>
@@ -232,7 +232,7 @@ export default function JobWorkPage() {
               {job.partsUsed.map((part, idx) => (
                 <li
                   key={`${part}-${idx}`}
-                  className="rounded-full bg-[#EBF3F2] px-3 py-1 font-mono text-[11px] font-semibold text-[#0F4C4C]"
+                  className="rounded-full bg-[#F0FDFA] px-3 py-1 font-mono text-[11px] font-semibold text-[#0F766E]"
                 >
                   ✓ {part}
                 </li>
@@ -250,7 +250,7 @@ export default function JobWorkPage() {
               ₹{job.payoutInr.toLocaleString('en-IN')} has been added to your available IMPS payout balance.
             </p>
           </div>
-          <Link to="/earnings" className="rounded-xl bg-[#0F4C4C] px-4 py-2 text-xs font-bold text-white">
+          <Link to="/earnings" className="rounded-xl bg-[#0D9488] px-4 py-2 text-xs font-bold text-white">
             View Earnings →
           </Link>
         </section>

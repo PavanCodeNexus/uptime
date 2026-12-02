@@ -86,24 +86,24 @@ export default function TechLoginPage() {
   }
 
   return (
-    <div className="flex min-h-screen flex-col justify-between bg-[#F4F7F6] px-4 py-10 text-[#102020]">
+    <div className="flex min-h-screen flex-col justify-between bg-[#F7FAF9] px-4 py-10 text-[#112A26]">
       <div className="mx-auto flex w-full max-w-5xl items-center justify-between">
         <Link to="/" className="flex items-center gap-3">
           <UptimeEmblem size="md" />
           <div>
-            <span className="font-display text-lg font-bold tracking-tight text-[#0F4C4C]">UPTIME</span>
-            <span className="ml-2 rounded-full bg-[#EBF3F2] px-2.5 py-0.5 font-mono text-[10px] font-bold text-[#0F4C4C]">
+            <span className="font-display text-lg font-bold tracking-tight text-[#0F766E]">UPTIME</span>
+            <span className="ml-2 rounded-full bg-[#F0FDFA] px-2.5 py-0.5 font-mono text-[10px] font-bold text-[#0F766E]">
               SPECIALIST
             </span>
           </div>
         </Link>
         <div className="flex items-center gap-4 text-xs font-bold">
-          <Link to="/" className="text-[#556868] transition-colors hover:text-[#0F4C4C]">
+          <Link to="/" className="text-[#526B66] transition-colors hover:text-[#0F766E]">
             ← Back to Home
           </Link>
           <Link
             to="/signup"
-            className="rounded-xl bg-[#D96B27] px-3.5 py-2 text-white transition-opacity hover:opacity-95"
+            className="rounded-xl bg-[#D97706] px-3.5 py-2 text-white transition-opacity hover:opacity-95"
           >
             New Specialist? Register
           </Link>
@@ -112,39 +112,39 @@ export default function TechLoginPage() {
 
       <main className="mx-auto my-8 grid w-full max-w-5xl items-center gap-8 lg:grid-cols-12">
         <div className="animate-tech-in space-y-5 lg:col-span-6">
-          <span className="inline-flex items-center gap-2 rounded-full border border-[#E2EAE7] bg-white px-3.5 py-1.5 text-xs font-semibold text-[#0F4C4C]">
+          <span className="inline-flex items-center gap-2 rounded-full border border-[#E2ECE9] bg-white px-3.5 py-1.5 text-xs font-semibold text-[#0F766E]">
             <span className="h-2 w-2 rounded-full bg-[#10B981]" />
             Field Specialist Workstation
           </span>
-          <h1 className="font-display text-3xl font-bold leading-tight text-[#102020] sm:text-4xl">
+          <h1 className="font-display text-3xl font-bold leading-tight text-[#112A26] sm:text-4xl">
             Accept high-priority breakdowns. Get paid instantly via IMPS.
           </h1>
-          <p className="max-w-md text-sm leading-relaxed text-[#556868]">
+          <p className="max-w-md text-sm leading-relaxed text-[#526B66]">
             Receive AI-triaged CNC, EV fleet, and 415V power jobs in your cluster with transparent upfront payouts,
             digital LOTO safety checklists, and 88% take-home earnings.
           </p>
           <div className="grid max-w-md grid-cols-3 gap-3 pt-1">
             <div className="tech-card p-3.5">
-              <p className="font-mono text-lg font-bold text-[#0F4C4C]">88%</p>
-              <p className="text-[11px] text-[#556868]">Payout Share</p>
+              <p className="font-mono text-lg font-bold text-[#0F766E]">88%</p>
+              <p className="text-[11px] text-[#526B66]">Payout Share</p>
             </div>
             <div className="tech-card p-3.5">
-              <p className="font-mono text-lg font-bold text-[#D96B27]">Instant</p>
-              <p className="text-[11px] text-[#556868]">IMPS Escrow</p>
+              <p className="font-mono text-lg font-bold text-[#D97706]">Instant</p>
+              <p className="text-[11px] text-[#526B66]">IMPS Escrow</p>
             </div>
             <div className="tech-card p-3.5">
               <p className="font-mono text-lg font-bold text-[#10B981]">ISO 45001</p>
-              <p className="text-[11px] text-[#556868]">Shift Guard</p>
+              <p className="text-[11px] text-[#526B66]">Shift Guard</p>
             </div>
           </div>
         </div>
 
         <div className="lg:col-span-6">
           <div className="tech-card mx-auto w-full max-w-md p-7 sm:p-8">
-            <p className="font-mono text-[11px] font-semibold uppercase tracking-[0.14em] text-[#D96B27]">
+            <p className="font-mono text-[11px] font-semibold uppercase tracking-[0.14em] text-[#D97706]">
               {step === 'phone' ? 'Specialist Sign-In' : 'Verify Mobile OTP'}
             </p>
-            <h2 className="mt-1 font-display text-2xl font-bold text-[#102020]">
+            <h2 className="mt-1 font-display text-2xl font-bold text-[#112A26]">
               {step === 'phone' ? 'Start Your Field Shift' : 'Enter 6-Digit SMS Code'}
             </h2>
 
@@ -163,11 +163,11 @@ export default function TechLoginPage() {
             {step === 'phone' ? (
               <form onSubmit={handleSendOtp} className="mt-5 space-y-4">
                 <div>
-                  <label htmlFor="tech-phone" className="mb-1.5 block text-xs font-semibold text-[#102020]">
+                  <label htmlFor="tech-phone" className="mb-1.5 block text-xs font-semibold text-[#112A26]">
                     Registered Mobile Number
                   </label>
-                  <div className="flex items-center overflow-hidden rounded-xl border border-[#E2EAE7] bg-[#F4F7F6] focus-within:border-[#0F4C4C] focus-within:bg-white">
-                    <span className="border-r border-[#E2EAE7] px-3.5 py-2.5 font-mono text-xs font-bold text-[#0F4C4C]">
+                  <div className="flex items-center overflow-hidden rounded-xl border border-[#E2ECE9] bg-[#F7FAF9] focus-within:border-[#0D9488] focus-within:bg-white">
+                    <span className="border-r border-[#E2ECE9] px-3.5 py-2.5 font-mono text-xs font-bold text-[#0F766E]">
                       +91
                     </span>
                     <input
@@ -177,14 +177,14 @@ export default function TechLoginPage() {
                       value={phone}
                       onChange={(e) => setPhone(e.target.value.replace(/\D/g, '').slice(0, 10))}
                       placeholder="9845099111"
-                      className="w-full bg-transparent px-3.5 py-2.5 font-mono text-sm font-semibold text-[#102020] outline-none"
+                      className="w-full bg-transparent px-3.5 py-2.5 font-mono text-sm font-semibold text-[#112A26] outline-none"
                     />
                   </div>
                 </div>
                 <button
                   type="submit"
                   disabled={busy}
-                  className="w-full cursor-pointer rounded-xl bg-[#0F4C4C] px-4 py-3 text-sm font-bold text-white transition-colors hover:bg-[#0A3535] disabled:opacity-60"
+                  className="w-full cursor-pointer rounded-xl bg-[#0D9488] px-4 py-3 text-sm font-bold text-white transition-colors hover:bg-[#0F766E] disabled:opacity-60"
                 >
                   {busy ? 'Sending OTP...' : 'Send 6-Digit OTP'}
                 </button>
@@ -192,7 +192,7 @@ export default function TechLoginPage() {
             ) : (
               <form onSubmit={handleVerify} className="mt-5 space-y-4">
                 <div>
-                  <label htmlFor="tech-otp" className="mb-1.5 block text-xs font-semibold text-[#102020]">
+                  <label htmlFor="tech-otp" className="mb-1.5 block text-xs font-semibold text-[#112A26]">
                     6-Digit OTP sent to +91 {phone}
                   </label>
                   <input
@@ -204,13 +204,13 @@ export default function TechLoginPage() {
                     value={otp}
                     onChange={(e) => setOtp(e.target.value.replace(/\D/g, '').slice(0, 6))}
                     placeholder="••••••"
-                    className="w-full rounded-xl border border-[#E2EAE7] bg-[#F4F7F6] px-4 py-3 text-center font-mono text-xl font-bold tracking-[0.4em] text-[#102020] outline-none focus:border-[#0F4C4C] focus:bg-white"
+                    className="w-full rounded-xl border border-[#E2ECE9] bg-[#F7FAF9] px-4 py-3 text-center font-mono text-xl font-bold tracking-[0.4em] text-[#112A26] outline-none focus:border-[#0D9488] focus:bg-white"
                   />
                 </div>
                 <button
                   type="submit"
                   disabled={busy}
-                  className="w-full cursor-pointer rounded-xl bg-[#D96B27] px-4 py-3 text-sm font-bold text-white transition-opacity hover:opacity-95 disabled:opacity-60"
+                  className="w-full cursor-pointer rounded-xl bg-[#D97706] px-4 py-3 text-sm font-bold text-white transition-opacity hover:opacity-95 disabled:opacity-60"
                 >
                   {busy ? 'Verifying...' : 'Verify & Go Online'}
                 </button>
@@ -221,16 +221,16 @@ export default function TechLoginPage() {
                     setOtp('');
                     setError(null);
                   }}
-                  className="w-full cursor-pointer rounded-xl border border-[#E2EAE7] py-2.5 text-xs font-semibold text-[#556868] hover:border-[#0F4C4C] hover:text-[#0F4C4C]"
+                  className="w-full cursor-pointer rounded-xl border border-[#E2ECE9] py-2.5 text-xs font-semibold text-[#526B66] hover:border-[#0D9488] hover:text-[#0F766E]"
                 >
                   Change mobile number
                 </button>
               </form>
             )}
 
-            <div className="mt-5 border-t border-[#E2EAE7] pt-4 text-center text-xs text-[#556868]">
+            <div className="mt-5 border-t border-[#E2ECE9] pt-4 text-center text-xs text-[#526B66]">
               New to UPTIME?{' '}
-              <Link to="/signup" className="font-bold text-[#D96B27] hover:underline">
+              <Link to="/signup" className="font-bold text-[#D97706] hover:underline">
                 Register as a Specialist →
               </Link>
             </div>
