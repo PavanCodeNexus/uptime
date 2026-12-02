@@ -1,10 +1,11 @@
-import { formatINR, Notice, TextField, useAuth } from '@uptime/shared';
+import { errorMessage, formatINR, Notice, TextField, useAuth } from '@uptime/shared';
 import { useState, type FormEvent } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
+import { runRazorpayCheckout } from '../lib/razorpay';
 import { SPARE_PARTS_CATALOG, useOwnerStore } from '../store/ownerStore';
 
 export default function CartCheckoutPage() {
-  const { status } = useAuth();
+  const { status, user } = useAuth();
   const navigate = useNavigate();
   const { cart, activePlant, walletBalance, proPassActive, updateCartQty, removeFromCart, placeOrder } = useOwnerStore();
 
@@ -13,6 +14,9 @@ export default function CartCheckoutPage() {
   const [speed, setSpeed] = useState<'EXPRESS_60M' | 'SCHEDULED'>('EXPRESS_60M');
   const [payMethod, setPayMethod] = useState<'WALLET' | 'ESCROW_UPI'>('ESCROW_UPI');
   const [confirmedId, setConfirmedId] = useState<string | null>(null);
+  const [payRef, setPayRef] = useState<string | null>(null);
+  const [paying, setPaying] = useState(false);
+  const [payError, setPayError] = useState<string | null>(null);
 
   const signedIn = status === 'authenticated';
 
@@ -28,8 +32,9 @@ export default function CartCheckoutPage() {
   const gst = Math.round((subtotal + deliveryFee) * 0.18);
   const grandTotal = subtotal + deliveryFee + gst;
 
-  function handleCheckout(e: FormEvent) {
+  async function handleCheckout(e: FormEvent) {
     e.preventDefault();
+    setPayError(null);
     if (!signedIn) {
       navigate('/login', {
         state: {
@@ -39,6 +44,26 @@ export default function CartCheckoutPage() {
       });
       return;
     }
+
+    if (payMethod === 'ESCROW_UPI') {
+      setPaying(true);
+      try {
+        const res = await runRazorpayCheckout({
+          amountInr: grandTotal,
+          description: `OEM Spare Parts — PO ${poNumber}`,
+          purpose: 'SPARES_ORDER',
+          user,
+        });
+        setPayRef(res.payment.razorpayPaymentId ?? res.payment.razorpayOrderId ?? null);
+      } catch (err) {
+        setPayError(errorMessage(err));
+        setPaying(false);
+        return;
+      } finally {
+        setPaying(false);
+      }
+    }
+
     const ord = placeOrder({ poNumber, gate, deliverySpeed: speed, paymentMethod: payMethod });
     if (ord) setConfirmedId(ord.id);
   }
@@ -55,9 +80,11 @@ export default function CartCheckoutPage() {
         </Link>
       </div>
 
+      {payError && <Notice tone="danger">{payError}</Notice>}
+
       {confirmedId && (
         <Notice tone="success">
-          Order <strong>{confirmedId}</strong> confirmed and dispatched to {gate}! View your receipt inside the Spare Parts Store.
+          Order <strong>{confirmedId}</strong> confirmed{payRef ? ` (Razorpay Ref: ${payRef})` : ''} and dispatched to {gate}! View your receipt inside the Spare Parts Store.
         </Notice>
       )}
 
@@ -179,9 +206,14 @@ export default function CartCheckoutPage() {
 
             <button
               type="submit"
-              className="w-full min-h-tap py-3.5 rounded-xl bg-[#0D9488] hover:bg-[#0F766E] text-white text-xs sm:text-sm font-bold shadow-md cursor-pointer"
+              disabled={paying}
+              className="w-full min-h-tap py-3.5 rounded-xl bg-[#0D9488] hover:bg-[#0F766E] disabled:opacity-60 text-white text-xs sm:text-sm font-bold shadow-md cursor-pointer"
             >
-              {signedIn ? `Place Order & Pay ${formatINR(grandTotal)}` : 'Sign In to Complete Checkout →'}
+              {paying
+                ? 'Opening Razorpay Checkout...'
+                : signedIn
+                  ? `Place Order & Pay ${formatINR(grandTotal)}`
+                  : 'Sign In to Complete Checkout →'}
             </button>
           </aside>
         </form>

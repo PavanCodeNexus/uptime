@@ -21,13 +21,20 @@ public class PaymentController {
 
     private final PaymentService paymentService;
 
+    @GetMapping("/config")
+    public ResponseEntity<ApiResponse<Map<String, Object>>> getConfig() {
+        return ResponseEntity.ok(ApiResponse.success(paymentService.getCheckoutConfig()));
+    }
+
     @PostMapping("/create-order")
     public ResponseEntity<ApiResponse<Payment>> createOrder(
             @CurrentUser CustomUserDetails currentUser,
             @RequestBody Map<String, Object> body) {
-        Long jobId = ((Number) body.get("jobId")).longValue();
+        Long jobId = body.get("jobId") instanceof Number n ? n.longValue() : null;
         BigDecimal amount = new BigDecimal(body.getOrDefault("amount", "1000.00").toString());
-        return ResponseEntity.ok(ApiResponse.success(paymentService.createOrder(currentUser.getId(), jobId, amount)));
+        String purpose = body.get("purpose") != null ? body.get("purpose").toString() : "JOB_ESCROW";
+        return ResponseEntity.ok(ApiResponse.success(
+                paymentService.createOrder(currentUser.getId(), jobId, amount, purpose)));
     }
 
     @PostMapping("/verify")

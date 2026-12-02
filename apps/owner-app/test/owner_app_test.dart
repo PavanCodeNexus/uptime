@@ -5,6 +5,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:uptime_owner_app/app.dart';
 import 'package:uptime_owner_app/core/services/owner_auth_service.dart';
+import 'package:uptime_owner_app/core/services/owner_payment_service.dart';
 import 'package:uptime_owner_app/core/utils/format_utils.dart';
 import 'package:uptime_owner_app/features/models/owner_models.dart';
 import 'package:uptime_owner_app/features/providers/owner_providers.dart';
@@ -76,6 +77,32 @@ class _StrictTestOwnerAuthApi implements OwnerAuthApi {
 
   @override
   Future<void> logout(String? refreshToken) async {}
+}
+
+class _FakeOwnerPaymentService implements OwnerPaymentService {
+  bool shouldCancel = false;
+  int callCount = 0;
+
+  @override
+  Future<VerifiedPaymentResult> payWithRazorpay({
+    required double amountInr,
+    required String description,
+    required String purpose,
+    required OwnerUser user,
+    int? jobId,
+  }) async {
+    callCount++;
+    if (shouldCancel) {
+      throw const PaymentFlowException('Payment cancelled by user.');
+    }
+    return VerifiedPaymentResult(
+      orderId: 'order_RzpLiveTest991',
+      paymentId: 'pay_RzpLiveTest991',
+      status: 'ESCROW_HELD',
+      checkoutMode: 'RAZORPAY_TEST',
+      amountInr: amountInr,
+    );
+  }
 }
 
 void main() {
@@ -207,6 +234,56 @@ void main() {
       await tester.pumpAndSettle();
       expect(find.text('Owner Verification'), findsNothing);
       expect(find.text('Your Service Bookings'), findsOneWidget);
+    });
+
+    testWidgets('Razorpay Spares checkout handles cancelled payment safely and clears cart only after verified success',
+        (tester) async {
+      const savedUser = OwnerUser(
+        id: 1,
+        fullName: 'Ramesh Sharma',
+        phone: '9876543210',
+        email: 'ramesh@peenyacnc.in',
+        industryPreference: 'INDUSTRIAL',
+        city: 'Bengaluru, KA',
+      );
+      SharedPreferences.setMockInitialValues({
+        'uptime_owner_access_token': 'persisted-jwt-token',
+        'uptime_owner_refresh_token': 'persisted-refresh',
+        'uptime_owner_user_json': jsonEncode(savedUser.toJson()),
+      });
+
+      final fakePay = _FakeOwnerPaymentService()..shouldCancel = true;
+
+      await tester.pumpWidget(
+        ProviderScope(
+          overrides: [
+            ownerAuthApiProvider.overrideWithValue(_StrictTestOwnerAuthApi()),
+            ownerPaymentServiceProvider.overrideWithValue(fakePay),
+          ],
+          child: const UptimeOwnerApp(),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      // Switch to Spares tab & add first part to cart
+      await tester.tap(find.text('Spares'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Add').first);
+      await tester.pumpAndSettle();
+      expect(find.text('Pay via Razorpay'), findsOneWidget);
+
+      // 1. Cancelled Razorpay checkout must keep item in cart
+      await tester.tap(find.text('Pay via Razorpay'));
+      await tester.pumpAndSettle();
+      expect(fakePay.callCount, 1);
+      expect(find.text('Pay via Razorpay'), findsOneWidget);
+
+      // 2. Verified Razorpay payment clears cart & shows confirmation
+      fakePay.shouldCancel = false;
+      await tester.tap(find.text('Pay via Razorpay'));
+      await tester.pumpAndSettle();
+      expect(fakePay.callCount, 2);
+      expect(find.text('Pay via Razorpay'), findsNothing);
     });
   });
 }

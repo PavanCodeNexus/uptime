@@ -264,15 +264,24 @@ export type PaymentStatus = 'INITIATED' | 'CAPTURED' | 'RELEASED' | 'REFUNDED' |
 export interface Payment {
   id: number;
   transactionNumber?: string;
-  jobId: number;
+  jobId?: number | null;
   payerId?: number;
   payeeId?: number;
   razorpayOrderId?: string;
   razorpayPaymentId?: string;
+  razorpayKeyId?: string;
+  checkoutMode?: 'RAZORPAY_TEST' | 'RAZORPAY_LIVE' | 'FALLBACK_TEST' | string;
   amount: number;
   currency: string;
   status: PaymentStatus | string;
   createdAt?: string;
+}
+
+export interface PaymentConfig {
+  configured: boolean;
+  mode: 'RAZORPAY_TEST' | 'RAZORPAY_LIVE' | 'FALLBACK_TEST' | string;
+  currency: string;
+  keyId?: string;
 }
 
 export interface Invoice {

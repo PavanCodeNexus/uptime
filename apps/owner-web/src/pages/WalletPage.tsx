@@ -1,23 +1,43 @@
-import { Button, formatINR, Notice } from '@uptime/shared';
+import { Button, errorMessage, formatINR, Notice, useAuth } from '@uptime/shared';
 import { useState, type FormEvent } from 'react';
+import { runRazorpayCheckout } from '../lib/razorpay';
 import { useOwnerStore } from '../store/ownerStore';
 
 const TOPUP_PRESETS = [5000, 15000, 25000, 50000];
 
 export default function WalletPage() {
+  const { user } = useAuth();
   const { walletBalance, autoRefill, proPassActive, txns, addWalletFunds, toggleAutoRefill, toggleProPass } = useOwnerStore();
   const [amount, setAmount] = useState('15000');
   const [notice, setNotice] = useState<string | null>(null);
+  const [error, setError] = useState<string | null>(null);
+  const [loading, setLoading] = useState(false);
 
-  function handleTopUp(e: FormEvent) {
+  async function handleTopUp(e: FormEvent) {
     e.preventDefault();
+    setNotice(null);
+    setError(null);
     const num = Number(amount);
     if (!Number.isFinite(num) || num < 500) {
-      setNotice('Minimum corporate wallet top-up is ₹500.');
+      setError('Minimum corporate wallet top-up is ₹500.');
       return;
     }
-    addWalletFunds(num);
-    setNotice(`Added ${formatINR(num)} to your UPTIME Corporate Wallet.`);
+    setLoading(true);
+    try {
+      const res = await runRazorpayCheckout({
+        amountInr: num,
+        description: `UPTIME Corporate Wallet Top-Up (${formatINR(num)})`,
+        purpose: 'WALLET_TOPUP',
+        user,
+      });
+      addWalletFunds(num);
+      const refId = res.payment.razorpayPaymentId ?? res.payment.razorpayOrderId ?? 'verified';
+      setNotice(`Added ${formatINR(num)} to your UPTIME Corporate Wallet via Razorpay (${refId}).`);
+    } catch (err) {
+      setError(errorMessage(err));
+    } finally {
+      setLoading(false);
+    }
   }
 
   return (
@@ -29,32 +49,35 @@ export default function WalletPage() {
         </div>
       </div>
 
+      {error && <Notice tone="danger">{error}</Notice>}
       {notice && <Notice tone="success">{notice}</Notice>}
 
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
         {/* Wallet Balance + Top-Up */}
         <section className="lg:col-span-7 space-y-5">
-          <div className="rounded-3xl bg-[#0D9488] text-white p-7 border border-slate-800 shadow-xl space-y-5">
+          <div className="rounded-3xl bg-gradient-to-br from-[#F0FDFA] via-white to-[#FFFBEB] text-slate-900 p-7 border border-[#99F6E4] shadow-sm space-y-5">
             <div className="flex flex-wrap items-start justify-between gap-3">
               <div>
-                <div className="font-mono text-xs text-[#FEF3C7] font-bold uppercase">Available Escrow Wallet Balance</div>
-                <div className="text-4xl font-display font-black mt-1">{formatINR(walletBalance)}</div>
+                <div className="font-mono text-xs text-[#0F766E] font-bold uppercase">Available Escrow Wallet Balance</div>
+                <div className="text-4xl font-display font-black text-slate-900 mt-1">{formatINR(walletBalance)}</div>
               </div>
-              <label className="flex items-center gap-2 text-xs font-semibold cursor-pointer bg-slate-800 px-3.5 py-2 rounded-xl border border-slate-700">
-                <input type="checkbox" checked={autoRefill} onChange={toggleAutoRefill} className="accent-[#00D4AA]" />
+              <label className="flex items-center gap-2 text-xs font-semibold cursor-pointer bg-white px-3.5 py-2 rounded-xl border border-slate-200 text-slate-700">
+                <input type="checkbox" checked={autoRefill} onChange={toggleAutoRefill} className="accent-[#0D9488]" />
                 <span>Auto-refill below ₹10,000</span>
               </label>
             </div>
 
-            <form onSubmit={handleTopUp} className="space-y-3 pt-4 border-t border-slate-800">
+            <form onSubmit={handleTopUp} className="space-y-3 pt-4 border-t border-teal-100">
               <div className="flex flex-wrap gap-2">
                 {TOPUP_PRESETS.map((p) => (
                   <button
                     key={p}
                     type="button"
                     onClick={() => setAmount(String(p))}
-                    className={`px-3.5 py-1.5 rounded-xl font-mono text-xs font-bold cursor-pointer ${
-                      Number(amount) === p ? 'bg-[#00D4AA] text-slate-950' : 'bg-slate-800 hover:bg-slate-700 text-slate-200'
+                    className={`px-3.5 py-1.5 rounded-xl font-mono text-xs font-bold cursor-pointer border ${
+                      Number(amount) === p
+                        ? 'bg-[#0D9488] text-white border-[#0D9488]'
+                        : 'bg-white hover:bg-teal-50 text-slate-700 border-slate-200'
                     }`}
                   >
                     +{formatINR(p)}
@@ -68,10 +91,10 @@ export default function WalletPage() {
                   value={amount}
                   onChange={(e) => setAmount(e.target.value)}
                   aria-label="Top-up amount in rupees"
-                  className="flex-1 min-h-[44px] rounded-xl bg-[#0D9488] border border-slate-700 px-3.5 font-mono text-sm font-bold text-white outline-none focus:border-[#00D4AA]"
+                  className="flex-1 min-h-[44px] rounded-xl bg-white border border-slate-200 px-3.5 font-mono text-sm font-bold text-slate-900 outline-none focus:border-[#0D9488]"
                 />
-                <Button type="submit" className="bg-[#0D9488] hover:bg-[#0F766E]">
-                  Add Funds via UPI / NEFT
+                <Button type="submit" loading={loading} className="bg-[#0D9488] hover:bg-[#0F766E]">
+                  Pay via Razorpay UPI / Cards
                 </Button>
               </div>
             </form>

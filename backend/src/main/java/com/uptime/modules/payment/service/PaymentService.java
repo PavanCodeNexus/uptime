@@ -5,7 +5,9 @@ import com.fasterxml.jackson.databind.ObjectMapper;
 import com.uptime.common.constants.ErrorCodes;
 import com.uptime.common.exceptions.PaymentException;
 import com.uptime.common.exceptions.ResourceNotFoundException;
+import com.uptime.common.exceptions.ValidationException;
 import com.uptime.common.utils.InvoiceNumberUtils;
+import com.uptime.modules.job.repository.JobRepository;
 import com.uptime.modules.payment.entity.Invoice;
 import com.uptime.modules.payment.entity.Payment;
 import com.uptime.modules.payment.repository.InvoiceRepository;
@@ -27,6 +29,7 @@ import java.nio.charset.StandardCharsets;
 import java.security.MessageDigest;
 import java.time.Duration;
 import java.util.Base64;
+import java.util.LinkedHashMap;
 import java.util.Map;
 import java.util.UUID;
 
@@ -49,6 +52,7 @@ public class PaymentService {
 
     private final PaymentRepository paymentRepository;
     private final InvoiceRepository invoiceRepository;
+    private final JobRepository jobRepository;
     private final GSTService gstService;
 
     private HttpClient getHttpClient() {
@@ -62,7 +66,7 @@ public class PaymentService {
         return httpClient;
     }
 
-    private boolean hasRazorpayCredentials() {
+    public boolean hasRazorpayCredentials() {
         return razorpayKeyId != null && !razorpayKeyId.isBlank()
                 && !razorpayKeyId.equals("rzp_test_uptime_demo")
                 && !razorpayKeyId.equals("rzp_test_placeholder")
@@ -71,19 +75,55 @@ public class PaymentService {
                 && !razorpayKeySecret.equals("secret_placeholder");
     }
 
+    public Map<String, Object> getCheckoutConfig() {
+        boolean configured = hasRazorpayCredentials();
+        String mode = !configured
+                ? "FALLBACK_TEST"
+                : (razorpayKeyId.startsWith("rzp_live_") ? "RAZORPAY_LIVE" : "RAZORPAY_TEST");
+        Map<String, Object> cfg = new LinkedHashMap<>();
+        cfg.put("configured", configured);
+        cfg.put("mode", mode);
+        cfg.put("currency", "INR");
+        if (configured) {
+            cfg.put("keyId", razorpayKeyId);
+        }
+        return cfg;
+    }
+
     @Transactional
     public Payment createOrder(Long payerId, Long jobId, BigDecimal amount) {
+        return createOrder(payerId, jobId, amount, "JOB_ESCROW");
+    }
+
+    @Transactional
+    public Payment createOrder(Long payerId, Long jobId, BigDecimal amount, String purpose) {
+        if (amount == null || amount.compareTo(BigDecimal.ONE) < 0) {
+            throw new ValidationException(ErrorCodes.VALIDATION_ERROR, "Payment amount must be at least ₹1.00");
+        }
+
+        // Only link job_id FK when that job actually exists in DB (allows Cart/Wallet/Video orders cleanly)
+        Long safeJobId = (jobId != null && jobRepository.existsById(jobId)) ? jobId : null;
+        String safePurpose = (purpose != null && !purpose.isBlank()) ? purpose.trim().toUpperCase() : "JOB_ESCROW";
+
         String txnNum = "TXN-" + UUID.randomUUID().toString().substring(0, 8).toUpperCase();
         String orderId = null;
+        String checkoutMode = "FALLBACK_TEST";
 
         if (hasRazorpayCredentials()) {
             try {
-                long amountPaise = amount.multiply(new BigDecimal("100")).longValueExact();
+                long amountPaise = amount.multiply(new BigDecimal("100")).longValue();
+                Map<String, Object> notes = new LinkedHashMap<>();
+                notes.put("payerId", String.valueOf(payerId));
+                notes.put("purpose", safePurpose);
+                if (jobId != null) {
+                    notes.put("jobId", String.valueOf(jobId));
+                }
+
                 String payload = objectMapper.writeValueAsString(Map.of(
                         "amount", amountPaise,
                         "currency", "INR",
                         "receipt", txnNum,
-                        "notes", Map.of("jobId", String.valueOf(jobId), "payerId", String.valueOf(payerId))
+                        "notes", notes
                 ));
                 String basicAuth = Base64.getEncoder().encodeToString(
                         (razorpayKeyId + ":" + razorpayKeySecret).getBytes(StandardCharsets.UTF_8));
@@ -100,6 +140,10 @@ public class PaymentService {
                 if (resp.statusCode() / 100 == 2) {
                     JsonNode node = objectMapper.readTree(resp.body());
                     orderId = node.path("id").asText(null);
+                    if (orderId != null && !orderId.isBlank()) {
+                        checkoutMode = razorpayKeyId.startsWith("rzp_live_") ? "RAZORPAY_LIVE" : "RAZORPAY_TEST";
+                        log.info("[RAZORPAY] Created live order {} ({}) for INR {}", orderId, checkoutMode, amount);
+                    }
                 } else {
                     log.warn("Razorpay order creation returned HTTP {}: {}", resp.statusCode(), resp.body());
                 }
@@ -114,7 +158,7 @@ public class PaymentService {
 
         Payment payment = Payment.builder()
                 .transactionNumber(txnNum)
-                .jobId(jobId)
+                .jobId(safeJobId)
                 .payerId(payerId)
                 .razorpayOrderId(orderId)
                 .amount(amount)
@@ -124,17 +168,28 @@ public class PaymentService {
         if (payment == null) {
             throw new IllegalStateException("Failed to build payment");
         }
-        return paymentRepository.save(payment);
+        Payment saved = paymentRepository.save(payment);
+        if (hasRazorpayCredentials() && !orderId.startsWith("order_test_")) {
+            saved.setRazorpayKeyId(razorpayKeyId);
+        }
+        saved.setCheckoutMode(checkoutMode);
+        return saved;
     }
 
     @Transactional
     public Payment verifyPayment(String razorpayOrderId, String razorpayPaymentId, String signature) {
+        if (razorpayOrderId == null || razorpayOrderId.isBlank()) {
+            throw new ValidationException(ErrorCodes.VALIDATION_ERROR, "razorpayOrderId is required");
+        }
         Payment payment = paymentRepository.findByRazorpayOrderId(razorpayOrderId)
                 .orElseThrow(() -> new ResourceNotFoundException(ErrorCodes.PAYMENT_FAILED, "Order not found: " + razorpayOrderId));
 
-        if (hasRazorpayCredentials() && razorpayOrderId != null && !razorpayOrderId.startsWith("order_test_")) {
+        if (hasRazorpayCredentials() && !razorpayOrderId.startsWith("order_test_")) {
+            if (razorpayPaymentId == null || razorpayPaymentId.isBlank() || signature == null || signature.isBlank()) {
+                throw new PaymentException(ErrorCodes.PAYMENT_FAILED, "Missing Razorpay payment ID or signature");
+            }
             String expected = hmacSha256Hex(razorpayOrderId + "|" + razorpayPaymentId, razorpayKeySecret);
-            if (signature == null || !MessageDigest.isEqual(
+            if (!MessageDigest.isEqual(
                     expected.getBytes(StandardCharsets.UTF_8),
                     signature.getBytes(StandardCharsets.UTF_8))) {
                 throw new PaymentException(ErrorCodes.PAYMENT_FAILED, "Invalid Razorpay payment signature");
@@ -210,7 +265,7 @@ public class PaymentService {
         });
     }
 
-    private String hmacSha256Hex(String data, String secret) {
+    public String hmacSha256Hex(String data, String secret) {
         try {
             Mac mac = Mac.getInstance("HmacSHA256");
             mac.init(new SecretKeySpec(secret.getBytes(StandardCharsets.UTF_8), "HmacSHA256"));

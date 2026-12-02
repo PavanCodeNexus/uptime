@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../core/config/app_config.dart';
 import '../../core/config/theme.dart';
 import '../../core/services/owner_auth_service.dart';
+import '../../core/services/owner_payment_service.dart';
 import '../../core/utils/format_utils.dart';
 import '../../shared/widgets/uptime_brand_logo.dart';
 import '../models/owner_models.dart';
@@ -221,6 +222,7 @@ class _OwnerRootScreenState extends ConsumerState<OwnerRootScreen> {
   );
   String _urgency = 'HIGH';
   bool _triageRan = false;
+  bool _paymentBusy = false;
   String _aiCause = 'Braking resistor open-circuit or DC bus capacitor drift';
   String _aiCostBand = '₹850 – ₹1,650';
   String _aiSafety = 'Mandatory 415V Lockout-Tagout (LOTO) required before opening drive cabinet.';
@@ -366,6 +368,50 @@ class _OwnerRootScreenState extends ConsumerState<OwnerRootScreen> {
     );
   }
 
+  Future<void> _executeRazorpayPayment({
+    required double amountInr,
+    required String description,
+    required String purpose,
+    int? jobId,
+    required void Function(VerifiedPaymentResult result) onVerified,
+  }) async {
+    final user = ref.read(ownerAuthProvider).valueOrNull;
+    if (user == null || _paymentBusy) return;
+
+    setState(() => _paymentBusy = true);
+    try {
+      final result = await ref.read(ownerPaymentServiceProvider).payWithRazorpay(
+            amountInr: amountInr,
+            description: description,
+            purpose: purpose,
+            user: user,
+            jobId: jobId,
+          );
+      if (!mounted) return;
+      onVerified(result);
+    } on PaymentFlowException catch (e) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text('Payment not completed: ${e.message}'),
+          backgroundColor: UptimeTheme.danger,
+          behavior: SnackBarBehavior.floating,
+        ),
+      );
+    } catch (_) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text('Razorpay checkout failed. Please try again.'),
+          backgroundColor: UptimeTheme.danger,
+          behavior: SnackBarBehavior.floating,
+        ),
+      );
+    } finally {
+      if (mounted) setState(() => _paymentBusy = false);
+    }
+  }
+
   Future<void> _startVideoConsult(String sectorCode) async {
     await _requireAuthForService(
       actionLabel: 'Start ₹199 Live HD Video Consultation',
@@ -403,7 +449,7 @@ class _OwnerRootScreenState extends ConsumerState<OwnerRootScreen> {
                       SizedBox(width: 8),
                       Expanded(
                         child: Text(
-                          '₹199 fee is 100% credited if an on-site visit is required.',
+                          '₹199 Razorpay Escrow fee is 100% credited if an on-site visit is required.',
                           style: TextStyle(fontSize: 12, fontWeight: FontWeight.w600, color: UptimeTheme.teal900),
                         ),
                       ),
@@ -417,15 +463,22 @@ class _OwnerRootScreenState extends ConsumerState<OwnerRootScreen> {
               ElevatedButton(
                 onPressed: () {
                   Navigator.pop(ctx);
-                  ScaffoldMessenger.of(context).showSnackBar(
-                    const SnackBar(
-                      content: Text('Video consult room queued • Engineer joining in ~25 seconds.'),
-                      backgroundColor: UptimeTheme.teal600,
-                      behavior: SnackBarBehavior.floating,
-                    ),
+                  _executeRazorpayPayment(
+                    amountInr: 199,
+                    description: 'UPTIME HD Video Consult (${_metaFor(sectorCode).shortName})',
+                    purpose: 'VIDEO_CONSULT',
+                    onVerified: (result) {
+                      ScaffoldMessenger.of(context).showSnackBar(
+                        SnackBar(
+                          content: Text('₹199 verified (${result.paymentId}) • Engineer joining video room!'),
+                          backgroundColor: UptimeTheme.teal600,
+                          behavior: SnackBarBehavior.floating,
+                        ),
+                      );
+                    },
                   );
                 },
-                child: const Text('Join Room'),
+                child: const Text('Pay ₹199 via Razorpay'),
               ),
             ],
           ),
@@ -1547,25 +1600,37 @@ class _OwnerRootScreenState extends ConsumerState<OwnerRootScreen> {
                         if (job.status != 'COMPLETED')
                           ElevatedButton(
                             style: ElevatedButton.styleFrom(
-                              minimumSize: const Size(110, 36),
+                              minimumSize: const Size(126, 36),
                               padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
                             ),
-                            onPressed: () {
-                              _requireAuthForService(
-                                actionLabel: 'Verify & release escrow payment',
-                                onAuthorized: () {
-                                  ref.read(ownerJobsProvider.notifier).completeAndLockJob(job.id);
-                                  ScaffoldMessenger.of(context).showSnackBar(
-                                    const SnackBar(
-                                      content: Text('Job completed & SHA-256 warranty certificate issued!'),
-                                      backgroundColor: UptimeTheme.teal600,
-                                      behavior: SnackBarBehavior.floating,
-                                    ),
-                                  );
-                                },
-                              );
-                            },
-                            child: const Text('Release Escrow', style: TextStyle(fontSize: 12)),
+                            onPressed: _paymentBusy
+                                ? null
+                                : () {
+                                    _requireAuthForService(
+                                      actionLabel: 'Pay ${FormatUtils.formatInr(job.totalAmount)} via Razorpay Escrow',
+                                      onAuthorized: () {
+                                        _executeRazorpayPayment(
+                                          amountInr: job.totalAmount,
+                                          description: 'UPTIME Escrow — ${job.jobNumber}',
+                                          purpose: 'JOB_ESCROW',
+                                          jobId: job.id,
+                                          onVerified: (result) {
+                                            ref.read(ownerJobsProvider.notifier).completeAndLockJob(job.id);
+                                            ScaffoldMessenger.of(context).showSnackBar(
+                                              SnackBar(
+                                                content: Text(
+                                                  'Paid via Razorpay (${result.paymentId}) • SHA-256 certificate sealed!',
+                                                ),
+                                                backgroundColor: UptimeTheme.teal600,
+                                                behavior: SnackBarBehavior.floating,
+                                              ),
+                                            );
+                                          },
+                                        );
+                                      },
+                                    );
+                                  },
+                            child: Text(_paymentBusy ? 'Opening...' : 'Pay via Razorpay', style: const TextStyle(fontSize: 12)),
                           )
                         else
                           const Row(
@@ -1744,22 +1809,33 @@ class _OwnerRootScreenState extends ConsumerState<OwnerRootScreen> {
                   ],
                 ),
                 ElevatedButton(
-                  onPressed: () {
-                    _requireAuthForService(
-                      actionLabel: 'Checkout ${FormatUtils.formatInr(cartTotal)} OEM Spares',
-                      onAuthorized: () {
-                        ref.read(cartProvider.notifier).clear();
-                        ScaffoldMessenger.of(context).showSnackBar(
-                          const SnackBar(
-                            content: Text('Order confirmed! Express delivery dispatched to your facility.'),
-                            backgroundColor: UptimeTheme.teal600,
-                            behavior: SnackBarBehavior.floating,
-                          ),
-                        );
-                      },
-                    );
-                  },
-                  child: const Text('Checkout'),
+                  onPressed: _paymentBusy
+                      ? null
+                      : () {
+                          _requireAuthForService(
+                            actionLabel: 'Pay ${FormatUtils.formatInr(cartTotal)} via Razorpay for OEM Spares',
+                            onAuthorized: () {
+                              _executeRazorpayPayment(
+                                amountInr: cartTotal,
+                                description: 'UPTIME OEM Spare Parts (${cart.length} item${cart.length == 1 ? '' : 's'})',
+                                purpose: 'SPARES_ORDER',
+                                onVerified: (result) {
+                                  ref.read(cartProvider.notifier).clear();
+                                  ScaffoldMessenger.of(context).showSnackBar(
+                                    SnackBar(
+                                      content: Text(
+                                        'Razorpay payment verified (${result.paymentId})! Spares dispatched.',
+                                      ),
+                                      backgroundColor: UptimeTheme.teal600,
+                                      behavior: SnackBarBehavior.floating,
+                                    ),
+                                  );
+                                },
+                              );
+                            },
+                          );
+                        },
+                  child: Text(_paymentBusy ? 'Processing...' : 'Pay via Razorpay'),
                 ),
               ],
             ),

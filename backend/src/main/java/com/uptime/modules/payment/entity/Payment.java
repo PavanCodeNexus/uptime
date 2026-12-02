@@ -59,4 +59,10 @@ public class Payment {
     @UpdateTimestamp
     @Column(name = "updated_at")
     private Instant updatedAt;
+
+    @Transient
+    private String razorpayKeyId;
+
+    @Transient
+    private String checkoutMode;
 }
