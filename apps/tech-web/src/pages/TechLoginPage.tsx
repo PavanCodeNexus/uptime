@@ -1,16 +1,24 @@
 import { ApiError, errorMessage, UptimeEmblem, useAuth } from '@uptime/shared';
 import { useState, type FormEvent } from 'react';
-import { Navigate, useLocation, useNavigate } from 'react-router-dom';
+import { Link, Navigate, useLocation, useNavigate } from 'react-router-dom';
 import { env } from '../lib/env';
+
+interface LoginRouteState {
+  from?: string;
+  prefillPhone?: string;
+  prefillName?: string;
+  reason?: string;
+}
 
 export default function TechLoginPage() {
   const { status, session } = useAuth();
   const navigate = useNavigate();
   const location = useLocation();
-  const nextPath = (location.state as { from?: string } | null)?.from || '/';
+  const routeState = (location.state as LoginRouteState | null) ?? null;
+  const nextPath = routeState?.from || '/dashboard';
 
   const [step, setStep] = useState<'phone' | 'otp'>('phone');
-  const [phone, setPhone] = useState('9845099111');
+  const [phone, setPhone] = useState(routeState?.prefillPhone ?? '');
   const [otp, setOtp] = useState('');
   const [busy, setBusy] = useState(false);
   const [localFallback, setLocalFallback] = useState(false);
@@ -61,7 +69,10 @@ export default function TechLoginPage() {
           setBusy(false);
           return;
         }
-        session.enterDemo({ fullName: 'Raju Kumar Sharma', phone: phone.replace(/\D/g, '') });
+        session.enterDemo({
+          fullName: routeState?.prefillName || 'Raju Kumar Sharma',
+          phone: phone.replace(/\D/g, ''),
+        });
         navigate(nextPath, { replace: true });
         return;
       }
@@ -77,7 +88,7 @@ export default function TechLoginPage() {
   return (
     <div className="flex min-h-screen flex-col justify-between bg-[#F4F7F6] px-4 py-10 text-[#102020]">
       <div className="mx-auto flex w-full max-w-5xl items-center justify-between">
-        <div className="flex items-center gap-3">
+        <Link to="/" className="flex items-center gap-3">
           <UptimeEmblem size="md" />
           <div>
             <span className="font-display text-lg font-bold tracking-tight text-[#0F4C4C]">UPTIME</span>
@@ -85,8 +96,18 @@ export default function TechLoginPage() {
               SPECIALIST
             </span>
           </div>
+        </Link>
+        <div className="flex items-center gap-4 text-xs font-bold">
+          <Link to="/" className="text-[#556868] transition-colors hover:text-[#0F4C4C]">
+            ← Back to Home
+          </Link>
+          <Link
+            to="/signup"
+            className="rounded-xl bg-[#D96B27] px-3.5 py-2 text-white transition-opacity hover:opacity-95"
+          >
+            New Specialist? Register
+          </Link>
         </div>
-        <span className="hidden font-mono text-[11px] text-[#556868] sm:inline">415V Certified Field Network</span>
       </div>
 
       <main className="mx-auto my-8 grid w-full max-w-5xl items-center gap-8 lg:grid-cols-12">
@@ -126,6 +147,12 @@ export default function TechLoginPage() {
             <h2 className="mt-1 font-display text-2xl font-bold text-[#102020]">
               {step === 'phone' ? 'Start Your Field Shift' : 'Enter 6-Digit SMS Code'}
             </h2>
+
+            {routeState?.reason && (
+              <div className="mt-4 rounded-xl border border-[#10B981]/30 bg-[#ECFDF5] px-3.5 py-2.5 text-xs font-medium text-[#065F46]">
+                {routeState.reason}
+              </div>
+            )}
 
             {error && (
               <div className="mt-4 rounded-xl border border-red-200 bg-red-50 px-3.5 py-2.5 text-xs font-medium text-red-700">
@@ -200,6 +227,13 @@ export default function TechLoginPage() {
                 </button>
               </form>
             )}
+
+            <div className="mt-5 border-t border-[#E2EAE7] pt-4 text-center text-xs text-[#556868]">
+              New to UPTIME?{' '}
+              <Link to="/signup" className="font-bold text-[#D96B27] hover:underline">
+                Register as a Specialist →
+              </Link>
+            </div>
           </div>
         </div>
       </main>

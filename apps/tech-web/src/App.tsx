@@ -8,7 +8,9 @@ import HomePage from './pages/HomePage';
 import JobsPage from './pages/JobsPage';
 import JobWorkPage from './pages/JobWorkPage';
 import ProfilePage from './pages/ProfilePage';
+import TechLandingPage from './pages/TechLandingPage';
 import TechLoginPage from './pages/TechLoginPage';
+import TechSignupPage from './pages/TechSignupPage';
 import VerificationPage from './pages/VerificationPage';
 
 function NotFound() {
@@ -17,7 +19,7 @@ function NotFound() {
       <span className="rounded-full bg-[#EBF3F2] px-3 py-1 font-mono text-xs font-bold text-[#0F4C4C]">404 • NOT FOUND</span>
       <h1 className="font-display text-2xl font-bold text-[#102020]">Page Not Found</h1>
       <Link to="/" className="rounded-xl bg-[#0F4C4C] px-5 py-2.5 text-xs font-bold text-white">
-        Return to Dispatch Cockpit
+        Return to Home
       </Link>
     </main>
   );
@@ -26,8 +28,13 @@ function NotFound() {
 export default function App() {
   return (
     <Routes>
+      {/* Public Specialist Landing & Onboarding */}
+      <Route path="/" element={<TechLandingPage />} />
       <Route path="/login" element={<TechLoginPage />} />
+      <Route path="/signup" element={<TechSignupPage />} />
+      <Route path="/register" element={<TechSignupPage />} />
 
+      {/* Protected Specialist Workstation */}
       <Route
         element={
           <RequireAuth>
@@ -35,7 +42,6 @@ export default function App() {
           </RequireAuth>
         }
       >
-        <Route path="/" element={<HomePage />} />
         <Route path="/dashboard" element={<HomePage />} />
         <Route path="/jobs" element={<JobsPage />} />
         <Route path="/jobs/:id" element={<JobWorkPage />} />

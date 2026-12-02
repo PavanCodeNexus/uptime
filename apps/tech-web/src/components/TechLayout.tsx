@@ -80,7 +80,7 @@ export function TechLayout({ children }: { children?: ReactNode }) {
     icon: 'cockpit' | 'jobs' | 'earnings' | 'kyc' | 'profile';
     badge?: number;
   }> = [
-    { to: '/', label: 'Dispatch Cockpit', icon: 'cockpit' },
+    { to: '/dashboard', label: 'Dispatch Cockpit', icon: 'cockpit' },
     { to: '/jobs', label: 'Jobs & Radar', icon: 'jobs', badge: incomingCount + activeCount || undefined },
     { to: '/earnings', label: 'Earnings & IMPS', icon: 'earnings' },
     { to: '/verification', label: 'KYC & Permits', icon: 'kyc' },
@@ -89,7 +89,7 @@ export function TechLayout({ children }: { children?: ReactNode }) {
 
   async function handleSignOut() {
     await session.logout();
-    navigate('/login', { replace: true });
+    navigate('/', { replace: true });
   }
 
   return (
@@ -113,7 +113,7 @@ export function TechLayout({ children }: { children?: ReactNode }) {
         <div>
           {/* Brand Header */}
           <div className={`flex items-center border-b border-white/10 py-5 ${collapsed ? 'lg:justify-center lg:px-2 px-5 justify-between' : 'justify-between px-5'}`}>
-            <Link to="/" onClick={() => setMobileOpen(false)} className="flex items-center gap-3">
+            <Link to="/dashboard" onClick={() => setMobileOpen(false)} className="flex items-center gap-3">
               <UptimeEmblem size="md" />
               <div className={collapsed ? 'lg:hidden' : ''}>
                 <div className="font-display text-base font-bold tracking-tight text-white">UPTIME</div>
@@ -141,7 +141,7 @@ export function TechLayout({ children }: { children?: ReactNode }) {
               <NavLink
                 key={item.to}
                 to={item.to}
-                end={item.to === '/'}
+                end={item.to === '/dashboard'}
                 title={collapsed ? item.label : undefined}
                 onClick={() => setMobileOpen(false)}
                 className={({ isActive }) =>
