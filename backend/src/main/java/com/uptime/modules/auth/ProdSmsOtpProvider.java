@@ -10,18 +10,27 @@ import org.springframework.stereotype.Component;
 @Slf4j
 public class ProdSmsOtpProvider implements OtpProvider {
 
+    private final TwilioSmsClient twilioSmsClient;
     private final TwoFactorSmsClient twoFactorSmsClient;
 
-    public ProdSmsOtpProvider(TwoFactorSmsClient twoFactorSmsClient) {
+    public ProdSmsOtpProvider(TwilioSmsClient twilioSmsClient, TwoFactorSmsClient twoFactorSmsClient) {
+        this.twilioSmsClient = twilioSmsClient;
         this.twoFactorSmsClient = twoFactorSmsClient;
     }
 
     @Override
     public String generateAndSendOtp(String phone, String purpose) {
         String otp = OTPUtils.generateSixDigitOtp();
-        boolean sent = twoFactorSmsClient.sendOtp(phone, otp);
-        log.info("[PROD SMS GATEWAY] Dispatched OTP to phone ending in {} (sent={})",
-                phone.length() >= 4 ? phone.substring(phone.length() - 4) : "XXXX", sent);
+        String suffix = phone.length() >= 4 ? phone.substring(phone.length() - 4) : "XXXX";
+
+        boolean sent = false;
+        if (twilioSmsClient.isConfigured()) {
+            sent = twilioSmsClient.sendOtpSms(phone, otp);
+        }
+        if (!sent && twoFactorSmsClient.isConfigured()) {
+            sent = twoFactorSmsClient.sendOtp(phone, otp);
+        }
+        log.info("[PROD SMS GATEWAY] Dispatched OTP to phone ending in {} (sent={})", suffix, sent);
         return otp;
     }
 }

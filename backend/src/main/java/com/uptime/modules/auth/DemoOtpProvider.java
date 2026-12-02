@@ -11,9 +11,11 @@ import org.springframework.stereotype.Component;
 @Slf4j
 public class DemoOtpProvider implements OtpProvider {
 
+    private final TwilioSmsClient twilioSmsClient;
     private final TwoFactorSmsClient twoFactorSmsClient;
 
-    public DemoOtpProvider(TwoFactorSmsClient twoFactorSmsClient) {
+    public DemoOtpProvider(TwilioSmsClient twilioSmsClient, TwoFactorSmsClient twoFactorSmsClient) {
+        this.twilioSmsClient = twilioSmsClient;
         this.twoFactorSmsClient = twoFactorSmsClient;
     }
 
@@ -23,18 +25,21 @@ public class DemoOtpProvider implements OtpProvider {
             log.info("[DEMO SEEDED OTP] Phone={} Purpose={} OTP=123456", phone, purpose);
             return "123456";
         }
-        if (twoFactorSmsClient.isConfigured()) {
-            String otp = OTPUtils.generateSixDigitOtp();
-            boolean sent = twoFactorSmsClient.sendOtp(phone, otp);
-            if (sent) {
-                log.info("[DEMO LIVE 2FACTOR OTP] Dispatched real SMS OTP to phone ending in {}",
-                        phone.length() >= 4 ? phone.substring(phone.length() - 4) : "XXXX");
-                return otp;
-            }
-            log.warn("[DEMO OTP FALLBACK] 2Factor SMS failed for phone ending in {}; falling back to local dev OTP 123456",
-                    phone.length() >= 4 ? phone.substring(phone.length() - 4) : "XXXX");
+        String suffix = phone.length() >= 4 ? phone.substring(phone.length() - 4) : "XXXX";
+        String otp = OTPUtils.generateSixDigitOtp();
+
+        // 1. Prefer Twilio Programmable SMS for real Text SMS (works on Twilio Free Trial without DLT)
+        if (twilioSmsClient.isConfigured() && twilioSmsClient.sendOtpSms(phone, otp)) {
+            log.info("[DEMO LIVE TWILIO SMS OTP] Dispatched real Text SMS OTP to phone ending in {}", suffix);
+            return otp;
         }
-        log.info("[DEMO LOCAL OTP] Phone={} Purpose={} OTP=123456", phone, purpose);
+        // 2. Fallback to 2Factor.in OTP gateway
+        if (twoFactorSmsClient.isConfigured() && twoFactorSmsClient.sendOtp(phone, otp)) {
+            log.info("[DEMO LIVE 2FACTOR OTP] Dispatched real OTP to phone ending in {}", suffix);
+            return otp;
+        }
+
+        log.warn("[DEMO OTP FALLBACK] No live SMS gateway succeeded for phone ending in {}; falling back to local dev OTP 123456", suffix);
         return "123456";
     }
 }

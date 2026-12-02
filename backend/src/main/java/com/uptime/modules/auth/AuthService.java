@@ -6,6 +6,7 @@ import com.uptime.common.exceptions.ValidationException;
 import com.uptime.common.utils.DateUtils;
 import com.uptime.common.utils.PhoneUtils;
 import com.uptime.modules.auth.dto.*;
+import com.uptime.modules.notification.BrevoEmailService;
 import com.uptime.modules.technician.entity.Technician;
 import com.uptime.modules.technician.repository.TechnicianRepository;
 import com.uptime.modules.user.User;
@@ -33,6 +34,7 @@ public class AuthService {
     private final TechnicianRepository technicianRepository;
     private final JwtTokenProvider jwtTokenProvider;
     private final UpstashRedisStore redisStore;
+    private final BrevoEmailService emailService;
 
     public void sendOtp(OTPRequest req) {
         otpService.sendOTP(req.getPhone(), req.getPurpose());
@@ -71,6 +73,7 @@ public class AuthService {
             user = userRepository.save(user);
         }
 
+        emailService.sendLoginEmail(user.getEmail(), user.getFullName(), user.getUserType());
         return issueTokens(user, isNew);
     }
 
@@ -101,6 +104,7 @@ public class AuthService {
             ensureTechnicianRecord(user);
         }
 
+        emailService.sendLoginEmail(user.getEmail(), user.getFullName(), user.getUserType());
         return issueTokens(user, true);
     }
 

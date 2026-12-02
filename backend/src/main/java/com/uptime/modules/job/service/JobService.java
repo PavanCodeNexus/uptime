@@ -10,8 +10,10 @@ import com.uptime.common.utils.InvoiceNumberUtils;
 import com.uptime.common.utils.OTPUtils;
 import com.uptime.modules.job.entity.*;
 import com.uptime.modules.job.repository.*;
+import com.uptime.modules.notification.BrevoEmailService;
 import com.uptime.modules.technician.entity.Technician;
 import com.uptime.modules.technician.repository.TechnicianRepository;
+import com.uptime.modules.user.UserRepository;
 import lombok.RequiredArgsConstructor;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
@@ -32,6 +34,8 @@ public class JobService {
     private final JobDisputeRepository disputeRepository;
     private final JobPathHistoryRepository pathHistoryRepository;
     private final TechnicianRepository technicianRepository;
+    private final UserRepository userRepository;
+    private final BrevoEmailService emailService;
     private final PasswordEncoder passwordEncoder;
 
     @Transactional
@@ -65,6 +69,18 @@ public class JobService {
         }
         Job saved = jobRepository.save(job);
         recordPathStep(saved.getId(), 1, resolutionPath, "STARTED", "Initial path chosen");
+
+        userRepository.findById(ownerId).ifPresent(owner -> {
+            String costRange = "₹" + saved.getAiEstimatedCostMin() + " – ₹" + saved.getAiEstimatedCostMax();
+            emailService.sendBookingConfirmationEmail(
+                    owner.getEmail(),
+                    owner.getFullName(),
+                    saved.getJobNumber(),
+                    saved.getEquipmentSummary(),
+                    rawArrivalOtp,
+                    costRange
+            );
+        });
 
         return Map.of(
                 "job", saved,
