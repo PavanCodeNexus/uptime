@@ -23,6 +23,17 @@ export default function FinancePage() {
     { label: 'Warranty Reserve Pool', value: 6400, color: '#D9A53A', detail: '30-day revisit protection' },
   ];
 
+  function escapeCsvCell(value: string | number): string {
+    let text = String(value ?? '');
+    if (/^[=+\-@\t\r]/.test(text)) {
+      text = `'${text}`;
+    }
+    if (/[",\r\n]/.test(text)) {
+      return `"${text.replace(/"/g, '""')}"`;
+    }
+    return text;
+  }
+
   function exportCsv() {
     const headers = ['Payout ID', 'Job ID', 'Technician', 'Cluster', 'Gross INR', 'Fee INR', 'Net INR', 'Status'];
     const rows = payouts.map((p) => [
@@ -35,7 +46,7 @@ export default function FinancePage() {
       p.netPayoutInr,
       p.status,
     ]);
-    const csv = [headers, ...rows].map((r) => r.join(',')).join('\n');
+    const csv = [headers, ...rows].map((r) => r.map(escapeCsvCell).join(',')).join('\r\n');
     const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
     const url = URL.createObjectURL(blob);
     const a = document.createElement('a');

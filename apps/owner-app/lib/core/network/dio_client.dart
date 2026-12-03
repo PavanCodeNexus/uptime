@@ -14,17 +14,22 @@ final dioClientProvider = Provider<Dio>((ref) {
   final dio = Dio(
     BaseOptions(
       baseUrl: AppConfig.apiUrl,
-      connectTimeout: const Duration(seconds: 4),
-      receiveTimeout: const Duration(seconds: 6),
-      headers: {'Content-Type': 'application/json'},
+      connectTimeout: const Duration(seconds: 45),
+      receiveTimeout: const Duration(seconds: 45),
+      sendTimeout: const Duration(seconds: 30),
+      headers: const {
+        'Content-Type': 'application/json',
+        'Accept': 'application/json',
+      },
     ),
   );
 
   dio.interceptors.add(
     InterceptorsWrapper(
       onRequest: (options, handler) {
-        if (tokenStore.accessToken != null && tokenStore.accessToken!.isNotEmpty) {
-          options.headers['Authorization'] = 'Bearer ${tokenStore.accessToken}';
+        final token = tokenStore.accessToken;
+        if (token != null && token.isNotEmpty) {
+          options.headers['Authorization'] = 'Bearer $token';
         }
         handler.next(options);
       },

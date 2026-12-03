@@ -3,6 +3,8 @@ package com.uptime.modules.rating.controller;
 import com.uptime.common.response.ApiResponse;
 import com.uptime.modules.rating.entity.BlindMutualRating;
 import com.uptime.modules.rating.repository.BlindMutualRatingRepository;
+import com.uptime.security.CurrentUser;
+import com.uptime.security.CustomUserDetails;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
@@ -27,10 +29,16 @@ public class RatingController {
 
     @PostMapping("/blind")
     public ResponseEntity<ApiResponse<Map<String, Object>>> submitBlindMutualRating(
+            @CurrentUser CustomUserDetails currentUser,
             @RequestBody Map<String, Object> body) {
         long jobId = ((Number) body.getOrDefault("jobId", 901L)).longValue();
-        String submittedByRole = String.valueOf(body.getOrDefault("role", "TECHNICIAN")).toUpperCase();
-        int stars = ((Number) body.getOrDefault("stars", 5)).intValue();
+        // Derive role from authenticated JWT claims rather than trusting arbitrary request body
+        String jwtRole = currentUser != null && currentUser.getRole() != null
+                ? currentUser.getRole().toUpperCase() : "";
+        String submittedByRole = jwtRole.contains("OWNER") ? "OWNER"
+                : (jwtRole.contains("TECH") ? "TECHNICIAN"
+                : String.valueOf(body.getOrDefault("role", "TECHNICIAN")).toUpperCase());
+        int stars = Math.min(5, Math.max(1, ((Number) body.getOrDefault("stars", 5)).intValue()));
         Object safetyTagsObj = body.getOrDefault("siteSafetyTags",
                 List.of("Clean work area", "Proper 415V LOTO switch", "Fast gate pass"));
 
@@ -82,15 +90,19 @@ public class RatingController {
     }
 
     private Map<String, Object> toMap(BlindMutualRating r) {
+        boolean revealed = Boolean.TRUE.equals(r.getIsRevealed());
         Map<String, Object> m = new LinkedHashMap<>();
         m.put("id", r.getId());
         m.put("jobId", r.getJobId());
         m.put("ownerSubmitted", Boolean.TRUE.equals(r.getOwnerSubmitted()));
         m.put("techSubmitted", Boolean.TRUE.equals(r.getTechSubmitted()));
-        m.put("isRevealed", Boolean.TRUE.equals(r.getIsRevealed()));
-        if (r.getOwnerStars() != null) m.put("ownerStars", r.getOwnerStars());
-        if (r.getTechStars() != null) m.put("techStars", r.getTechStars());
-        if (r.getSiteSafetyTags() != null) m.put("siteSafetyTags", r.getSiteSafetyTags());
+        m.put("isRevealed", revealed);
+        // CORE-07 Blind Escrow: NEVER disclose counterparty stars or tags until BOTH parties have submitted
+        if (revealed) {
+            if (r.getOwnerStars() != null) m.put("ownerStars", r.getOwnerStars());
+            if (r.getTechStars() != null) m.put("techStars", r.getTechStars());
+            if (r.getSiteSafetyTags() != null) m.put("siteSafetyTags", r.getSiteSafetyTags());
+        }
         if (r.getOwnerSubmittedAt() != null) m.put("ownerSubmittedAt", r.getOwnerSubmittedAt().toString());
         if (r.getTechSubmittedAt() != null) m.put("techSubmittedAt", r.getTechSubmittedAt().toString());
         if (r.getRevealedAt() != null) m.put("revealedAt", r.getRevealedAt().toString());

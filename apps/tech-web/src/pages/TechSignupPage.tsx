@@ -1,5 +1,5 @@
-import { isValidIndianMobile, normalizeIndianMobile, UptimeEmblem } from '@uptime/shared';
-import { useState, type FormEvent } from 'react';
+import { isValidIndianMobile, normalizeIndianMobile, searchAtoZSpecialties, UptimeEmblem } from '@uptime/shared';
+import { useMemo, useState, type FormEvent } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { useTechStore } from '../store/techStore';
 
@@ -30,10 +30,19 @@ export default function TechSignupPage() {
   const [experienceYears, setExperienceYears] = useState('4');
   const [upiId, setUpiId] = useState('');
   const [serviceRadiusKm, setServiceRadiusKm] = useState('15');
+  const [tradeQuery, setTradeQuery] = useState('');
+  const [selectedTrade, setSelectedTrade] = useState<string>('CNC Operator / Technician');
+  const [acceptedTerms, setAcceptedTerms] = useState(false);
   const [err, setErr] = useState<string | null>(null);
+
+  const matchingTrades = useMemo(() => searchAtoZSpecialties(tradeQuery, sector, 8), [tradeQuery, sector]);
 
   function handleSubmit(e: FormEvent) {
     e.preventDefault();
+    if (!acceptedTerms) {
+      setErr('Please accept the Specialist Terms & Conditions and Privacy Policy to register.');
+      return;
+    }
     if (fullName.trim().length < 2) {
       setErr('Please enter your full name.');
       return;
@@ -59,7 +68,7 @@ export default function TechSignupPage() {
       serviceRadiusKm: parsedRadius,
       tier: track === 'CERTIFIED' && Number(experienceYears) >= 5 ? 'L3 Master 415V' : 'L2 Senior Specialist',
       upiId: upiId.trim() || `${fullName.trim().toLowerCase().replace(/\s+/g, '.')}@upi`,
-      skills: [...selectedSector.skills],
+      skills: [selectedTrade, ...selectedSector.skills.filter((s) => s !== selectedTrade)],
     });
 
     navigate('/login', {
@@ -231,6 +240,37 @@ export default function TechSignupPage() {
             </div>
           </div>
 
+          {/* Searchable A-Z Trade Specialty Picker (233 specialties) */}
+          <div className="space-y-2">
+            <label htmlFor="reg-trade-search" className="block font-mono text-[11px] font-bold uppercase tracking-wider text-[#526B66]">
+              Your Exact A–Z Trade Specialty ({selectedTrade})
+            </label>
+            <input
+              id="reg-trade-search"
+              type="text"
+              value={tradeQuery}
+              onChange={(e) => setTradeQuery(e.target.value)}
+              placeholder="Search your exact trade (e.g. Boiler, CNC, Forklift, EV Battery, Royal Enfield, Split AC, Laptop)..."
+              className="w-full rounded-xl border border-[#E2ECE9] bg-[#F7FAF9] px-3.5 py-2.5 text-xs font-semibold text-[#112A26] outline-none focus:border-[#0D9488] focus:bg-white"
+            />
+            <div className="flex flex-wrap gap-1.5">
+              {matchingTrades.map((t) => (
+                <button
+                  key={t.id}
+                  type="button"
+                  onClick={() => setSelectedTrade(t.title)}
+                  className={`cursor-pointer rounded-lg border px-2.5 py-1 text-[11px] font-bold transition-colors ${
+                    selectedTrade === t.title
+                      ? 'border-[#0D9488] bg-[#0D9488] text-white'
+                      : 'border-[#DCEAE6] bg-white text-[#4B635E] hover:bg-[#F0FDFA]'
+                  }`}
+                >
+                  {t.title}
+                </button>
+              ))}
+            </div>
+          </div>
+
           {/* Verification Track Picker */}
           <div className="space-y-2">
             <span className="block font-mono text-[11px] font-bold uppercase tracking-wider text-[#526B66]">
@@ -274,6 +314,29 @@ export default function TechSignupPage() {
             </span>
             <span className="font-mono font-bold text-[#059669]">ZERO FEES</span>
           </div>
+
+          <label className="flex cursor-pointer items-start gap-2.5 rounded-xl border border-[#E2ECE9] bg-[#F7FAF9] p-3.5 text-xs text-[#4B635E]">
+            <input
+              type="checkbox"
+              checked={acceptedTerms}
+              onChange={(e) => {
+                setAcceptedTerms(e.target.checked);
+                if (e.target.checked && err?.includes('Terms')) setErr(null);
+              }}
+              className="mt-0.5 h-4 w-4 shrink-0 cursor-pointer rounded accent-[#0D9488]"
+            />
+            <span className="leading-relaxed">
+              I agree to the{' '}
+              <Link to="/terms" target="_blank" rel="noopener noreferrer" className="font-bold text-[#0F766E] underline hover:text-[#0D9488]">
+                Specialist Terms &amp; Conditions
+              </Link>{' '}
+              and{' '}
+              <Link to="/privacy" target="_blank" rel="noopener noreferrer" className="font-bold text-[#0F766E] underline hover:text-[#0D9488]">
+                Privacy Policy
+              </Link>{' '}
+              (88% Instant IMPS Payouts, Mandatory 415V LOTO Safety, ISO 45001 Shift Rest &amp; DPDP Act 2023).
+            </span>
+          </label>
 
           <div className="flex flex-wrap items-center justify-end gap-3 pt-1">
             <Link

@@ -1,0 +1,56 @@
+platform :ios, '13.0'
+
+# CocoaPods analytics sends network stats synchronously affecting flutter build latency.
+ENV['COCOAPODS_DISABLE_STATS'] = 'true'
+
+project 'Runner', {
+  'Debug' => :debug,
+  'Profile' => :release,
+  'Release' => :release,
+}
+
+def flutter_root
+  generated_xcode_build_settings_path = File.expand_path(File.join('..', 'Flutter', 'Generated.xcconfig'), __FILE__)
+  if File.exist?(generated_xcode_build_settings_path)
+    File.foreach(generated_xcode_build_settings_path) do |line|
+      matches = line.match(/FLUTTER_ROOT\=(.*)/)
+      return matches[1].strip if matches
+    end
+  end
+  return ENV['FLUTTER_ROOT'].strip if ENV['FLUTTER_ROOT'] && !ENV['FLUTTER_ROOT'].strip.empty?
+  flutter_exe = `which flutter`.strip
+  unless flutter_exe.empty?
+    return File.expand_path('../..', File.realpath(flutter_exe))
+  end
+  raise "#{generated_xcode_build_settings_path} must exist. Run flutter pub get first."
+end
+
+# Ensure Flutter iOS engine artifacts exist when `pod install` runs in CI before `flutter build ios`.
+ios_engine_dir = File.join(flutter_root, 'bin', 'cache', 'artifacts', 'engine', 'ios', 'Flutter.xcframework')
+unless Dir.exist?(ios_engine_dir)
+  flutter_bin = File.join(flutter_root, 'bin', 'flutter')
+  system(flutter_bin, 'precache', '--ios') || raise('flutter precache --ios failed')
+end
+
+require File.expand_path(File.join('packages', 'flutter_tools', 'bin', 'podhelper'), flutter_root)
+
+flutter_ios_podfile_setup
+
+target 'Runner' do
+  use_frameworks!
+  use_modular_headers!
+
+  flutter_install_all_ios_pods File.dirname(File.realpath(__FILE__))
+  target 'RunnerTests' do
+    inherit! :search_paths
+  end
+end
+
+post_install do |installer|
+  installer.pods_project.targets.each do |target|
+    flutter_additional_ios_build_settings(target)
+    target.build_configurations.each do |config|
+      config.build_settings['IPHONEOS_DEPLOYMENT_TARGET'] = '13.0'
+    end
+  end
+end

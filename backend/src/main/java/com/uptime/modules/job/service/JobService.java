@@ -4,6 +4,8 @@ import com.uptime.common.constants.AppConstants;
 import com.uptime.common.constants.ErrorCodes;
 import com.uptime.common.exceptions.BusinessRuleException;
 import com.uptime.common.exceptions.ResourceNotFoundException;
+import com.uptime.common.exceptions.UnauthorizedException;
+import com.uptime.common.exceptions.ValidationException;
 import com.uptime.common.utils.GeoUtils;
 import com.uptime.common.utils.HashUtils;
 import com.uptime.common.utils.InvoiceNumberUtils;
@@ -15,13 +17,17 @@ import com.uptime.modules.technician.entity.Technician;
 import com.uptime.modules.technician.repository.TechnicianRepository;
 import com.uptime.modules.user.UserRepository;
 import lombok.RequiredArgsConstructor;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.core.env.Environment;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.math.BigDecimal;
+import java.math.RoundingMode;
 import java.time.Instant;
 import java.time.temporal.ChronoUnit;
+import java.util.Arrays;
 import java.util.List;
 import java.util.Map;
 
@@ -37,6 +43,49 @@ public class JobService {
     private final UserRepository userRepository;
     private final BrevoEmailService emailService;
     private final PasswordEncoder passwordEncoder;
+
+    @Autowired(required = false)
+    private Environment environment;
+
+    private boolean isProdProfile() {
+        if (environment == null) {
+            return false;
+        }
+        return Arrays.stream(environment.getActiveProfiles())
+                .anyMatch(p -> "prod".equalsIgnoreCase(p) || "production".equalsIgnoreCase(p));
+    }
+
+    private boolean isAdmin(String role) {
+        return role != null && role.toUpperCase().contains("ADMIN");
+    }
+
+    private boolean isAssignedTechnician(Job job, Long userId) {
+        if (job.getTechnicianId() == null || userId == null) {
+            return false;
+        }
+        return technicianRepository.findById(job.getTechnicianId())
+                .map(t -> userId.equals(t.getUserId()))
+                .orElse(false);
+    }
+
+    private void assertParticipant(Job job, Long userId, String role) {
+        if (isAdmin(role)) return;
+        if (userId != null && userId.equals(job.getOwnerId())) return;
+        if (isAssignedTechnician(job, userId)) return;
+        throw new UnauthorizedException(ErrorCodes.AUTH_FORBIDDEN, "Not authorized to access this job");
+    }
+
+    private void assertOwnerOrAdmin(Job job, Long userId, String role) {
+        if (isAdmin(role)) return;
+        if (userId != null && userId.equals(job.getOwnerId())) return;
+        throw new UnauthorizedException(ErrorCodes.AUTH_FORBIDDEN, "Only the job owner or admin can perform this action");
+    }
+
+    private void assertAssignedTechOrAdmin(Job job, Long userId, String role) {
+        if (isAdmin(role)) return;
+        if (isAssignedTechnician(job, userId)) return;
+        throw new UnauthorizedException(ErrorCodes.AUTH_FORBIDDEN, "Only the assigned technician or admin can perform this action");
+    }
 
     @Transactional
     public Map<String, Object> createJob(Long ownerId, Map<String, Object> req) {
@@ -96,6 +145,12 @@ public class JobService {
                 .orElseThrow(() -> new ResourceNotFoundException(ErrorCodes.JOB_NOT_FOUND, "Job not found: " + jobId));
     }
 
+    public Job getJobAuthorized(Long jobId, Long userId, String role) {
+        Job job = getJob(jobId);
+        assertParticipant(job, userId, role);
+        return job;
+    }
+
     public List<Job> listJobsForUser(Long userId, String role) {
         if ("TECHNICIAN".equalsIgnoreCase(role) || "ROLE_TECHNICIAN".equalsIgnoreCase(role)) {
             return technicianRepository.findByUserId(userId)
@@ -106,8 +161,9 @@ public class JobService {
     }
 
     @Transactional
-    public Job choosePath(Long jobId, String pathType) {
+    public Job choosePath(Long jobId, Long userId, String role, String pathType) {
         Job job = getJob(jobId);
+        assertOwnerOrAdmin(job, userId, role);
         ensureNotLocked(job);
         job.setResolutionPath(pathType);
         job.setPathChosenAt(Instant.now());
@@ -126,15 +182,19 @@ public class JobService {
     }
 
     @Transactional
-    public Job escalatePath(Long jobId, String targetPath, String reason) {
+    public Job escalatePath(Long jobId, Long userId, String role, String targetPath, String reason) {
         Job job = getJob(jobId);
+        assertOwnerOrAdmin(job, userId, role);
         ensureNotLocked(job);
         String previousPath = job.getResolutionPath();
         job.setEscalatedFromPath(previousPath);
         job.setEscalationReason(reason);
         job.setResolutionPath(targetPath);
 
-        if ("VIDEO_CONSULT".equalsIgnoreCase(previousPath) && "DIRECT_BOOKING".equalsIgnoreCase(targetPath)) {
+        // Idempotent ₹149 video consult credit: apply at most once per job
+        if ("VIDEO_CONSULT".equalsIgnoreCase(previousPath)
+                && "DIRECT_BOOKING".equalsIgnoreCase(targetPath)
+                && !Boolean.TRUE.equals(job.getVideoConsultFeeCredited())) {
             job.setVideoConsultFeeCredited(true);
             job.setVideoConsultCreditAmount(new BigDecimal("149.00"));
             job.setDiscountAmount(job.getDiscountAmount().add(new BigDecimal("149.00")));
@@ -152,8 +212,9 @@ public class JobService {
         return jobRepository.save(job);
     }
 
-    public Map<String, Object> getPathStatus(Long jobId) {
+    public Map<String, Object> getPathStatus(Long jobId, Long userId, String role) {
         Job job = getJob(jobId);
+        assertParticipant(job, userId, role);
         List<JobPathHistory> history = pathHistoryRepository.findByJobIdOrderByPathNumberAsc(jobId);
         return Map.of(
                 "jobId", job.getId(),
@@ -171,6 +232,12 @@ public class JobService {
     public Job acceptJob(Long jobId, Long userId) {
         Job job = getJob(jobId);
         ensureNotLocked(job);
+        if (job.getTechnicianId() != null) {
+            throw new BusinessRuleException(ErrorCodes.JOB_INVALID_TRANSITION, "Job has already been accepted by another technician.");
+        }
+        if (!"CREATED".equalsIgnoreCase(job.getStatus()) && !"MATCHING".equalsIgnoreCase(job.getStatus())) {
+            throw new BusinessRuleException(ErrorCodes.JOB_INVALID_TRANSITION, "Job is not open for acceptance (status: " + job.getStatus() + ").");
+        }
         Technician tech = technicianRepository.findByUserId(userId)
                 .orElseThrow(() -> new ResourceNotFoundException(ErrorCodes.TECH_NOT_FOUND, "Technician not found"));
         if (Boolean.TRUE.equals(tech.getIsFatigueRestricted())) {
@@ -178,6 +245,15 @@ public class JobService {
         }
         if (tech.getVerificationLevel() < 2) {
             throw new BusinessRuleException(ErrorCodes.KYC_LEVEL_INSUFFICIENT, "Technician must be at least Level 2 verified to accept jobs.");
+        }
+        if (Boolean.TRUE.equals(tech.getIsProvisional())) {
+            if ("EMERGENCY".equalsIgnoreCase(job.getUrgency()) || "CRITICAL".equalsIgnoreCase(job.getUrgency())) {
+                throw new BusinessRuleException(ErrorCodes.KYC_LEVEL_INSUFFICIENT, "Provisional L2-P technicians cannot accept emergency/critical jobs.");
+            }
+            if (job.getAiEstimatedCostMax() != null
+                    && job.getAiEstimatedCostMax().compareTo(AppConstants.PROVISIONAL_JOB_CAP_INR) > 0) {
+                throw new BusinessRuleException(ErrorCodes.KYC_LEVEL_INSUFFICIENT, "Job estimate exceeds provisional L2-P value cap.");
+            }
         }
         job.setTechnicianId(tech.getId());
         job.setStatus("ACCEPTED");
@@ -189,8 +265,9 @@ public class JobService {
     }
 
     @Transactional
-    public Job updateStatus(Long jobId, String newStatus) {
+    public Job updateStatus(Long jobId, Long userId, String role, String newStatus) {
         Job job = getJob(jobId);
+        assertAssignedTechOrAdmin(job, userId, role);
         ensureNotLocked(job);
         job.setStatus(newStatus);
         if ("EN_ROUTE".equalsIgnoreCase(newStatus)) job.setEnRouteAt(Instant.now());
@@ -200,9 +277,13 @@ public class JobService {
     }
 
     @Transactional
-    public Job verifyArrivalOtp(Long jobId, String otpInput, double techLat, double techLng) {
+    public Job verifyArrivalOtp(Long jobId, Long userId, String role, String otpInput, double techLat, double techLng) {
         Job job = getJob(jobId);
+        assertAssignedTechOrAdmin(job, userId, role);
         ensureNotLocked(job);
+        if (otpInput == null || otpInput.isBlank()) {
+            throw new BusinessRuleException(ErrorCodes.JOB_ARRIVAL_OTP_INVALID, "Arrival OTP is required.");
+        }
         boolean withinFence = GeoUtils.isWithinMeters(
                 job.getOwnerLat().doubleValue(), job.getOwnerLng().doubleValue(),
                 techLat, techLng, AppConstants.ARRIVAL_VERIFICATION_RADIUS_METERS
@@ -211,7 +292,8 @@ public class JobService {
             throw new BusinessRuleException(ErrorCodes.JOB_ARRIVAL_GPS_TOO_FAR,
                     "Technician GPS is outside the 500-meter arrival geofence.");
         }
-        boolean otpMatches = "123456".equals(otpInput) || passwordEncoder.matches(otpInput, job.getArrivalOtp());
+        boolean demoShortcut = !isProdProfile() && "123456".equals(otpInput);
+        boolean otpMatches = demoShortcut || (job.getArrivalOtp() != null && passwordEncoder.matches(otpInput, job.getArrivalOtp()));
         if (!otpMatches) {
             throw new BusinessRuleException(ErrorCodes.JOB_ARRIVAL_OTP_INVALID, "Invalid arrival OTP.");
         }
@@ -225,12 +307,16 @@ public class JobService {
     }
 
     @Transactional
-    public JobPartsUsed addPart(Long jobId, Map<String, Object> body) {
+    public JobPartsUsed addPart(Long jobId, Long userId, String role, Map<String, Object> body) {
         Job job = getJob(jobId);
+        assertAssignedTechOrAdmin(job, userId, role);
         ensureNotLocked(job);
         int qty = ((Number) body.getOrDefault("quantity", 1)).intValue();
         BigDecimal unitPrice = new BigDecimal(body.getOrDefault("unitPrice", "100.00").toString());
-        BigDecimal totalPrice = unitPrice.multiply(BigDecimal.valueOf(qty));
+        if (qty <= 0 || unitPrice.compareTo(BigDecimal.ZERO) < 0) {
+            throw new ValidationException(ErrorCodes.VALIDATION_ERROR, "Part quantity must be positive and unit price cannot be negative.");
+        }
+        BigDecimal totalPrice = unitPrice.multiply(BigDecimal.valueOf(qty)).setScale(2, RoundingMode.HALF_UP);
 
         JobPartsUsed part = JobPartsUsed.builder()
                 .jobId(jobId)
@@ -251,18 +337,22 @@ public class JobService {
     }
 
     @Transactional
-    public Job completeJob(Long jobId, Map<String, Object> body) {
+    public Job completeJob(Long jobId, Long userId, String role, Map<String, Object> body) {
         Job job = getJob(jobId);
+        assertAssignedTechOrAdmin(job, userId, role);
         ensureNotLocked(job);
 
         BigDecimal labor = new BigDecimal(body.getOrDefault("laborCharge", "500.00").toString());
-        job.setLaborCharge(labor);
+        if (labor.compareTo(BigDecimal.ZERO) < 0) {
+            throw new ValidationException(ErrorCodes.VALIDATION_ERROR, "Labor charge cannot be negative.");
+        }
+        job.setLaborCharge(labor.setScale(2, RoundingMode.HALF_UP));
         job.setWorkDoneSummary((String) body.getOrDefault("workDoneSummary", "Completed all checklist steps"));
 
         BigDecimal subtotal = job.getLaborCharge().add(job.getPartsCharge())
                 .subtract(job.getDiscountAmount()).max(BigDecimal.ZERO);
-        BigDecimal gst = subtotal.multiply(AppConstants.DEFAULT_GST_RATE);
-        BigDecimal total = subtotal.add(gst);
+        BigDecimal gst = subtotal.multiply(AppConstants.DEFAULT_GST_RATE).setScale(2, RoundingMode.HALF_UP);
+        BigDecimal total = subtotal.add(gst).setScale(2, RoundingMode.HALF_UP);
 
         job.setGstAmount(gst);
         job.setTotalAmount(total);
@@ -313,7 +403,9 @@ public class JobService {
     }
 
     @Transactional
-    public JobDispute raiseDispute(Long jobId, Long userId, Map<String, String> body) {
+    public JobDispute raiseDispute(Long jobId, Long userId, String role, Map<String, String> body) {
+        Job job = getJob(jobId);
+        assertParticipant(job, userId, role);
         JobDispute dispute = JobDispute.builder()
                 .jobId(jobId)
                 .raisedBy(userId)

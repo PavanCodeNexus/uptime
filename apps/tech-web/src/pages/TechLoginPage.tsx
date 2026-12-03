@@ -1,5 +1,5 @@
-import { ApiError, errorMessage, UptimeEmblem, useAuth } from '@uptime/shared';
-import { useState, type FormEvent } from 'react';
+import { ApiError, errorMessage, isValidIndianMobile, UptimeEmblem, useAuth } from '@uptime/shared';
+import { useEffect, useState, type FormEvent } from 'react';
 import { Link, Navigate, useLocation, useNavigate } from 'react-router-dom';
 import { env } from '../lib/env';
 
@@ -21,36 +21,55 @@ export default function TechLoginPage() {
   const [phone, setPhone] = useState(routeState?.prefillPhone ?? '');
   const [otp, setOtp] = useState('');
   const [busy, setBusy] = useState(false);
+  const [resendIn, setResendIn] = useState(0);
   const [localFallback, setLocalFallback] = useState(false);
+  const [acceptedTerms, setAcceptedTerms] = useState(false);
   const [error, setError] = useState<string | null>(null);
+
+  useEffect(() => {
+    if (resendIn <= 0) return;
+    const t = window.setTimeout(() => setResendIn((s) => s - 1), 1000);
+    return () => window.clearTimeout(t);
+  }, [resendIn]);
 
   if (status === 'authenticated') {
     return <Navigate to={nextPath} replace />;
   }
 
-  async function handleSendOtp(e: FormEvent) {
-    e.preventDefault();
-    setError(null);
-    const digits = phone.replace(/\D/g, '');
-    if (digits.length < 10) {
-      setError('Enter a valid 10-digit Indian mobile number.');
-      return;
-    }
+  async function requestOtp(digits: string) {
     setBusy(true);
+    setError(null);
     try {
       await session.sendOtp(digits);
       setLocalFallback(false);
       setStep('otp');
+      setResendIn(30);
     } catch (err) {
       if (env.isDev && err instanceof ApiError && err.code === 'NETWORK') {
         setLocalFallback(true);
         setStep('otp');
+        setResendIn(30);
       } else {
         setError(errorMessage(err));
       }
     } finally {
       setBusy(false);
     }
+  }
+
+  async function handleSendOtp(e: FormEvent) {
+    e.preventDefault();
+    setError(null);
+    if (!acceptedTerms) {
+      setError('Please accept the Specialist Terms & Conditions and Privacy Policy to continue.');
+      return;
+    }
+    const digits = phone.replace(/\D/g, '');
+    if (!isValidIndianMobile(digits)) {
+      setError('Enter a valid 10-digit Indian mobile number (starting with 6–9).');
+      return;
+    }
+    await requestOtp(digits);
   }
 
   async function handleVerify(e: FormEvent) {
@@ -181,6 +200,39 @@ export default function TechLoginPage() {
                     />
                   </div>
                 </div>
+                <label className="flex cursor-pointer items-start gap-2.5 rounded-xl border border-[#E2ECE9] bg-[#F7FAF9] p-3 text-xs text-[#4B635E]">
+                  <input
+                    type="checkbox"
+                    checked={acceptedTerms}
+                    onChange={(e) => {
+                      setAcceptedTerms(e.target.checked);
+                      if (e.target.checked && error?.includes('Terms')) setError(null);
+                    }}
+                    className="mt-0.5 h-4 w-4 shrink-0 cursor-pointer rounded accent-[#0D9488]"
+                  />
+                  <span className="leading-relaxed">
+                    I agree to the{' '}
+                    <Link
+                      to="/terms"
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="font-bold text-[#0F766E] underline hover:text-[#0D9488]"
+                    >
+                      Specialist Terms &amp; Conditions
+                    </Link>{' '}
+                    and{' '}
+                    <Link
+                      to="/privacy"
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="font-bold text-[#0F766E] underline hover:text-[#0D9488]"
+                    >
+                      Privacy Policy
+                    </Link>{' '}
+                    (415V LOTO Safety &amp; DPDP Act 2023).
+                  </span>
+                </label>
+
                 <button
                   type="submit"
                   disabled={busy}
@@ -214,17 +266,27 @@ export default function TechLoginPage() {
                 >
                   {busy ? 'Verifying...' : 'Verify & Go Online'}
                 </button>
-                <button
-                  type="button"
-                  onClick={() => {
-                    setStep('phone');
-                    setOtp('');
-                    setError(null);
-                  }}
-                  className="w-full cursor-pointer rounded-xl border border-[#E2ECE9] py-2.5 text-xs font-semibold text-[#526B66] hover:border-[#0D9488] hover:text-[#0F766E]"
-                >
-                  Change mobile number
-                </button>
+                <div className="flex items-center justify-between gap-2 text-xs">
+                  <button
+                    type="button"
+                    disabled={busy || resendIn > 0}
+                    onClick={() => void requestOtp(phone.replace(/\D/g, ''))}
+                    className="cursor-pointer font-semibold text-[#0F766E] hover:underline disabled:cursor-not-allowed disabled:text-[#6E8282]"
+                  >
+                    {resendIn > 0 ? `Resend OTP in ${resendIn}s` : 'Resend 6-digit OTP'}
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setStep('phone');
+                      setOtp('');
+                      setError(null);
+                    }}
+                    className="cursor-pointer font-semibold text-[#526B66] hover:text-[#0F766E]"
+                  >
+                    Change mobile number
+                  </button>
+                </div>
               </form>
             )}
 

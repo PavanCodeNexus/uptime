@@ -58,7 +58,7 @@ public class TwilioSmsClient {
             conn.setRequestProperty("Authorization", "Basic " + basicAuth);
             conn.setRequestProperty("Content-Type", "application/x-www-form-urlencoded");
 
-            String smsBody = "UPTIME Verification Code: " + otp + ". Valid for 5 minutes. Do not share this OTP.";
+            String smsBody = "UPTIME Verification Code: " + otp + ". Valid for 10 minutes. Do not share this OTP.";
             String form = "To=" + URLEncoder.encode(e164To, StandardCharsets.UTF_8)
                     + "&From=" + URLEncoder.encode(fromNumber, StandardCharsets.UTF_8)
                     + "&Body=" + URLEncoder.encode(smsBody, StandardCharsets.UTF_8);

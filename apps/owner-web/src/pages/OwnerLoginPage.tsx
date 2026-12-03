@@ -44,6 +44,7 @@ export default function OwnerLoginPage() {
   const [error, setError] = useState<string | null>(null);
   const [cooldown, setCooldown] = useState(0);
   const [offlineLocalMode, setOfflineLocalMode] = useState(false);
+  const [acceptedTerms, setAcceptedTerms] = useState(false);
 
   useEffect(() => {
     if (cooldown <= 0) return;
@@ -55,6 +56,10 @@ export default function OwnerLoginPage() {
 
   async function sendCode(e?: FormEvent) {
     e?.preventDefault();
+    if (!acceptedTerms) {
+      setError('Please accept the UPTIME Terms & Conditions and Privacy Policy to continue.');
+      return;
+    }
     if (!isValidIndianMobile(phoneInput)) {
       setError('Enter a valid 10-digit Indian mobile number.');
       return;
@@ -230,6 +235,29 @@ export default function OwnerLoginPage() {
                       />
                     </div>
                   </div>
+
+                  <label className="flex items-start gap-2.5 rounded-xl border border-zinc-200 bg-[#F7FAF9] p-3 text-xs text-zinc-600 cursor-pointer">
+                    <input
+                      type="checkbox"
+                      checked={acceptedTerms}
+                      onChange={(e) => {
+                        setAcceptedTerms(e.target.checked);
+                        if (e.target.checked && error?.includes('Terms')) setError(null);
+                      }}
+                      className="mt-0.5 h-4 w-4 rounded accent-[#0D9488] cursor-pointer shrink-0"
+                    />
+                    <span className="leading-relaxed">
+                      I agree to the{' '}
+                      <Link to="/terms" target="_blank" rel="noopener noreferrer" className="font-bold text-[#0F766E] underline hover:text-[#0D9488]">
+                        Terms &amp; Conditions
+                      </Link>{' '}
+                      and{' '}
+                      <Link to="/privacy" target="_blank" rel="noopener noreferrer" className="font-bold text-[#0F766E] underline hover:text-[#0D9488]">
+                        Privacy Policy
+                      </Link>{' '}
+                      (DPDP Act 2023 Escrow &amp; OTP Verification).
+                    </span>
+                  </label>
 
                   <button
                     type="submit"

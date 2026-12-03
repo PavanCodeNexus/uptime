@@ -169,4 +169,83 @@ class ScoringEngineTest {
         List<Map<String, Object>> results = matchingService.findRankedCandidates(jobId);
         assertTrue(results.isEmpty(), "Provisional L2-P technician must be excluded from jobs > INR 3,000");
     }
+
+    @Test
+    void industrial4060PrioritizesCertifiedSkillOverCloserUnskilledTech() {
+        // Job at Peenya (13.0285, 77.5197)
+        double jobLat = 13.0285;
+        double jobLng = 77.5197;
+
+        // Tech A: 5 km away, exact CNC skill + certified (L3) -> strong 60% skill score
+        Technician skilledTech = Technician.builder()
+                .id(401L)
+                .verificationLevel(3)
+                .isFatigueRestricted(false)
+                .currentLat(new BigDecimal("13.0735")) // ~5 km north
+                .currentLng(new BigDecimal("77.5197"))
+                .serviceRadiusKm(15)
+                .ratingAvg(new BigDecimal("4.80"))
+                .experienceYears(6)
+                .responseTimeAvgSec(25)
+                .build();
+
+        // Tech B: 0.5 km away, NO exact skill, not certified (L2) -> high 40% distance but low 60% skill
+        Technician nearbyGeneralTech = Technician.builder()
+                .id(402L)
+                .verificationLevel(2)
+                .isFatigueRestricted(false)
+                .currentLat(new BigDecimal("13.0330")) // ~0.5 km north
+                .currentLng(new BigDecimal("77.5197"))
+                .serviceRadiusKm(15)
+                .ratingAvg(new BigDecimal("4.80"))
+                .experienceYears(6)
+                .responseTimeAvgSec(25)
+                .build();
+
+        ScoringEngine.ScoreBreakdown skilled = scoringEngine.calculateBreakdown(
+                skilledTech, jobLat, jobLng, true, true, "INDUSTRIAL");
+        ScoringEngine.ScoreBreakdown nearby = scoringEngine.calculateBreakdown(
+                nearbyGeneralTech, jobLat, jobLng, false, false, "INDUSTRIAL");
+
+        assertEquals("40/60", skilled.weightProfile());
+        assertEquals(40.0, skilled.distanceWeight());
+        assertEquals(60.0, skilled.skillWeight());
+        assertTrue(skilled.totalScore() > nearby.totalScore(),
+                "In Industrial 40/60, exact certified skill (" + skilled.totalScore()
+                        + ") must outrank closer unskilled tech (" + nearby.totalScore() + ")");
+    }
+
+    @Test
+    void automobile6040AndElectronics3565ApplyCorrectDomainWeights() {
+        double jobLat = 13.0285;
+        double jobLng = 77.5197;
+
+        Technician tech = Technician.builder()
+                .id(403L)
+                .verificationLevel(2)
+                .isFatigueRestricted(false)
+                .currentLat(new BigDecimal("13.0285")) // 0 km (100% distance score)
+                .currentLng(new BigDecimal("77.5197"))
+                .serviceRadiusKm(15)
+                .ratingAvg(new BigDecimal("4.50"))
+                .experienceYears(4)
+                .responseTimeAvgSec(30)
+                .build();
+
+        ScoringEngine.ScoreBreakdown autoBreakdown = scoringEngine.calculateBreakdown(
+                tech, jobLat, jobLng, true, false, "AUTOMOBILE");
+        assertEquals("60/40", autoBreakdown.weightProfile());
+        assertEquals(60.0, autoBreakdown.distanceWeight());
+        assertEquals(40.0, autoBreakdown.skillWeight());
+        assertEquals(60.0, autoBreakdown.distancePoints());
+        assertEquals(30.0, autoBreakdown.skillPoints());
+
+        ScoringEngine.ScoreBreakdown elecBreakdown = scoringEngine.calculateBreakdown(
+                tech, jobLat, jobLng, true, true, "ELECTRONICS");
+        assertEquals("35/65", elecBreakdown.weightProfile());
+        assertEquals(35.0, elecBreakdown.distanceWeight());
+        assertEquals(65.0, elecBreakdown.skillWeight());
+        assertEquals(35.0, elecBreakdown.distancePoints());
+        assertEquals(65.0, elecBreakdown.skillPoints());
+    }
 }

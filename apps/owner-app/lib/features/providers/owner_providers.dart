@@ -1,6 +1,10 @@
+import 'dart:convert';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 import '../../core/network/dio_client.dart';
+import '../../core/services/owner_auth_service.dart';
+import '../data/atoz_catalog.dart';
 import '../models/owner_models.dart';
 
 // ── Theme Mode Provider (Clean White Default — Urban Company / Zomato Style) ──
@@ -93,76 +97,119 @@ class CartNotifier extends Notifier<List<MarketplaceItem>> {
 final cartProvider =
     NotifierProvider<CartNotifier, List<MarketplaceItem>>(CartNotifier.new);
 
-// ── Auth AsyncNotifier ────────────────────────────────────────────────────
-class OwnerAuthNotifier extends AutoDisposeAsyncNotifier<OwnerUser?> {
-  @override
-  Future<OwnerUser?> build() async => null;
+// ── Auth AsyncNotifier (Real Backend OTP + Persistent SharedPreferences Session) ──
+const _kOwnerAccessTokenKey = 'uptime_owner_access_token';
+const _kOwnerRefreshTokenKey = 'uptime_owner_refresh_token';
+const _kOwnerUserJsonKey = 'uptime_owner_user_json';
+const _kOwnerSectorKey = 'uptime_owner_sector';
 
-  Future<bool> sendOtp(String phone) async {
-    final dio = ref.read(dioClientProvider);
-    try {
-      await dio.post('/auth/send-otp', data: {
-        'phone': phone,
-        'purpose': 'LOGIN',
+class OwnerAuthNotifier extends AsyncNotifier<OwnerUser?> {
+  @override
+  Future<OwnerUser?> build() async {
+    final prefs = await SharedPreferences.getInstance();
+    final savedSector = prefs.getString(_kOwnerSectorKey);
+    if (savedSector != null && savedSector.isNotEmpty) {
+      Future.microtask(() {
+        ref.read(selectedIndustryProvider.notifier).select(savedSector);
       });
-    } catch (_) {}
-    return true;
+    }
+    final accessToken = prefs.getString(_kOwnerAccessTokenKey);
+    final refreshToken = prefs.getString(_kOwnerRefreshTokenKey);
+    final userRaw = prefs.getString(_kOwnerUserJsonKey);
+    if (accessToken == null || accessToken.isEmpty || userRaw == null || userRaw.isEmpty) {
+      return null;
+    }
+    try {
+      final map = jsonDecode(userRaw) as Map<String, dynamic>;
+      final tokenStore = ref.read(tokenStoreProvider);
+      tokenStore.accessToken = accessToken;
+      tokenStore.refreshToken = refreshToken;
+      return OwnerUser.fromJson(map);
+    } catch (_) {
+      await _clearPersistedSession(prefs);
+      return null;
+    }
   }
 
-  Future<bool> verifyOtp({
+  Future<String> sendOtp(String phone, {String purpose = 'LOGIN'}) async {
+    final api = ref.read(ownerAuthApiProvider);
+    return api.sendOtp(phone: phone, purpose: purpose);
+  }
+
+  Future<OwnerUser> verifyOtp({
     required String phone,
     required String otp,
     required String industryPreference,
   }) async {
-    if (!RegExp(r'^\d{6}$').hasMatch(otp.trim())) {
-      state = AsyncError('Please enter a valid 6-digit OTP.', StackTrace.current);
-      return false;
-    }
-    state = const AsyncLoading();
-    final dio = ref.read(dioClientProvider);
-    final tokenStore = ref.read(tokenStoreProvider);
-
-    state = await AsyncValue.guard(() async {
-      try {
-        final res = await dio.post('/auth/verify-otp', data: {
-          'phone': phone,
-          'otp': otp,
-          'userType': 'OWNER',
-        });
-        final data = res.data['data'] as Map<String, dynamic>;
-        tokenStore.accessToken = data['accessToken']?.toString();
-        final userMap = data['user'] as Map<String, dynamic>? ?? {};
-        return OwnerUser(
-          id: (userMap['id'] as num?)?.toInt() ?? 1,
-          fullName: userMap['fullName']?.toString() ?? 'Pavan B C',
-          phone: phone,
-          email: userMap['email']?.toString() ?? 'pavan@uptime.in',
-          industryPreference: industryPreference,
-          city: 'Bengaluru, KA',
-        );
-      } catch (_) {
-        tokenStore.accessToken = 'dev-mock-jwt-owner-token';
-        return OwnerUser(
-          id: 1,
-          fullName: 'Pavan B C',
-          phone: phone,
-          email: 'pavan@uptime.in',
-          industryPreference: industryPreference,
-          city: 'Peenya & Electronic City, Bengaluru',
-        );
-      }
-    });
-    return state.hasValue && state.value != null;
+    final api = ref.read(ownerAuthApiProvider);
+    final session = await api.verifyOtp(
+      phone: phone,
+      otp: otp,
+      industryPreference: industryPreference,
+    );
+    await _persistSession(session);
+    state = AsyncData(session.user);
+    return session.user;
   }
 
-  void logout() {
-    ref.read(tokenStoreProvider).accessToken = null;
-    state = const AsyncData(null);
+  Future<OwnerUser> signup({
+    required String phone,
+    required String otp,
+    required String fullName,
+    String? email,
+    required String industryPreference,
+  }) async {
+    final api = ref.read(ownerAuthApiProvider);
+    final session = await api.signup(
+      phone: phone,
+      otp: otp,
+      fullName: fullName,
+      email: email,
+      industryPreference: industryPreference,
+    );
+    await _persistSession(session);
+    ref.read(selectedIndustryProvider.notifier).select(industryPreference);
+    state = AsyncData(session.user);
+    return session.user;
+  }
+
+  Future<void> _persistSession(AuthSessionPayload session) async {
+    final tokenStore = ref.read(tokenStoreProvider);
+    tokenStore.accessToken = session.accessToken;
+    tokenStore.refreshToken = session.refreshToken;
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setString(_kOwnerAccessTokenKey, session.accessToken);
+    await prefs.setString(_kOwnerRefreshTokenKey, session.refreshToken);
+    await prefs.setString(_kOwnerUserJsonKey, jsonEncode(session.user.toJson()));
+    await prefs.setString(_kOwnerSectorKey, session.user.industryPreference);
+  }
+
+  Future<void> _clearPersistedSession(SharedPreferences prefs) async {
+    await prefs.remove(_kOwnerAccessTokenKey);
+    await prefs.remove(_kOwnerRefreshTokenKey);
+    await prefs.remove(_kOwnerUserJsonKey);
+  }
+
+  Future<void> logout() async {
+    final tokenStore = ref.read(tokenStoreProvider);
+    final refreshToken = tokenStore.refreshToken;
+    try {
+      // Revoke server-side refresh token while Bearer accessToken is still attached
+      await ref.read(ownerAuthApiProvider).logout(refreshToken);
+    } catch (_) {
+      // Local logout must always succeed even offline
+    } finally {
+      tokenStore.accessToken = null;
+      tokenStore.refreshToken = null;
+      final prefs = await SharedPreferences.getInstance();
+      await _clearPersistedSession(prefs);
+      state = const AsyncData(null);
+    }
   }
 }
 
 final ownerAuthProvider =
-    AsyncNotifierProvider.autoDispose<OwnerAuthNotifier, OwnerUser?>(
+    AsyncNotifierProvider<OwnerAuthNotifier, OwnerUser?>(
   OwnerAuthNotifier.new,
 );
 
@@ -339,75 +386,32 @@ final ownerAssetsProvider =
   AssetsNotifier.new,
 );
 
-// ── Smart Matching Provider (40% Distance + 60% Skill, Fatigue Excluded) ──
+// ── Smart Matching Provider (Domain-Adaptive 40/60 Ind · 60/40 Auto · 35/65 Elec, Fatigue Excluded) ──
 final rankedTechniciansProvider = FutureProvider.autoDispose
     .family<List<TechnicianCandidate>, String>((ref, industry) async {
-  const allCandidates = [
-    TechnicianCandidate(
-      id: 201,
-      fullName: 'Raju Sharma',
-      industry: 'INDUSTRIAL',
-      tradeTitle: 'Master CNC & HV Industrial Electrician',
-      verificationLevel: 3,
-      isProvisional: false,
-      isFatigueRestricted: false,
-      rating: 4.9,
-      jobsCompleted: 312,
-      distanceKm: 1.8,
-      etaMinutes: 7,
-      matchScore: 96.5,
-      estimatedQuoteInr: 1200,
-      badges: ['L3 Master Tech', 'CEA HV Licensed', 'Polygon NFT #409', 'Zero Rework'],
-    ),
-    TechnicianCandidate(
-      id: 202,
-      fullName: 'Karthik Gowda',
-      industry: 'INDUSTRIAL',
-      tradeTitle: 'PLC, Servo & VFD Automation Specialist',
-      verificationLevel: 2,
-      isProvisional: false,
-      isFatigueRestricted: false,
-      rating: 4.8,
-      jobsCompleted: 148,
-      distanceKm: 3.1,
-      etaMinutes: 12,
-      matchScore: 91.0,
-      estimatedQuoteInr: 950,
-      badges: ['L2 Verified', 'Siemens/Fanuc Certified', 'Polygon NFT #512'],
-    ),
-    TechnicianCandidate(
-      id: 203,
-      fullName: 'Arun Prakash',
-      industry: 'AUTOMOBILE',
-      tradeTitle: 'EV High-Voltage & CAN-Bus Diagnostic Lead',
-      verificationLevel: 2,
-      isProvisional: true,
-      isFatigueRestricted: false,
-      rating: 4.7,
-      jobsCompleted: 4,
-      distanceKm: 2.2,
-      etaMinutes: 9,
-      matchScore: 88.4,
-      estimatedQuoteInr: 850,
-      badges: ['L2-P Provisional (4/5)', 'EV HV Gloves Certified'],
-    ),
-    TechnicianCandidate(
-      id: 204,
-      fullName: 'Mohammed Irfan',
-      industry: 'ELECTRONICS',
-      tradeTitle: 'Inverter PCB & Smart HVAC Specialist',
-      verificationLevel: 3,
-      isProvisional: false,
-      isFatigueRestricted: false,
-      rating: 4.9,
-      jobsCompleted: 274,
-      distanceKm: 1.5,
-      etaMinutes: 6,
-      matchScore: 95.8,
-      estimatedQuoteInr: 750,
-      badges: ['L3 Master Tech', 'R-32 Gas Certified', 'Polygon NFT #188'],
-    ),
-    TechnicianCandidate(
+  final target = industry.toUpperCase() == 'AUTOMOTIVE' ? 'AUTOMOBILE' : industry.toUpperCase();
+  final allCandidates = <TechnicianCandidate>[
+    ...kCatalogTechnicians.map((t) {
+      final hasSectorSkill = t.sector == target;
+      final score = computeDomainMatchScore(t, sector: target, hasExactSkill: hasSectorSkill);
+      return TechnicianCandidate(
+        id: t.id,
+        fullName: t.fullName,
+        industry: t.sector,
+        tradeTitle: t.tradeTitle,
+        verificationLevel: t.verificationLevel,
+        isProvisional: false,
+        isFatigueRestricted: false,
+        rating: t.rating,
+        jobsCompleted: t.jobsCompleted,
+        distanceKm: t.distanceKm,
+        etaMinutes: t.etaMinutes,
+        matchScore: score.totalScore,
+        estimatedQuoteInr: t.baseRateInr.toDouble(),
+        badges: t.badges,
+      );
+    }),
+    const TechnicianCandidate(
       id: 299,
       fullName: 'Suresh Kumar (Resting)',
       industry: 'INDUSTRIAL',
@@ -425,9 +429,15 @@ final rankedTechniciansProvider = FutureProvider.autoDispose
     ),
   ];
 
-  // Enforce Fatigue Rule: strictly exclude fatigue-restricted technicians
-  return allCandidates.where((t) => !t.isFatigueRestricted).toList()
-    ..sort((a, b) => b.matchScore.compareTo(a.matchScore));
+  // Enforce Fatigue Rule: strictly exclude fatigue-restricted technicians, rank by exact 40/60 score
+  final eligible = allCandidates.where((t) => !t.isFatigueRestricted).toList();
+  eligible.sort((a, b) {
+    final aMatch = a.industry == target ? 0 : 1;
+    final bMatch = b.industry == target ? 0 : 1;
+    if (aMatch != bMatch) return aMatch.compareTo(bMatch);
+    return b.matchScore.compareTo(a.matchScore);
+  });
+  return eligible;
 });
 
 // ── Active & Past Jobs Notifier ───────────────────────────────────────────

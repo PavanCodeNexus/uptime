@@ -30,8 +30,11 @@ public class JobController {
     }
 
     @GetMapping("/{id}")
-    public ResponseEntity<ApiResponse<Job>> getJob(@PathVariable Long id) {
-        return ResponseEntity.ok(ApiResponse.success(jobService.getJob(id)));
+    public ResponseEntity<ApiResponse<Job>> getJob(
+            @PathVariable Long id,
+            @CurrentUser CustomUserDetails currentUser) {
+        return ResponseEntity.ok(ApiResponse.success(
+                jobService.getJobAuthorized(id, currentUser.getId(), currentUser.getRole())));
     }
 
     @GetMapping
@@ -43,21 +46,27 @@ public class JobController {
     @PostMapping("/{id}/choose-path")
     public ResponseEntity<ApiResponse<Job>> choosePath(
             @PathVariable Long id,
+            @CurrentUser CustomUserDetails currentUser,
             @RequestBody Map<String, String> body) {
-        return ResponseEntity.ok(ApiResponse.success(jobService.choosePath(id, body.get("resolutionPath"))));
+        return ResponseEntity.ok(ApiResponse.success(
+                jobService.choosePath(id, currentUser.getId(), currentUser.getRole(), body.get("resolutionPath"))));
     }
 
     @PostMapping("/{id}/escalate")
     public ResponseEntity<ApiResponse<Job>> escalatePath(
             @PathVariable Long id,
+            @CurrentUser CustomUserDetails currentUser,
             @RequestBody Map<String, String> body) {
         return ResponseEntity.ok(ApiResponse.success(
-                jobService.escalatePath(id, body.get("targetPath"), body.get("reason"))));
+                jobService.escalatePath(id, currentUser.getId(), currentUser.getRole(), body.get("targetPath"), body.get("reason"))));
     }
 
     @GetMapping("/{id}/path-status")
-    public ResponseEntity<ApiResponse<Map<String, Object>>> getPathStatus(@PathVariable Long id) {
-        return ResponseEntity.ok(ApiResponse.success(jobService.getPathStatus(id)));
+    public ResponseEntity<ApiResponse<Map<String, Object>>> getPathStatus(
+            @PathVariable Long id,
+            @CurrentUser CustomUserDetails currentUser) {
+        return ResponseEntity.ok(ApiResponse.success(
+                jobService.getPathStatus(id, currentUser.getId(), currentUser.getRole())));
     }
 
     @PutMapping("/{id}/accept")
@@ -68,42 +77,57 @@ public class JobController {
     }
 
     @PutMapping("/{id}/enroute")
-    public ResponseEntity<ApiResponse<Job>> markEnRoute(@PathVariable Long id) {
-        return ResponseEntity.ok(ApiResponse.success(jobService.updateStatus(id, "EN_ROUTE")));
+    public ResponseEntity<ApiResponse<Job>> markEnRoute(
+            @PathVariable Long id,
+            @CurrentUser CustomUserDetails currentUser) {
+        return ResponseEntity.ok(ApiResponse.success(
+                jobService.updateStatus(id, currentUser.getId(), currentUser.getRole(), "EN_ROUTE")));
     }
 
     @PutMapping("/{id}/arrive")
-    public ResponseEntity<ApiResponse<Job>> markArrived(@PathVariable Long id) {
-        return ResponseEntity.ok(ApiResponse.success(jobService.updateStatus(id, "ARRIVED")));
+    public ResponseEntity<ApiResponse<Job>> markArrived(
+            @PathVariable Long id,
+            @CurrentUser CustomUserDetails currentUser) {
+        return ResponseEntity.ok(ApiResponse.success(
+                jobService.updateStatus(id, currentUser.getId(), currentUser.getRole(), "ARRIVED")));
     }
 
     @PostMapping("/{id}/otp-verify")
     public ResponseEntity<ApiResponse<Job>> verifyArrivalOtp(
             @PathVariable Long id,
+            @CurrentUser CustomUserDetails currentUser,
             @RequestBody Map<String, Object> body) {
         String otp = (String) body.get("otp");
         double lat = ((Number) body.getOrDefault("lat", 17.3850)).doubleValue();
         double lng = ((Number) body.getOrDefault("lng", 78.4867)).doubleValue();
-        return ResponseEntity.ok(ApiResponse.success(jobService.verifyArrivalOtp(id, otp, lat, lng)));
+        return ResponseEntity.ok(ApiResponse.success(
+                jobService.verifyArrivalOtp(id, currentUser.getId(), currentUser.getRole(), otp, lat, lng)));
     }
 
     @PutMapping("/{id}/start")
-    public ResponseEntity<ApiResponse<Job>> startJob(@PathVariable Long id) {
-        return ResponseEntity.ok(ApiResponse.success(jobService.updateStatus(id, "IN_PROGRESS")));
+    public ResponseEntity<ApiResponse<Job>> startJob(
+            @PathVariable Long id,
+            @CurrentUser CustomUserDetails currentUser) {
+        return ResponseEntity.ok(ApiResponse.success(
+                jobService.updateStatus(id, currentUser.getId(), currentUser.getRole(), "IN_PROGRESS")));
     }
 
     @PostMapping("/{id}/parts")
     public ResponseEntity<ApiResponse<JobPartsUsed>> addPart(
             @PathVariable Long id,
+            @CurrentUser CustomUserDetails currentUser,
             @RequestBody Map<String, Object> body) {
-        return ResponseEntity.ok(ApiResponse.success(jobService.addPart(id, body)));
+        return ResponseEntity.ok(ApiResponse.success(
+                jobService.addPart(id, currentUser.getId(), currentUser.getRole(), body)));
     }
 
     @PutMapping("/{id}/complete")
     public ResponseEntity<ApiResponse<Job>> completeJob(
             @PathVariable Long id,
+            @CurrentUser CustomUserDetails currentUser,
             @RequestBody Map<String, Object> body) {
-        return ResponseEntity.ok(ApiResponse.success(jobService.completeJob(id, body)));
+        return ResponseEntity.ok(ApiResponse.success(
+                jobService.completeJob(id, currentUser.getId(), currentUser.getRole(), body)));
     }
 
     @PostMapping("/{id}/dispute")
@@ -111,6 +135,7 @@ public class JobController {
             @PathVariable Long id,
             @CurrentUser CustomUserDetails currentUser,
             @RequestBody Map<String, String> body) {
-        return ResponseEntity.ok(ApiResponse.success(jobService.raiseDispute(id, currentUser.getId(), body)));
+        return ResponseEntity.ok(ApiResponse.success(
+                jobService.raiseDispute(id, currentUser.getId(), currentUser.getRole(), body)));
     }
 }

@@ -1,16 +1,21 @@
-import { Button, errorMessage, formatDate, formatINR, Notice, paymentsApi, ratingsApi, type Job } from '@uptime/shared';
+import { Button, errorMessage, formatDate, formatINR, Notice, paymentsApi, ratingsApi, useAuth, type Job } from '@uptime/shared';
 import { useMutation, useQuery } from '@tanstack/react-query';
 import { useState } from 'react';
 import { http } from '../lib/api';
+import { runRazorpayCheckout } from '../lib/razorpay';
 
 /** Figma W32 Escrow Payment & W13 CORE-07 Double-Blind Mutual Rating cards. */
 export function PayCard({ job }: { job: Job }) {
+  const { user } = useAuth();
   const pay = useMutation({
-    mutationFn: async () => {
-      const order = await paymentsApi.createOrder(http, job.id, job.totalAmount);
-      if (!order.razorpayOrderId) throw new Error('The payment order has no id. Please try again.');
-      return paymentsApi.verify(http, order.razorpayOrderId);
-    },
+    mutationFn: async () =>
+      runRazorpayCheckout({
+        amountInr: job.totalAmount,
+        description: `Escrow Settlement — Job ${job.jobNumber}`,
+        purpose: 'JOB_ESCROW',
+        jobId: job.id,
+        user,
+      }),
   });
   const invoice = useQuery({ queryKey: ['invoice', job.id], queryFn: () => paymentsApi.invoice(http, job.id), enabled: pay.isSuccess, retry: false });
   const done = pay.isSuccess;
@@ -31,14 +36,18 @@ export function PayCard({ job }: { job: Job }) {
       </p>
       {pay.isError && <Notice tone="danger">{errorMessage(pay.error)}</Notice>}
       {done ? (
-        <Notice tone="success">Payment received and secured in UPTIME Escrow until handover verification completes.</Notice>
+        <Notice tone="success">
+          Payment verified ({pay.data.payment.razorpayPaymentId ?? pay.data.payment.razorpayOrderId}) and held safely in UPTIME Escrow.
+        </Notice>
       ) : (
         <div className="space-y-2">
           <Button onClick={() => pay.mutate()} loading={pay.isPending} className="bg-[#0D9488] hover:bg-[#0F766E]">
             <i className="fa-solid fa-lock"></i>
-            Pay {formatINR(job.totalAmount)} via Escrow
+            Pay {formatINR(job.totalAmount)} via Razorpay Escrow
           </Button>
-          <p className="text-[11px] font-mono text-slate-400">Razorpay test mode enabled until production settlement keys are configured.</p>
+          <p className="text-[11px] font-mono text-slate-400">
+            Supports UPI, Cards, NetBanking &amp; Wallets with HMAC-SHA256 server verification.
+          </p>
         </div>
       )}
       {invoice.isSuccess && (

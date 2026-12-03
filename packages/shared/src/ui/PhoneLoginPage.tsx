@@ -55,6 +55,7 @@ export function PhoneLoginPage({
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [cooldown, setCooldown] = useState(0);
+  const [acceptedTerms, setAcceptedTerms] = useState(false);
 
   useEffect(() => {
     if (cooldown <= 0) return;
@@ -78,6 +79,7 @@ export function PhoneLoginPage({
 
   const sendCode = (e?: FormEvent) => {
     e?.preventDefault();
+    if (!acceptedTerms) return setError('Please accept the Terms & Conditions and Privacy Policy to continue.');
     if (!isValidIndianMobile(phoneInput)) return setError('Enter a valid 10-digit mobile number.');
     void run(async () => {
       await session.sendOtp(phone);
@@ -258,6 +260,29 @@ export function PhoneLoginPage({
                     <p className="mt-1 text-[11px] text-slate-500">We will send a one-time 6-digit verification code via SMS / WhatsApp.</p>
                   </div>
 
+                  <label className="flex items-start gap-2.5 rounded-xl border border-slate-200 bg-slate-50 p-3 text-xs text-slate-600 cursor-pointer">
+                    <input
+                      type="checkbox"
+                      checked={acceptedTerms}
+                      onChange={(e) => {
+                        setAcceptedTerms(e.target.checked);
+                        if (e.target.checked && error?.includes('Terms')) setError(null);
+                      }}
+                      className="mt-0.5 h-4 w-4 rounded accent-[#0D9488] cursor-pointer shrink-0"
+                    />
+                    <span className="leading-relaxed">
+                      I agree to the{' '}
+                      <Link to="/terms" className="font-bold text-[#0F766E] underline">
+                        Terms &amp; Conditions
+                      </Link>{' '}
+                      and{' '}
+                      <Link to="/privacy" className="font-bold text-[#0F766E] underline">
+                        Privacy Policy
+                      </Link>{' '}
+                      (DPDP Act 2023).
+                    </span>
+                  </label>
+
                   <button
                     type="submit"
                     disabled={busy}
@@ -353,20 +378,22 @@ export function PhoneLoginPage({
               )}
             </div>
 
-            {/* Bottom: Instant Interactive Demo Preview + Signup Link */}
+            {/* Bottom: Instant Interactive Demo Preview (Dev Only) + Signup Link */}
             <div className="pt-5 mt-5 border-t border-slate-100 space-y-3">
-              <button
-                type="button"
-                onClick={() => session.enterDemo()}
-                className={`w-full py-3 rounded-2xl border-2 font-display font-extrabold text-xs flex items-center justify-center gap-2 transition-all ${
-                  isTech
-                    ? 'border-orange-200 bg-orange-50/70 hover:bg-orange-100 text-orange-800'
-                    : 'border-emerald-200 bg-emerald-50/70 hover:bg-emerald-100 text-emerald-800'
-                }`}
-              >
-                <i className="fa-solid fa-rocket" aria-hidden="true"></i>
-                <span>{isTech ? `Enter Live Demo Specialist Cockpit (${demoTier} • All 28 Screens)` : 'Enter Live Demo Owner Dashboard (All 44 Screens)'}</span>
-              </button>
+              {import.meta.env.DEV && (
+                <button
+                  type="button"
+                  onClick={() => session.enterDemo()}
+                  className={`w-full py-3 rounded-2xl border-2 font-display font-extrabold text-xs flex items-center justify-center gap-2 transition-all ${
+                    isTech
+                      ? 'border-orange-200 bg-orange-50/70 hover:bg-orange-100 text-orange-800'
+                      : 'border-emerald-200 bg-emerald-50/70 hover:bg-emerald-100 text-emerald-800'
+                  }`}
+                >
+                  <i className="fa-solid fa-rocket" aria-hidden="true"></i>
+                  <span>{isTech ? `Enter Live Demo Specialist Cockpit (${demoTier} • All 28 Screens)` : 'Enter Live Demo Owner Dashboard (All 44 Screens)'}</span>
+                </button>
+              )}
 
               <div className="flex items-center justify-between text-xs text-slate-500">
                 <span>{isTech ? 'New industrial specialist?' : 'New factory plant or fleet?'}</span>

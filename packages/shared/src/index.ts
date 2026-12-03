@@ -14,6 +14,8 @@ export * from './api/technicians';
 export * from './api/jobflow';
 export * from './lib/stomp';
 export * from './lib/arrivalCode';
+export * from './lib/sentry';
+export * from './data/atozCatalog';
 export * from './auth/session';
 export * from './auth/AuthProvider';
 export * from './ui/kit';

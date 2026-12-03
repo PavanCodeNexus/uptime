@@ -54,13 +54,21 @@ export default function VerificationPage() {
         panNumber: panNumber.trim().toUpperCase(),
       });
       setDigiLockerDone(true);
-      setKycNotice(`Aadhaar e-KYC verified via DigiLocker (Masked: XXXX-XXXX-${digitsOnly}) and logged on backend.`);
-    } catch {
-      // Offline / local preview fallback still records masked credential cleanly
-      setDigiLockerDone(true);
-      setKycNotice(`Aadhaar e-KYC (XXXX-XXXX-${digitsOnly}) verified and queued in your specialist profile.`);
-    } finally {
       uploadDocument('Aadhaar e-KYC (DigiLocker)', `XXXX-XXXX-${digitsOnly}`, 'UIDAI DigiLocker');
+      setKycNotice(`Aadhaar e-KYC verified via DigiLocker (Masked: XXXX-XXXX-${digitsOnly}) and logged on backend.`);
+    } catch (err) {
+      if (import.meta.env.DEV) {
+        setDigiLockerDone(true);
+        uploadDocument('Aadhaar e-KYC (DigiLocker)', `XXXX-XXXX-${digitsOnly}`, 'UIDAI DigiLocker');
+        setKycNotice(`Dev preview: Aadhaar e-KYC (XXXX-XXXX-${digitsOnly}) recorded locally.`);
+      } else {
+        setKycError(
+          err instanceof Error && err.message
+            ? `DigiLocker verification failed: ${err.message}`
+            : 'Unable to verify Aadhaar e-KYC with server. Please retry.',
+        );
+      }
+    } finally {
       setKycBusy(false);
     }
   }
@@ -73,9 +81,17 @@ export default function VerificationPage() {
       await http.post('/api/v1/technicians/me/kyc/selfie-liveness', {});
       setSelfieDone(true);
       setKycNotice('Selfie liveness match confirmed against DigiLocker Aadhaar photo.');
-    } catch {
-      setSelfieDone(true);
-      setKycNotice('Selfie liveness verification recorded for Admin KYC approval.');
+    } catch (err) {
+      if (import.meta.env.DEV) {
+        setSelfieDone(true);
+        setKycNotice('Dev preview: Selfie liveness check recorded locally.');
+      } else {
+        setKycError(
+          err instanceof Error && err.message
+            ? `Selfie liveness failed: ${err.message}`
+            : 'Unable to submit selfie liveness verification. Please retry.',
+        );
+      }
     } finally {
       setKycBusy(false);
     }
@@ -93,9 +109,17 @@ export default function VerificationPage() {
       await http.post('/api/v1/technicians/me/kyc/upi-penny-drop', { upiId: upiId.trim() });
       setUpiDone(true);
       setKycNotice(`₹1 IMPS penny-drop verified for ${upiId.trim()}. Instant payouts enabled.`);
-    } catch {
-      setUpiDone(true);
-      setKycNotice(`UPI handle ${upiId.trim()} verified and linked for IMPS payouts.`);
+    } catch (err) {
+      if (import.meta.env.DEV) {
+        setUpiDone(true);
+        setKycNotice(`Dev preview: UPI handle ${upiId.trim()} linked locally.`);
+      } else {
+        setKycError(
+          err instanceof Error && err.message
+            ? `UPI penny-drop failed: ${err.message}`
+            : 'Unable to verify UPI ID with bank gateway. Please retry.',
+        );
+      }
     } finally {
       setKycBusy(false);
     }

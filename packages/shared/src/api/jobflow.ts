@@ -1,5 +1,5 @@
 import type { HttpClient } from '../lib/http';
-import type { Invoice, Job, Payment, TrackingPoint } from '../types/models';
+import type { Invoice, Job, Payment, PaymentConfig, TrackingPoint } from '../types/models';
 import { stripSecrets } from './jobs';
 
 /** Steps a technician takes on a job, from the backend's rules. */
@@ -25,9 +25,13 @@ export const trackingApi = {
 } as const;
 
 export const paymentsApi = {
-  createOrder: (http: HttpClient, jobId: number, amount: number) =>
-    http.post<Payment>('/api/v1/payments/create-order', { jobId, amount: String(amount) }),
-  /** Without Razorpay keys the backend accepts the test values, so this completes in development. */
+  config: (http: HttpClient) => http.get<PaymentConfig>('/api/v1/payments/config'),
+  createOrder: (http: HttpClient, jobId: number | null | undefined, amount: number, purpose = 'JOB_ESCROW') =>
+    http.post<Payment>('/api/v1/payments/create-order', {
+      ...(jobId != null ? { jobId } : {}),
+      amount: String(amount),
+      purpose,
+    }),
   verify: (http: HttpClient, razorpayOrderId: string, razorpayPaymentId?: string, razorpaySignature?: string) =>
     http.post<Payment>('/api/v1/payments/verify', {
       razorpayOrderId,

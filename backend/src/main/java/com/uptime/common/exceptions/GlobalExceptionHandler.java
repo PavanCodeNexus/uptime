@@ -2,6 +2,7 @@ package com.uptime.common.exceptions;
 
 import com.uptime.common.constants.ErrorCodes;
 import com.uptime.common.response.ApiResponse;
+import io.sentry.Sentry;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
@@ -89,6 +90,7 @@ public class GlobalExceptionHandler {
     @ExceptionHandler(Exception.class)
     public ResponseEntity<ApiResponse<?>> handleAll(Exception ex) {
         log.error("Unexpected error: {}", ex.getMessage(), ex);
+        Sentry.captureException(ex);
         return ResponseEntity
                 .status(HttpStatus.INTERNAL_SERVER_ERROR)
                 .body(ApiResponse.error(ErrorCodes.SERVER_ERROR, "An unexpected error occurred"));

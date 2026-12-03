@@ -29,4 +29,6 @@ class AppConfig {
       _ => 'wss://uptime-backend-38vn.onrender.com/ws',
     };
   }
+
+  static const String sentryDsn = String.fromEnvironment('SENTRY_DSN');
 }

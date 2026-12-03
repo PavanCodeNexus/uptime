@@ -1,4 +1,8 @@
+import 'dart:convert';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+import '../../core/network/dio_client.dart';
+import '../../core/services/tech_auth_service.dart';
 import '../../core/utils/kyc_and_fatigue_validators.dart';
 import '../models/tech_models.dart';
 
@@ -52,47 +56,93 @@ List<TechnicianProfile> filterEligibleTechniciansForDispatch(
   }).toList();
 }
 
-// ── Technician Profile & KYC AsyncNotifier (Riverpod 2.x without codegen) ──
-class TechnicianStateNotifier extends AutoDisposeAsyncNotifier<TechnicianProfile?> {
-  @override
-  Future<TechnicianProfile?> build() async => null;
+// ── Technician Profile & Auth AsyncNotifier (Real Render Backend + SharedPreferences) ──
+const _kTechAccessTokenKey = 'uptime_tech_access_token';
+const _kTechRefreshTokenKey = 'uptime_tech_refresh_token';
+const _kTechProfileJsonKey = 'uptime_tech_profile_json';
 
-  Future<void> loginWithOtp(String phone, String otp) async {
-    if (!RegExp(r'^\d{6}$').hasMatch(otp.trim())) {
-      throw ArgumentError('Please enter a valid 6-digit OTP.');
+class TechnicianStateNotifier extends AsyncNotifier<TechnicianProfile?> {
+  @override
+  Future<TechnicianProfile?> build() async {
+    final prefs = await SharedPreferences.getInstance();
+    final accessToken = prefs.getString(_kTechAccessTokenKey);
+    final refreshToken = prefs.getString(_kTechRefreshTokenKey);
+    final profileRaw = prefs.getString(_kTechProfileJsonKey);
+    if (accessToken == null || accessToken.isEmpty || profileRaw == null || profileRaw.isEmpty) {
+      return null;
     }
-    state = AsyncData(
-      TechnicianProfile(
-        id: 201,
-        fullName: 'Raju Sharma',
-        phone: phone,
-        industryType: 'INDUSTRIAL',
-        verificationLevel: 2,
-        isProvisional: true,
-        provisionalCompletedJobs: 4,
-        verificationStatus: 'PROVISIONAL',
-        isOnline: true,
-        isAvailable: true,
-        isFatigueRestricted: false,
-        fatigueScore: 30,
-        consecutiveJobsCount: 3,
-        hoursWorkedToday: 4.5,
-        ratingAvg: 4.9,
-        jobsCompleted: 14,
-        todayEarningsInr: 1240,
-        weeklyEarningsInr: 8230,
-        walletBalanceInr: 4650,
-        upiId: 'raju.tech@okaxis',
-        aadhaarLast4: '4829',
-        livenessVerified: true,
-        upiPennyDropVerified: true,
-        selectedTradeCode: 'CNC_SPINDLE_TECH',
-        selectedTrack: 'EXPERIENCED_USTAD',
-        mcqPassed: true,
-        videoProofUploaded: true,
-        referenceVerified: true,
-      ),
+    try {
+      final map = jsonDecode(profileRaw) as Map<String, dynamic>;
+      final tokenStore = ref.read(techTokenStoreProvider);
+      tokenStore.accessToken = accessToken;
+      tokenStore.refreshToken = refreshToken;
+      return TechnicianProfile.fromJson(map);
+    } catch (_) {
+      await _clearPersistedSession(prefs);
+      return null;
+    }
+  }
+
+  Future<String> sendOtp(String phone, {String purpose = 'LOGIN'}) async {
+    final api = ref.read(techAuthApiProvider);
+    return api.sendOtp(phone: phone, purpose: purpose);
+  }
+
+  Future<TechnicianProfile> loginWithOtp(
+    String phone,
+    String otp, {
+    String industryPreference = 'INDUSTRIAL',
+  }) async {
+    final api = ref.read(techAuthApiProvider);
+    final session = await api.verifyOtp(
+      phone: phone,
+      otp: otp,
+      industryPreference: industryPreference,
     );
+    await _persistSession(session);
+    state = AsyncData(session.profile);
+    return session.profile;
+  }
+
+  Future<TechnicianProfile> signupWithOtp({
+    required String phone,
+    required String otp,
+    required String fullName,
+    String? email,
+    required String industryPreference,
+  }) async {
+    final api = ref.read(techAuthApiProvider);
+    final session = await api.signup(
+      phone: phone,
+      otp: otp,
+      fullName: fullName,
+      email: email,
+      industryPreference: industryPreference,
+    );
+    await _persistSession(session);
+    state = AsyncData(session.profile);
+    return session.profile;
+  }
+
+  Future<void> _persistSession(TechAuthSessionPayload session) async {
+    final tokenStore = ref.read(techTokenStoreProvider);
+    tokenStore.accessToken = session.accessToken;
+    tokenStore.refreshToken = session.refreshToken;
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setString(_kTechAccessTokenKey, session.accessToken);
+    await prefs.setString(_kTechRefreshTokenKey, session.refreshToken);
+    await prefs.setString(_kTechProfileJsonKey, jsonEncode(session.profile.toJson()));
+  }
+
+  Future<void> _persistProfile(TechnicianProfile profile) async {
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setString(_kTechProfileJsonKey, jsonEncode(profile.toJson()));
+  }
+
+  Future<void> _clearPersistedSession(SharedPreferences prefs) async {
+    await prefs.remove(_kTechAccessTokenKey);
+    await prefs.remove(_kTechRefreshTokenKey);
+    await prefs.remove(_kTechProfileJsonKey);
   }
 
   void toggleAvailability(bool online, bool available) {
@@ -209,11 +259,26 @@ class TechnicianStateNotifier extends AutoDisposeAsyncNotifier<TechnicianProfile
     );
   }
 
-  void logout() => state = const AsyncData(null);
+  Future<void> logout() async {
+    final tokenStore = ref.read(techTokenStoreProvider);
+    final refreshToken = tokenStore.refreshToken;
+    try {
+      // Revoke server-side refresh token while Bearer accessToken is still attached
+      await ref.read(techAuthApiProvider).logout(refreshToken);
+    } catch (_) {
+      // Local sign-out must always succeed even offline
+    } finally {
+      tokenStore.accessToken = null;
+      tokenStore.refreshToken = null;
+      final prefs = await SharedPreferences.getInstance();
+      await _clearPersistedSession(prefs);
+      state = const AsyncData(null);
+    }
+  }
 }
 
 final technicianStateProvider =
-    AsyncNotifierProvider.autoDispose<TechnicianStateNotifier, TechnicianProfile?>(
+    AsyncNotifierProvider<TechnicianStateNotifier, TechnicianProfile?>(
   TechnicianStateNotifier.new,
 );
 

@@ -18,6 +18,8 @@ import java.util.concurrent.atomic.AtomicInteger;
 public class RateLimitFilter extends OncePerRequestFilter {
 
     private static final int MAX_REQUESTS_PER_MINUTE = 120;
+    private static final int MAX_AUTH_REQUESTS_PER_MINUTE = 20;
+    private static final int MAX_TRACKED_KEYS = 5000;
     private final Map<String, WindowCounter> ipCounters = new ConcurrentHashMap<>();
 
     @Override
@@ -26,10 +28,18 @@ public class RateLimitFilter extends OncePerRequestFilter {
             @NonNull HttpServletResponse response,
             @NonNull FilterChain filterChain) throws ServletException, IOException {
 
-        String clientIp = request.getRemoteAddr();
+        String clientIp = extractClientIp(request);
+        String uri = request.getRequestURI();
+        boolean isAuthEndpoint = uri != null && (uri.startsWith("/api/v1/auth/") || uri.startsWith("/api/v1/admin/auth/"));
+        String bucketKey = (isAuthEndpoint ? "auth:" : "api:") + clientIp;
+        int limit = isAuthEndpoint ? MAX_AUTH_REQUESTS_PER_MINUTE : MAX_REQUESTS_PER_MINUTE;
         long currentMinute = Instant.now().getEpochSecond() / 60;
 
-        WindowCounter counter = ipCounters.compute(clientIp, (ip, existing) -> {
+        if (ipCounters.size() > MAX_TRACKED_KEYS) {
+            ipCounters.entrySet().removeIf(e -> e.getValue().minute < currentMinute);
+        }
+
+        WindowCounter counter = ipCounters.compute(bucketKey, (ip, existing) -> {
             if (existing == null || existing.minute != currentMinute) {
                 return new WindowCounter(currentMinute, new AtomicInteger(1));
             }
@@ -37,7 +47,7 @@ public class RateLimitFilter extends OncePerRequestFilter {
             return existing;
         });
 
-        if (counter.count.get() > MAX_REQUESTS_PER_MINUTE) {
+        if (counter.count.get() > limit) {
             response.setStatus(429);
             response.setContentType("application/json");
             response.getWriter().write(
@@ -46,6 +56,17 @@ public class RateLimitFilter extends OncePerRequestFilter {
         }
 
         filterChain.doFilter(request, response);
+    }
+
+    private String extractClientIp(HttpServletRequest request) {
+        String xff = request.getHeader("X-Forwarded-For");
+        if (xff != null && !xff.isBlank()) {
+            String first = xff.split(",")[0].trim();
+            if (!first.isBlank()) {
+                return first;
+            }
+        }
+        return request.getRemoteAddr() != null ? request.getRemoteAddr() : "unknown";
     }
 
     private record WindowCounter(long minute, AtomicInteger count) {}

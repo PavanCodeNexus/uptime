@@ -36,9 +36,9 @@ public class ProductionSafetyStartupGuard {
         }
         for (String beanName : beanNames) {
             String lower = beanName.toLowerCase();
-            if (lower.contains("mockotp") || lower.contains("mockidentity")) {
+            if (lower.contains("mockotp") || lower.contains("demootp") || lower.contains("mockidentity")) {
                 throw new IllegalStateException(
-                        "CRITICAL SECURITY GUARD: Mock provider bean [" + beanName
+                        "CRITICAL SECURITY GUARD: Mock/Demo provider bean [" + beanName
                                 + "] detected while running in production profile! Refusing to start.");
             }
         }

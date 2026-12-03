@@ -1,0 +1,131 @@
+name: Build iOS IPAs (Owner & Technician)
+
+on:
+  workflow_dispatch:
+  push:
+    branches:
+      - main
+    paths:
+      - 'apps/owner-app/**'
+      - 'apps/technician-app/**'
+      - '.github/workflows/ios-build.yml'
+
+permissions:
+  contents: read
+
+jobs:
+  build-owner-ios:
+    name: Build UPTIME Owner iOS (.ipa)
+    runs-on: macos-latest
+    defaults:
+      run:
+        working-directory: apps/owner-app
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Flutter (stable)
+        uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          cache: true
+
+      - name: Ensure CocoaPods & iOS Flutter engine
+        run: |
+          which pod || brew install cocoapods
+          flutter precache --ios
+
+      - name: Install Flutter packages & run tests
+        run: |
+          flutter pub get
+          flutter test --no-pub
+
+      - name: Build unsigned Release Runner.app
+        env:
+          RAZORPAY_KEY: ${{ secrets.RAZORPAY_KEY }}
+          SENTRY_DSN: ${{ secrets.SENTRY_DSN }}
+        run: |
+          DART_DEFINES=(
+            "--dart-define=FLAVOR=production"
+            "--dart-define=API_URL=https://uptime-backend-38vn.onrender.com/api/v1"
+            "--dart-define=WS_URL=wss://uptime-backend-38vn.onrender.com/ws"
+          )
+          if [ -n "$RAZORPAY_KEY" ]; then
+            DART_DEFINES+=("--dart-define=RAZORPAY_KEY=$RAZORPAY_KEY")
+          fi
+          if [ -n "$SENTRY_DSN" ]; then
+            DART_DEFINES+=("--dart-define=SENTRY_DSN=$SENTRY_DSN")
+          fi
+          flutter build ios --release --no-codesign "${DART_DEFINES[@]}"
+
+      - name: Package UPTIME-Owner-ios.ipa (for Sideloadly / AltStore / Xcode)
+        run: |
+          rm -rf build/ipa
+          mkdir -p build/ipa/Payload
+          cp -R build/ios/iphoneos/Runner.app build/ipa/Payload/Runner.app
+          cd build/ipa
+          zip -qry ../UPTIME-Owner-ios.ipa Payload
+          ls -lh ../UPTIME-Owner-ios.ipa
+
+      - name: Upload UPTIME-Owner-ios.ipa artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: UPTIME-Owner-ios-ipa
+          path: apps/owner-app/build/UPTIME-Owner-ios.ipa
+          retention-days: 30
+
+  build-technician-ios:
+    name: Build UPTIME Technician iOS (.ipa)
+    runs-on: macos-latest
+    defaults:
+      run:
+        working-directory: apps/technician-app
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Flutter (stable)
+        uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          cache: true
+
+      - name: Ensure CocoaPods & iOS Flutter engine
+        run: |
+          which pod || brew install cocoapods
+          flutter precache --ios
+
+      - name: Install Flutter packages & run tests
+        run: |
+          flutter pub get
+          flutter test --no-pub
+
+      - name: Build unsigned Release Runner.app
+        env:
+          SENTRY_DSN: ${{ secrets.SENTRY_DSN }}
+        run: |
+          DART_DEFINES=(
+            "--dart-define=FLAVOR=production"
+            "--dart-define=API_URL=https://uptime-backend-38vn.onrender.com/api/v1"
+            "--dart-define=WS_URL=wss://uptime-backend-38vn.onrender.com/ws"
+          )
+          if [ -n "$SENTRY_DSN" ]; then
+            DART_DEFINES+=("--dart-define=SENTRY_DSN=$SENTRY_DSN")
+          fi
+          flutter build ios --release --no-codesign "${DART_DEFINES[@]}"
+
+      - name: Package UPTIME-Technician-ios.ipa (for Sideloadly / AltStore / Xcode)
+        run: |
+          rm -rf build/ipa
+          mkdir -p build/ipa/Payload
+          cp -R build/ios/iphoneos/Runner.app build/ipa/Payload/Runner.app
+          cd build/ipa
+          zip -qry ../UPTIME-Technician-ios.ipa Payload
+          ls -lh ../UPTIME-Technician-ios.ipa
+
+      - name: Upload UPTIME-Technician-ios.ipa artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: UPTIME-Technician-ios-ipa
+          path: apps/technician-app/build/UPTIME-Technician-ios.ipa
+          retention-days: 30

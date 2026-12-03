@@ -89,16 +89,35 @@ public class TechnicianService {
         return skillRepository.findByTechnicianId(tech.getId());
     }
 
+    public Map<String, Object> getSanitizedPublicProfile(Long id) {
+        Technician tech = getById(id);
+        Map<String, Object> dto = new LinkedHashMap<>();
+        dto.put("id", tech.getId());
+        dto.put("fullName", tech.getFullName());
+        dto.put("industryType", tech.getIndustryType());
+        dto.put("verificationLevel", tech.getVerificationLevel());
+        dto.put("verificationStatus", tech.getVerificationStatus());
+        dto.put("isProvisional", Boolean.TRUE.equals(tech.getIsProvisional()));
+        dto.put("ratingAvg", tech.getRatingAvg());
+        dto.put("jobsCompleted", tech.getJobsCompleted());
+        dto.put("experienceYears", tech.getExperienceYears());
+        dto.put("serviceRadiusKm", tech.getServiceRadiusKm());
+        dto.put("isOnline", Boolean.TRUE.equals(tech.getIsOnline()));
+        dto.put("isAvailable", Boolean.TRUE.equals(tech.getIsAvailable()));
+        return dto;
+    }
+
     @Transactional
     public TechnicianSkill addSkill(Long userId, Map<String, Object> payload) {
         Technician tech = getByUserId(userId);
+        // Security: technicians cannot self-certify skills; certification is verified by Admin KYC
         TechnicianSkill skill = TechnicianSkill.builder()
                 .technicianId(tech.getId())
                 .industry((String) payload.getOrDefault("industry", "AUTOMOTIVE"))
                 .category((String) payload.getOrDefault("category", "GENERAL"))
                 .skillName((String) payload.get("skillName"))
                 .proficiency((String) payload.getOrDefault("proficiency", "INTERMEDIATE"))
-                .isCertified(Boolean.TRUE.equals(payload.get("isCertified")))
+                .isCertified(false)
                 .build();
         if (skill == null) {
             throw new IllegalStateException("Failed to build skill");
@@ -188,12 +207,26 @@ public class TechnicianService {
     @Transactional
     public Map<String, Object> recordFatigueRestBreak(Long userId, int breakDurationMinutes) {
         Technician tech = getByUserId(userId);
+        // RULE SB-00: A voluntary short break can NEVER bypass an active mandatory 8-hour fatigue restriction
+        if (Boolean.TRUE.equals(tech.getIsFatigueRestricted())
+                && tech.getFatigueResetAt() != null
+                && Instant.now().isBefore(tech.getFatigueResetAt())) {
+            throw new BusinessRuleException(
+                    ErrorCodes.TECH_FATIGUE_RESTRICTED,
+                    "Mandatory 8-hour rest period is active until " + tech.getFatigueResetAt()
+                            + ". Short rest breaks cannot clear an active fatigue lock.");
+        }
+        if (breakDurationMinutes < 15) {
+            throw new ValidationException(ErrorCodes.VALIDATION_ERROR, "Rest break must be at least 15 minutes.");
+        }
         int scoreBefore = tech.getFatigueScore() != null ? tech.getFatigueScore() : 30;
         int scoreAfter = Math.max(10, scoreBefore - 20);
         tech.setFatigueScore(scoreAfter);
         tech.setConsecutiveJobsCount(0);
-        tech.setIsFatigueRestricted(false);
-        tech.setFatigueResetAt(null);
+        if (tech.getFatigueResetAt() != null && !Instant.now().isBefore(tech.getFatigueResetAt())) {
+            tech.setIsFatigueRestricted(false);
+            tech.setFatigueResetAt(null);
+        }
         technicianRepository.save(tech);
 
         return Map.of(
@@ -201,7 +234,7 @@ public class TechnicianService {
                 "breakDurationMinutes", breakDurationMinutes,
                 "fatigueScoreBefore", scoreBefore,
                 "fatigueScoreAfter", scoreAfter,
-                "isFatigueRestricted", false,
+                "isFatigueRestricted", Boolean.TRUE.equals(tech.getIsFatigueRestricted()),
                 "status", "REST_BREAK_LOGGED"
         );
     }
@@ -350,14 +383,16 @@ public class TechnicianService {
                     "Maximum 3 attempts reached for trade " + tradeCode + ". Cooldown active.");
         }
 
-        String questionsJson = "[{\"id\":1,\"type\":\"SAFETY\",\"q\":\"Before inspecting an electrical panel, what is mandatory?\",\"options\":[\"Lockout/Tagout & Voltage test\",\"Touch with back of hand\",\"Turn off room light\"],\"correct\":0}," +
+        String questionsJsonServer = "[{\"id\":1,\"type\":\"SAFETY\",\"q\":\"Before inspecting an electrical panel, what is mandatory?\",\"options\":[\"Lockout/Tagout & Voltage test\",\"Touch with back of hand\",\"Turn off room light\"],\"correct\":0}," +
                 "{\"id\":2,\"type\":\"SAFETY\",\"q\":\"When working under a raised vehicle, what must be in place?\",\"options\":[\"Rated axle jack stands\",\"Hydraulic jack only\",\"Bricks\"],\"correct\":0}]";
+        String questionsJsonClient = "[{\"id\":1,\"type\":\"SAFETY\",\"q\":\"Before inspecting an electrical panel, what is mandatory?\",\"options\":[\"Lockout/Tagout & Voltage test\",\"Touch with back of hand\",\"Turn off room light\"]}," +
+                "{\"id\":2,\"type\":\"SAFETY\",\"q\":\"When working under a raised vehicle, what must be in place?\",\"options\":[\"Rated axle jack stands\",\"Hydraulic jack only\",\"Bricks\"]}]";
 
         TechnicianSkillTestAttempt attempt = TechnicianSkillTestAttempt.builder()
                 .technicianId(tech.getId())
                 .tradeCode(tradeCode)
                 .attemptNumber(nextAttempt)
-                .questionsJson(questionsJson)
+                .questionsJson(questionsJsonServer)
                 .startedAt(Instant.now())
                 .build();
         if (attempt == null) {
@@ -372,7 +407,7 @@ public class TechnicianService {
                 "questionsCount", 15,
                 "passThreshold", 70,
                 "mandatorySafetyQuestions", 2,
-                "questions", questionsJson
+                "questions", questionsJsonClient
         );
     }
 

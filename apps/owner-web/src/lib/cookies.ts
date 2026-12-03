@@ -37,12 +37,14 @@ export function getCookie(name: string): string | null {
 export function setCookie(name: string, value: string, maxAgeDays = 180): void {
   if (typeof document === 'undefined') return;
   const maxAge = Math.max(0, Math.floor(maxAgeDays * 86400));
-  document.cookie = `${encodeURIComponent(name)}=${encodeURIComponent(value)}; Path=/; SameSite=Lax; max-age=${maxAge}`;
+  const secureAttr = typeof window !== 'undefined' && window.location.protocol === 'https:' ? '; Secure' : '';
+  document.cookie = `${encodeURIComponent(name)}=${encodeURIComponent(value)}; Path=/; SameSite=Lax${secureAttr}; max-age=${maxAge}`;
 }
 
 export function deleteCookie(name: string): void {
   if (typeof document === 'undefined') return;
-  document.cookie = `${encodeURIComponent(name)}=; Path=/; SameSite=Lax; max-age=0`;
+  const secureAttr = typeof window !== 'undefined' && window.location.protocol === 'https:' ? '; Secure' : '';
+  document.cookie = `${encodeURIComponent(name)}=; Path=/; SameSite=Lax${secureAttr}; max-age=0`;
 }
 
 export function readCookieConsent(): CookieConsent | null {

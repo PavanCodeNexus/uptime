@@ -1,6 +1,7 @@
 import { formatDateTime, formatINR, getArrivalCode, jobsApi, StatusBadge, useAuth } from '@uptime/shared';
 import { useQuery } from '@tanstack/react-query';
 import { Link } from 'react-router-dom';
+import { AtoZSearchWidget } from '../components/AtoZSearchWidget';
 import { http } from '../lib/api';
 import { useOwnerStore } from '../store/ownerStore';
 
@@ -78,6 +79,9 @@ export default function DashboardPage() {
           </Link>
         </div>
       </div>
+
+      {/* Live A-to-Z Machine, Vehicle & Electronics Search Bar */}
+      <AtoZSearchWidget compact />
 
       {/* Unified Light & Airy Quick Actions Strip */}
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-3.5">

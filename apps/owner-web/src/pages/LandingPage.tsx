@@ -1,6 +1,7 @@
 import { useAuth } from '@uptime/shared';
 import { useState, type FormEvent } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
+import { AtoZSearchWidget } from '../components/AtoZSearchWidget';
 import { PublicFooter, PublicHeader } from '../components/PublicHeaderFooter';
 import type { SectorKind } from '../store/ownerStore';
 
@@ -123,6 +124,9 @@ export default function LandingPage() {
               <p className="text-base text-[#4B635E] leading-relaxed max-w-2xl">
                 Report a breakdown, run instant Gemini AI fault triage with 415V safety advisories, dispatch L0–L3 certified technicians, track live GPS arrival, and pay with 100% escrow protection &amp; 18% GST ITC invoices.
               </p>
+
+              {/* Live A-to-Z Machine, Vehicle & Electronics Search Bar → Instant Matched Technicians */}
+              <AtoZSearchWidget compact />
 
               <div className="flex flex-wrap items-center gap-3 pt-1">
                 <button
