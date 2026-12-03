@@ -283,6 +283,7 @@ class _TechRootScreenState extends ConsumerState<TechRootScreen> {
           otp: otp,
           fullName: _regNameCtrl.text.trim(),
           industryPreference: _regSector,
+          selectedSpecialty: _regSpecialtyTitle,
         );
       } else {
         await notifier.loginWithOtp(
@@ -309,8 +310,12 @@ class _TechRootScreenState extends ConsumerState<TechRootScreen> {
     }
   }
 
-  void _acceptJob(_FieldJob job) {
-    if (_fatigueLocked) {
+  bool _isFatigueLocked(TechnicianProfile profile) => profile.isFatigueRestricted || _fatigueLocked;
+
+  bool _isDutyOnline(TechnicianProfile profile) => !_isFatigueLocked(profile) && _online;
+
+  void _acceptJob(_FieldJob job, TechnicianProfile profile) {
+    if (_isFatigueLocked(profile)) {
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(
           content: Text('Mandatory ISO 45001 rest active. Cannot accept new jobs.'),
@@ -969,18 +974,24 @@ class _TechRootScreenState extends ConsumerState<TechRootScreen> {
           Padding(
             padding: const EdgeInsets.only(right: 12),
             child: Center(
-              child: Container(
-                padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 5),
-                decoration: BoxDecoration(
-                  color: _fatigueLocked
-                      ? UptimeTheme.danger
-                      : (_online ? UptimeTheme.teal600 : UptimeTheme.gray500),
-                  borderRadius: BorderRadius.circular(10),
-                ),
-                child: Text(
-                  _fatigueLocked ? 'REST' : (_online ? 'ONLINE' : 'OFF'),
-                  style: const TextStyle(color: Colors.white, fontSize: 10, fontWeight: FontWeight.w900),
-                ),
+              child: Builder(
+                builder: (_) {
+                  final fatigued = _isFatigueLocked(profile);
+                  final isOnline = _isDutyOnline(profile);
+                  return Container(
+                    padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 5),
+                    decoration: BoxDecoration(
+                      color: fatigued
+                          ? UptimeTheme.danger
+                          : (isOnline ? UptimeTheme.teal600 : UptimeTheme.gray500),
+                      borderRadius: BorderRadius.circular(10),
+                    ),
+                    child: Text(
+                      fatigued ? 'REST' : (isOnline ? 'ONLINE' : 'OFF'),
+                      style: const TextStyle(color: Colors.white, fontSize: 10, fontWeight: FontWeight.w900),
+                    ),
+                  );
+                },
               ),
             ),
           ),
@@ -1036,6 +1047,10 @@ class _TechRootScreenState extends ConsumerState<TechRootScreen> {
   // ── TAB 0: FIELD WORKSTATION COMMAND HUD (T06) ───────────────────────────
   Widget _buildDutyTab(TechnicianProfile profile, TechBaseZoneLocation baseZone) {
     final incomingJobs = _jobs.where((j) => j.status == 'INCOMING').toList();
+    final fatigued = _isFatigueLocked(profile);
+    final isOnline = _isDutyOnline(profile);
+    final shiftHours = profile.hoursWorkedToday > _shiftHours ? profile.hoursWorkedToday : _shiftHours;
+    final consecutiveJobs = profile.consecutiveJobsCount > _consecutiveJobs ? profile.consecutiveJobsCount : _consecutiveJobs;
 
     return ListView(
       padding: const EdgeInsets.fromLTRB(16, 14, 16, 40),
@@ -1046,7 +1061,7 @@ class _TechRootScreenState extends ConsumerState<TechRootScreen> {
         ),
         const SizedBox(height: 2),
         Text(
-          '${profile.industryType} Specialist • ${baseZone.radarBadge}',
+          '${profile.industryType} Specialist • ${profile.selectedTradeCode} • ${baseZone.radarBadge}',
           style: const TextStyle(fontSize: 12, color: UptimeTheme.gray500),
         ),
         const SizedBox(height: 14),
@@ -1055,14 +1070,14 @@ class _TechRootScreenState extends ConsumerState<TechRootScreen> {
         Container(
           padding: const EdgeInsets.all(16),
           decoration: BoxDecoration(
-            color: _fatigueLocked
+            color: fatigued
                 ? const Color(0xFFFEF2F2)
-                : (_online ? UptimeTheme.teal50 : UptimeTheme.gray100),
+                : (isOnline ? UptimeTheme.teal50 : UptimeTheme.gray100),
             borderRadius: BorderRadius.circular(20),
             border: Border.all(
-              color: _fatigueLocked
+              color: fatigued
                   ? UptimeTheme.danger
-                  : (_online ? UptimeTheme.teal600 : UptimeTheme.gray300),
+                  : (isOnline ? UptimeTheme.teal600 : UptimeTheme.gray300),
               width: 1.6,
             ),
           ),
@@ -1074,9 +1089,9 @@ class _TechRootScreenState extends ConsumerState<TechRootScreen> {
                     width: 48,
                     height: 48,
                     decoration: BoxDecoration(
-                      color: _fatigueLocked
+                      color: fatigued
                           ? UptimeTheme.danger
-                          : (_online ? UptimeTheme.teal600 : UptimeTheme.gray500),
+                          : (isOnline ? UptimeTheme.teal600 : UptimeTheme.gray500),
                       borderRadius: BorderRadius.circular(14),
                     ),
                     child: const Icon(Icons.power_settings_new_rounded, color: Colors.white, size: 26),
@@ -1091,13 +1106,13 @@ class _TechRootScreenState extends ConsumerState<TechRootScreen> {
                           style: TextStyle(
                             fontSize: 10,
                             fontWeight: FontWeight.w800,
-                            color: _fatigueLocked ? UptimeTheme.danger : UptimeTheme.teal700,
+                            color: fatigued ? UptimeTheme.danger : UptimeTheme.teal700,
                           ),
                         ),
                         Text(
-                          _fatigueLocked
+                          fatigued
                               ? 'MANDATORY REST LOCK'
-                              : (_online ? 'ONLINE & AVAILABLE' : 'OFFLINE (RESTING)'),
+                              : (isOnline ? 'ONLINE & AVAILABLE' : 'OFFLINE (RESTING)'),
                           style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w900, color: UptimeTheme.dark),
                         ),
                       ],
@@ -1105,15 +1120,15 @@ class _TechRootScreenState extends ConsumerState<TechRootScreen> {
                   ),
                   ElevatedButton(
                     style: ElevatedButton.styleFrom(
-                      backgroundColor: _fatigueLocked
+                      backgroundColor: fatigued
                           ? UptimeTheme.gray500
-                          : (_online ? UptimeTheme.teal600 : UptimeTheme.dark),
+                          : (isOnline ? UptimeTheme.teal600 : UptimeTheme.dark),
                       minimumSize: const Size(96, 42),
                     ),
-                    onPressed: _fatigueLocked
+                    onPressed: fatigued
                         ? null
                         : () => setState(() => _online = !_online),
-                    child: Text(_online ? 'Go Offline' : 'Go Online', style: const TextStyle(fontSize: 12)),
+                    child: Text(isOnline ? 'Go Offline' : 'Go Online', style: const TextStyle(fontSize: 12)),
                   ),
                 ],
               ),
@@ -1125,7 +1140,7 @@ class _TechRootScreenState extends ConsumerState<TechRootScreen> {
                 children: [
                   Text('Radar Active: ${_serviceRadiusKm.round()} km radius',
                       style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w700, color: UptimeTheme.teal900)),
-                  Text('Shift: ${_shiftHours.toStringAsFixed(1)}h / 10h • $_consecutiveJobs/6 jobs',
+                  Text('Shift: ${shiftHours.toStringAsFixed(1)}h / 10h • $consecutiveJobs/6 jobs',
                       style: const TextStyle(fontSize: 11, fontWeight: FontWeight.w700, color: UptimeTheme.gray700)),
                 ],
               ),
@@ -1258,7 +1273,7 @@ class _TechRootScreenState extends ConsumerState<TechRootScreen> {
                         Expanded(
                           flex: 2,
                           child: ElevatedButton.icon(
-                            onPressed: () => _acceptJob(job),
+                            onPressed: fatigued ? null : () => _acceptJob(job, profile),
                             icon: const Icon(Icons.check_rounded, size: 18),
                             label: const Text('Accept Dispatch'),
                           ),
@@ -1414,13 +1429,17 @@ class _TechRootScreenState extends ConsumerState<TechRootScreen> {
               const SizedBox(height: 6),
               Text('₹$_availableBalanceInr',
                   style: const TextStyle(fontSize: 30, fontWeight: FontWeight.w900, color: UptimeTheme.dark)),
-              Text('Linked UPI: ${profile.upiId} • Zero IMPS Delay',
-                  style: const TextStyle(fontSize: 12, color: UptimeTheme.gray500)),
+              Text(
+                profile.upiId.trim().isNotEmpty
+                    ? 'Linked UPI: ${profile.upiId} • Zero IMPS Delay'
+                    : 'Link a verified UPI ID in the KYC tab to enable instant IMPS payout',
+                style: const TextStyle(fontSize: 12, color: UptimeTheme.gray500),
+              ),
               const SizedBox(height: 14),
               SizedBox(
                 width: double.infinity,
                 child: ElevatedButton.icon(
-                  onPressed: _availableBalanceInr <= 0
+                  onPressed: (_availableBalanceInr <= 0 || profile.upiId.trim().isEmpty)
                       ? null
                       : () {
                           final amt = _availableBalanceInr;
@@ -1428,13 +1447,13 @@ class _TechRootScreenState extends ConsumerState<TechRootScreen> {
                             _availableBalanceInr = 0;
                             _ledger.insert(0, {
                               'id': 'TX-${8950 + _ledger.length}',
-                              'title': 'Instant IMPS to ${profile.upiId}',
+                              'title': 'Instant IMPS Payout Request — ${profile.upiId}',
                               'amt': '-₹$amt',
                             });
                           });
                           ScaffoldMessenger.of(context).showSnackBar(
                             SnackBar(
-                              content: Text('₹$amt transferred via Instant IMPS to ${profile.upiId}!'),
+                              content: Text('₹$amt IMPS payout queued for ${profile.upiId} (preview settlement).'),
                               backgroundColor: UptimeTheme.teal600,
                               behavior: SnackBarBehavior.floating,
                             ),

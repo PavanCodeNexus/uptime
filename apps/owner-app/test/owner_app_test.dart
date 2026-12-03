@@ -77,6 +77,27 @@ class _StrictTestOwnerAuthApi implements OwnerAuthApi {
   }
 
   @override
+  Future<AuthSessionPayload> refreshToken(
+    String refreshToken, {
+    String fallbackPhone = '',
+    String fallbackIndustry = 'INDUSTRIAL',
+  }) async {
+    return AuthSessionPayload(
+      accessToken: 'rs256-refreshed-owner-jwt',
+      refreshToken: 'refresh-token-owner-2',
+      isNewUser: false,
+      user: OwnerUser(
+        id: 1,
+        fullName: 'Ramesh Sharma (MSME Owner)',
+        phone: fallbackPhone.isNotEmpty ? fallbackPhone : '9876543210',
+        email: 'ramesh@peenyacnc.in',
+        industryPreference: fallbackIndustry,
+        city: 'Bengaluru, KA',
+      ),
+    );
+  }
+
+  @override
   Future<void> logout(String? refreshToken) async {}
 }
 
@@ -353,6 +374,41 @@ void main() {
       expect(elec.distanceWeight, 35.0);
       expect(elec.skillWeight, 65.0);
       expect(elec.skillPoints, 65.0);
+    });
+
+    test('Mandatory specialty credentials and exact-skill separation filter unqualified candidates', () {
+      // Boiler Technician requires IBR certification -> only Manjunath R. Hegde qualifies
+      final boiler = kAtoZSpecialties.firstWhere((s) => s.id == 'IND-boiler_repair');
+      final boilerMatches = matchScoredTechniciansForSpecialty(boiler, limit: 4);
+      expect(boilerMatches.length, 1);
+      expect(boilerMatches.first.technician.fullName, 'Manjunath R. Hegde');
+      expect(boilerMatches.first.breakdown.hasExactSkill, true);
+
+      // EV Battery Specialist requires HV EV certification -> 12V roadside mechanic must NOT match
+      final evBattery = kAtoZSpecialties.firstWhere((s) => s.id == 'AUTO-ev_battery_specialist');
+      final evMatches = matchScoredTechniciansForSpecialty(evBattery, limit: 4);
+      expect(evMatches.length, 1);
+      expect(evMatches.first.technician.fullName, 'Arun Prakash Nair');
+      expect(evMatches.any((m) => m.technician.fullName.contains('Santosh Kumar Yadav')), false);
+
+      // Uncertified EV-like specialty still must not give exact-skill points to 12V roadside mechanic
+      const uncertifiedEv = AtoZSpecialty(
+        id: 'AUTO-test_ev',
+        letter: 'E',
+        sector: 'AUTOMOBILE',
+        title: 'EV Battery Pack Diagnostics',
+        fixes: 'high-voltage battery pack and BMS',
+        industryContext: 'EV',
+        certification: '',
+        tag: 'ev_battery_pack',
+        baseRateInr: 1000,
+        nearbyCount: 10,
+      );
+      final evScored = matchScoredTechniciansForSpecialty(uncertifiedEv, limit: 6);
+      final santosh = evScored.firstWhere((m) => m.technician.id == 302);
+      final arun = evScored.firstWhere((m) => m.technician.id == 301);
+      expect(arun.breakdown.hasExactSkill, true);
+      expect(santosh.breakdown.hasExactSkill, false);
     });
   });
 }

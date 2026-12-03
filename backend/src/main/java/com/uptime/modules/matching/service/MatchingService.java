@@ -55,12 +55,6 @@ public class MatchingService {
                 continue;
             }
 
-            // Industry alignment filter when both job and technician specify an industry
-            if (job.getIndustry() != null && tech.getIndustryType() != null
-                    && !normalizeIndustry(job.getIndustry()).equals(normalizeIndustry(tech.getIndustryType()))) {
-                continue;
-            }
-
             if (Boolean.TRUE.equals(tech.getIsProvisional())) {
                 if ("EMERGENCY".equalsIgnoreCase(job.getUrgency()) || "CRITICAL".equalsIgnoreCase(job.getUrgency())) {
                     continue;
@@ -80,11 +74,21 @@ public class MatchingService {
                 continue;
             }
 
-            List<TechnicianSkill> skills = skillRepository.findByTechnicianIdAndIndustry(tech.getId(), job.getIndustry());
-            boolean hasExactSkill = skills.stream()
-                    .anyMatch(s -> job.getProblemCategory() == null
-                            || (s.getCategory() != null && s.getCategory().equalsIgnoreCase(job.getProblemCategory()))
-                            || (s.getSkillName() != null && s.getSkillName().equalsIgnoreCase(job.getProblemCategory())));
+            // Query job-industry skills BEFORE filtering on primary industryType so multi-skilled
+            // technicians holding verified skills in another sector remain eligible.
+            List<TechnicianSkill> skills = findSkillsForJobIndustry(tech.getId(), job.getIndustry());
+            boolean primaryIndustryMatches = job.getIndustry() == null
+                    || tech.getIndustryType() == null
+                    || normalizeIndustry(job.getIndustry()).equals(normalizeIndustry(tech.getIndustryType()));
+            if (!primaryIndustryMatches && skills.isEmpty()) {
+                continue;
+            }
+
+            String problemCategory = job.getProblemCategory();
+            boolean hasExactSkill = problemCategory != null && !problemCategory.isBlank()
+                    && skills.stream().anyMatch(s ->
+                            (s.getCategory() != null && s.getCategory().equalsIgnoreCase(problemCategory))
+                                    || (s.getSkillName() != null && s.getSkillName().equalsIgnoreCase(problemCategory)));
             boolean hasCert = skills.stream().anyMatch(s -> Boolean.TRUE.equals(s.getIsCertified()));
 
             ScoringEngine.ScoreBreakdown breakdown = scoringEngine.calculateBreakdown(
@@ -121,6 +125,22 @@ public class MatchingService {
                         .thenComparingLong(m -> ((Number) m.get("technicianId")).longValue())
         );
         return ranked;
+    }
+
+    private List<TechnicianSkill> findSkillsForJobIndustry(Long technicianId, String jobIndustry) {
+        if (jobIndustry == null || jobIndustry.isBlank()) {
+            return skillRepository.findByTechnicianId(technicianId);
+        }
+        List<TechnicianSkill> skills = skillRepository.findByTechnicianIdAndIndustry(technicianId, jobIndustry);
+        if (skills.isEmpty()) {
+            String trimmed = jobIndustry.trim();
+            if ("AUTOMOBILE".equalsIgnoreCase(trimmed)) {
+                skills = skillRepository.findByTechnicianIdAndIndustry(technicianId, "AUTOMOTIVE");
+            } else if ("AUTOMOTIVE".equalsIgnoreCase(trimmed)) {
+                skills = skillRepository.findByTechnicianIdAndIndustry(technicianId, "AUTOMOBILE");
+            }
+        }
+        return skills;
     }
 
     private String normalizeIndustry(String industry) {

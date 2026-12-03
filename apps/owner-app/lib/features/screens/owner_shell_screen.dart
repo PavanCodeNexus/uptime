@@ -306,6 +306,8 @@ class _OwnerRootScreenState extends ConsumerState<OwnerRootScreen> {
       context: context,
       isScrollControlled: true,
       useSafeArea: true,
+      isDismissible: false,
+      enableDrag: false,
       backgroundColor: Colors.transparent,
       builder: (ctx) => _OwnerServiceAuthSheet(
         actionLabel: actionLabel,
@@ -327,18 +329,31 @@ class _OwnerRootScreenState extends ConsumerState<OwnerRootScreen> {
   }
 
   void _runAiTriage(String sectorCode) {
+    final asset = _assetCtrl.text.trim();
+    final symptom = _symptomCtrl.text.trim();
+    final query = '$asset $symptom'.toLowerCase();
     setState(() {
       _triageRan = true;
-      if (sectorCode == 'AUTOMOBILE') {
-        _aiCause = 'EV BMS contactor isolation fault or 12V auxiliary AGM battery sag';
+      if (query.contains('boiler') || query.contains('steam') || query.contains('pressure vessel')) {
+        _aiCause = 'AI Preview (${asset.isNotEmpty ? asset : 'Industrial Boiler'}): Safety valve pressure drift, feedwater scale buildup, or burner flame-sensor fault';
+        _aiCostBand = '₹1,450 – ₹4,200';
+        _aiSafety = 'MANDATORY IBR SAFETY: Depressurize steam drum to 0 bar and assign an IBR Class-I certified engineer only.';
+      } else if (query.contains('ev') || query.contains('bms') || query.contains('hybrid') || sectorCode == 'AUTOMOBILE') {
+        _aiCause = asset.isNotEmpty
+            ? 'AI Preview ($asset): ${symptom.isNotEmpty ? symptom : 'EV BMS contactor isolation fault or 12V auxiliary battery sag'}'
+            : 'AI Preview: EV BMS contactor isolation fault or 12V auxiliary AGM battery sag';
         _aiCostBand = '₹850 – ₹2,400';
         _aiSafety = 'Engage HV service disconnect and wear Class 0 insulated gloves before probing.';
-      } else if (sectorCode == 'ELECTRONICS') {
-        _aiCause = 'Outdoor inverter IPM communication drop (Error U4/L5) or aged DC filter cap';
+      } else if (query.contains('ac') || query.contains('fridge') || query.contains('washing') || query.contains('laptop') || sectorCode == 'ELECTRONICS') {
+        _aiCause = asset.isNotEmpty
+            ? 'AI Preview ($asset): ${symptom.isNotEmpty ? symptom : 'Inverter IPM communication drop (Error U4/L5) or aged DC filter cap'}'
+            : 'AI Preview: Outdoor inverter IPM communication drop (Error U4/L5) or aged DC filter cap';
         _aiCostBand = '₹650 – ₹1,950';
         _aiSafety = 'Isolate main 230V MCB and discharge DC link capacitors before touching PCB.';
       } else {
-        _aiCause = 'Spindle angular bearing harmonic drift (+4.2 dB) & M65 contactor coil wear';
+        _aiCause = asset.isNotEmpty
+            ? 'AI Preview ($asset): ${symptom.isNotEmpty ? symptom : 'Spindle angular bearing harmonic drift (+4.2 dB) & contactor coil wear'}'
+            : 'AI Preview: Spindle angular bearing harmonic drift (+4.2 dB) & M65 contactor coil wear';
         _aiCostBand = '₹850 – ₹1,650';
         _aiSafety = 'Mandatory 415V Lockout-Tagout (LOTO) required before opening drive cabinet.';
       }
@@ -349,8 +364,11 @@ class _OwnerRootScreenState extends ConsumerState<OwnerRootScreen> {
     await _requireAuthForService(
       actionLabel: 'Book ${tech.fullName} (${FormatUtils.formatInr(tech.estimatedQuoteInr)})',
       onAuthorized: () async {
+        final assetName = _assetCtrl.text.trim().isNotEmpty ? _assetCtrl.text.trim() : _metaFor(sectorCode).defaultAsset;
+        final symptomNote = _symptomCtrl.text.trim();
+        final jobTitle = symptomNote.isNotEmpty ? '$assetName — $symptomNote' : '$assetName — Field Repair';
         final job = await ref.read(ownerJobsProvider.notifier).createJobWithPath(
-              title: '${_assetCtrl.text.trim().isNotEmpty ? _assetCtrl.text.trim() : _metaFor(sectorCode).defaultAsset} — Field Repair',
+              title: jobTitle,
               industry: sectorCode,
               urgency: _urgency,
               resolutionPath: path,
@@ -1004,6 +1022,29 @@ class _OwnerRootScreenState extends ConsumerState<OwnerRootScreen> {
               ],
             ),
             const SizedBox(height: 10),
+            if (matched.isEmpty)
+              Container(
+                padding: const EdgeInsets.all(14),
+                decoration: BoxDecoration(
+                  color: UptimeTheme.amber50,
+                  borderRadius: BorderRadius.circular(14),
+                  border: Border.all(color: UptimeTheme.amber100),
+                ),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      'Mandatory credential required: ${item.certification}',
+                      style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w800, color: UptimeTheme.amber700),
+                    ),
+                    const SizedBox(height: 4),
+                    const Text(
+                      'No sample directory engineer currently carries this statutory licence. Tap Free AI Triage or submit a dispatch request for our compliance desk to assign a licensed specialist.',
+                      style: TextStyle(fontSize: 11, color: UptimeTheme.gray700, height: 1.35),
+                    ),
+                  ],
+                ),
+              ),
             ...matched.map((entry) {
               final tech = entry.technician;
               final b = entry.breakdown;
@@ -2317,15 +2358,18 @@ class _OwnerRootScreenState extends ConsumerState<OwnerRootScreen> {
                   onPressed: _paymentBusy
                       ? null
                       : () {
+                          final paidIds = cart.map((item) => item.id).toList(growable: false);
+                          final paidTotal = cartTotal;
+                          final paidCount = paidIds.length;
                           _requireAuthForService(
-                            actionLabel: 'Pay ${FormatUtils.formatInr(cartTotal)} via Razorpay for OEM Spares',
+                            actionLabel: 'Pay ${FormatUtils.formatInr(paidTotal)} via Razorpay for OEM Spares',
                             onAuthorized: () {
                               _executeRazorpayPayment(
-                                amountInr: cartTotal,
-                                description: 'UPTIME OEM Spare Parts (${cart.length} item${cart.length == 1 ? '' : 's'})',
+                                amountInr: paidTotal,
+                                description: 'UPTIME OEM Spare Parts ($paidCount item${paidCount == 1 ? '' : 's'})',
                                 purpose: 'SPARES_ORDER',
                                 onVerified: (result) {
-                                  ref.read(cartProvider.notifier).clear();
+                                  ref.read(cartProvider.notifier).removePaidItems(paidIds);
                                   ScaffoldMessenger.of(context).showSnackBar(
                                     SnackBar(
                                       content: Text(
@@ -2396,16 +2440,18 @@ class _OwnerRootScreenState extends ConsumerState<OwnerRootScreen> {
                       minimumSize: const Size(72, 36),
                       padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
                     ),
-                    onPressed: () {
-                      ref.read(cartProvider.notifier).addItem(item);
-                      ScaffoldMessenger.of(context).showSnackBar(
-                        SnackBar(
-                          content: Text('Added ${item.name} to cart'),
-                          duration: const Duration(seconds: 1),
-                          behavior: SnackBarBehavior.floating,
-                        ),
-                      );
-                    },
+                    onPressed: _paymentBusy
+                        ? null
+                        : () {
+                            ref.read(cartProvider.notifier).addItem(item);
+                            ScaffoldMessenger.of(context).showSnackBar(
+                              SnackBar(
+                                content: Text('Added ${item.name} to cart'),
+                                duration: const Duration(seconds: 1),
+                                behavior: SnackBarBehavior.floating,
+                              ),
+                            );
+                          },
                     child: const Text('Add', style: TextStyle(fontSize: 12)),
                   ),
                 ],
@@ -2906,46 +2952,53 @@ class _OwnerServiceAuthSheetState extends ConsumerState<_OwnerServiceAuthSheet> 
   @override
   Widget build(BuildContext context) {
     final bottomInset = MediaQuery.of(context).viewInsets.bottom;
-    return Container(
-      decoration: const BoxDecoration(
-        color: Colors.white,
-        borderRadius: BorderRadius.vertical(top: Radius.circular(26)),
-      ),
-      padding: EdgeInsets.fromLTRB(20, 14, 20, bottomInset + 20),
-      child: SingleChildScrollView(
-        child: Form(
-          key: _formKey,
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Center(
-                child: Container(
-                  width: 42,
-                  height: 4,
-                  decoration: BoxDecoration(color: UptimeTheme.gray300, borderRadius: BorderRadius.circular(2)),
-                ),
-              ),
-              const SizedBox(height: 14),
-              Row(
-                children: [
-                  const UptimeBrandLogo(size: 40),
-                  const SizedBox(width: 12),
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        const Text('Owner Verification',
-                            style: TextStyle(fontSize: 18, fontWeight: FontWeight.w900, color: UptimeTheme.dark)),
-                        Text(widget.actionLabel,
-                            maxLines: 2,
-                            overflow: TextOverflow.ellipsis,
-                            style: const TextStyle(fontSize: 12, color: UptimeTheme.gray500)),
-                      ],
-                    ),
+    return PopScope(
+      canPop: !_verifying,
+      child: Container(
+        decoration: const BoxDecoration(
+          color: Colors.white,
+          borderRadius: BorderRadius.vertical(top: Radius.circular(26)),
+        ),
+        padding: EdgeInsets.fromLTRB(20, 14, 20, bottomInset + 20),
+        child: SingleChildScrollView(
+          child: Form(
+            key: _formKey,
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Center(
+                  child: Container(
+                    width: 42,
+                    height: 4,
+                    decoration: BoxDecoration(color: UptimeTheme.gray300, borderRadius: BorderRadius.circular(2)),
                   ),
-                ],
-              ),
+                ),
+                const SizedBox(height: 14),
+                Row(
+                  children: [
+                    const UptimeBrandLogo(size: 40),
+                    const SizedBox(width: 12),
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          const Text('Owner Verification',
+                              style: TextStyle(fontSize: 18, fontWeight: FontWeight.w900, color: UptimeTheme.dark)),
+                          Text(widget.actionLabel,
+                              maxLines: 2,
+                              overflow: TextOverflow.ellipsis,
+                              style: const TextStyle(fontSize: 12, color: UptimeTheme.gray500)),
+                        ],
+                      ),
+                    ),
+                    IconButton(
+                      tooltip: 'Close',
+                      onPressed: _verifying ? null : () => Navigator.of(context).pop(null),
+                      icon: const Icon(Icons.close_rounded, color: UptimeTheme.gray500),
+                    ),
+                  ],
+                ),
               const SizedBox(height: 14),
               // Sign In / Create Account Switcher
               Container(
@@ -3198,7 +3251,7 @@ class _OwnerServiceAuthSheetState extends ConsumerState<_OwnerServiceAuthSheet> 
               const SizedBox(height: 8),
               Center(
                 child: TextButton(
-                  onPressed: () => Navigator.of(context).pop(null),
+                  onPressed: _verifying ? null : () => Navigator.of(context).pop(null),
                   child: const Text('Continue browsing as Guest',
                       style: TextStyle(fontSize: 12, fontWeight: FontWeight.w700, color: UptimeTheme.gray500)),
                 ),
@@ -3207,6 +3260,7 @@ class _OwnerServiceAuthSheetState extends ConsumerState<_OwnerServiceAuthSheet> 
           ),
         ),
       ),
+    ),
     );
   }
 }

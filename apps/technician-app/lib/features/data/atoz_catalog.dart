@@ -424,20 +424,123 @@ DomainScoreBreakdown computeDomainMatchScore(
   );
 }
 
+const Set<String> _kGenericCatalogKeywords = {
+  'battery',
+  'motor',
+  'machine',
+  'car',
+  'four',
+  'two',
+  'general',
+  'power',
+  'water',
+  'air',
+  'heat',
+  'oil',
+  'gas',
+  'light',
+  'smart',
+  'home',
+  'office',
+  'quality',
+  'zero',
+  'panel',
+  'control',
+  'metal',
+  'sheet',
+  'bearing',
+  'belt',
+  'pipe',
+  'screen',
+  'watch',
+  'scale',
+  'gear',
+  'cycle',
+  'fitting',
+  'repair',
+  'service',
+  'preventive',
+  'predictive',
+  'calibration',
+  'diagnostics',
+  'electrician',
+  'wiring',
+  'inspection',
+  'system',
+  'systems',
+};
+
+RegExp? _mandatoryCredentialPattern(String certification) {
+  final cert = certification.trim().toLowerCase();
+  if (cert.isEmpty || cert == 'uptime verified') return null;
+  if (cert.contains('ibr')) return RegExp(r'\bibr\b', caseSensitive: false);
+  if (cert.contains('hv ev') || cert.contains('high-voltage')) {
+    return RegExp(r'\bev\s*hv\b|\bhigh-voltage\b', caseSensitive: false);
+  }
+  if (cert.contains('asnt level ii')) {
+    return RegExp(r'\basnt\s+level\s+ii\b', caseSensitive: false);
+  }
+  if (cert.contains('asnt')) return RegExp(r'\basnt\b', caseSensitive: false);
+  if (cert.contains('18436')) return RegExp(r'\biso\s*18436\b', caseSensitive: false);
+  if (cert.contains('r32')) return RegExp(r'\br32\b', caseSensitive: false);
+  if (cert.contains('crane')) return RegExp(r'\bcrane\s+licensed\b', caseSensitive: false);
+  if (cert.contains('barc')) return RegExp(r'\bbarc\b', caseSensitive: false);
+  return null;
+}
+
+bool _techMeetsCredential(CatalogTechnician tech, RegExp pattern) {
+  final credentialText = '${tech.tradeTitle} ${tech.badges.join(' ')}';
+  return pattern.hasMatch(credentialText);
+}
+
 List<CatalogTechnician> matchTechniciansForSpecialty(AtoZSpecialty item, {int limit = 4}) {
-  final hay = '${item.title} ${item.fixes} ${item.tag.replaceAll('_', ' ')}'.toLowerCase();
-  final sectorTechs = kCatalogTechnicians.where((t) => t.sector == item.sector).toList();
+  final primaryTarget = '${item.title} ${item.tag.replaceAll('_', ' ')}'.toLowerCase();
+  final fullHay = '$primaryTarget ${item.fixes}'.toLowerCase();
+  final isEvHighVoltageSpecialty = RegExp(
+    r'\b(ev|electric vehicle|high-voltage|bms|evse|zev)\b',
+    caseSensitive: false,
+  ).hasMatch(fullHay);
+  final mandatoryCredential = _mandatoryCredentialPattern(item.certification);
+
+  final sectorTechs = kCatalogTechnicians.where((t) {
+    if (t.sector != item.sector) return false;
+    if (mandatoryCredential != null && !_techMeetsCredential(t, mandatoryCredential)) return false;
+    return true;
+  }).toList();
+
   final scored = sectorTechs.map((tech) {
-    final hits = tech.keywords.where((kw) => _matchesKeywordToken(hay, kw)).length;
-    final hasExact = hits > 0;
-    final hasCert = hasExact && tech.verificationLevel >= 3;
+    final techIdentity = '${tech.tradeTitle} ${tech.badges.join(' ')}'.toLowerCase();
+    final specificPrimaryHits = tech.keywords
+        .where((kw) => !_kGenericCatalogKeywords.contains(kw.toLowerCase()) && _matchesKeywordToken(primaryTarget, kw))
+        .length;
+    final specificFullHits = tech.keywords
+        .where((kw) => !_kGenericCatalogKeywords.contains(kw.toLowerCase()) && _matchesKeywordToken(fullHay, kw))
+        .length;
+    final genericFullHits = tech.keywords
+        .where((kw) => _kGenericCatalogKeywords.contains(kw.toLowerCase()) && _matchesKeywordToken(fullHay, kw))
+        .length;
+    final tradeTitleOverlap = tech.keywords.any(
+      (kw) =>
+          !_kGenericCatalogKeywords.contains(kw.toLowerCase()) &&
+          _matchesKeywordToken(techIdentity, kw) &&
+          _matchesKeywordToken(fullHay, kw),
+    );
+
+    bool hasExact = specificPrimaryHits > 0 || (specificFullHits >= 2 && tradeTitleOverlap);
+    if (isEvHighVoltageSpecialty &&
+        !RegExp(r'\b(ev|high-voltage|bms)\b', caseSensitive: false).hasMatch(techIdentity)) {
+      hasExact = false;
+    }
+
+    final hasCert = hasExact && (mandatoryCredential != null || tech.verificationLevel >= 3);
     final breakdown = computeDomainMatchScore(
       tech,
       sector: item.sector,
       hasExactSkill: hasExact,
       hasCertifiedSkill: hasCert,
     );
-    return MapEntry(tech, breakdown.totalScore + (hits * 0.8).clamp(0.0, 4.0));
+    final relevanceTieBreaker = (specificFullHits * 0.8 + genericFullHits * 0.2).clamp(0.0, 3.5);
+    return MapEntry(tech, breakdown.totalScore + relevanceTieBreaker);
   }).toList();
   scored.sort((a, b) {
     final cmp = b.value.compareTo(a.value);

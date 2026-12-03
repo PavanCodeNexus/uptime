@@ -25,7 +25,18 @@ import { useOwnerStore, type SectorKind } from '../store/ownerStore';
 type Coords = { lat: number; lng: number };
 
 interface DraftState {
-  draft?: { industry?: string; equipment?: string; description?: string; diagnosis?: DiagnosisResult };
+  draft?: {
+    industry?: string;
+    equipment?: string;
+    description?: string;
+    diagnosis?: DiagnosisResult;
+    selectedTechnicianName?: string;
+    selectedTechnicianTitle?: string;
+    selectedTechnicianCluster?: string;
+    selectedTechnicianEta?: string;
+    selectedTechnicianDistance?: string;
+    selectedTechnicianTier?: string;
+  };
 }
 
 const NEARBY_SPECIALISTS = [
@@ -41,6 +52,22 @@ export default function ReportFaultPage() {
   const { activePlant, addLocalJob } = useOwnerStore();
 
   const draft = (location.state as DraftState | null)?.draft;
+  const specialistOptions = draft?.selectedTechnicianName &&
+    !NEARBY_SPECIALISTS.some((sp) => sp.name === draft.selectedTechnicianName)
+    ? [
+        {
+          id: 'sp-draft',
+          name: draft.selectedTechnicianName,
+          tier: draft.selectedTechnicianTier ?? 'Verified Specialist',
+          rating: 4.9,
+          score: 97,
+          eta: draft.selectedTechnicianEta ?? '12 mins',
+          distance: draft.selectedTechnicianDistance ?? '2.0 km',
+          specialty: draft.selectedTechnicianTitle ?? draft.equipment ?? 'Catalog Matched Specialist',
+        },
+        ...NEARBY_SPECIALISTS,
+      ]
+    : NEARBY_SPECIALISTS;
   const initialIndustry =
     (draft?.industry as SectorKind | undefined) ??
     (normalizeIndustry(user?.industryPreference) as SectorKind | undefined) ??
@@ -58,7 +85,7 @@ export default function ReportFaultPage() {
   const [locNote, setLocNote] = useState<string | null>(null);
   const [path, setPath] = useState<ResolutionPath>('DIRECT_BOOKING');
   const [diagnosis, setDiagnosis] = useState<DiagnosisResult | null>(draft?.diagnosis ?? null);
-  const [selectedTech, setSelectedTech] = useState(NEARBY_SPECIALISTS[0].name);
+  const [selectedTech, setSelectedTech] = useState(draft?.selectedTechnicianName ?? specialistOptions[0].name);
   const [photoName, setPhotoName] = useState<string | null>(null);
   const [photoPreview, setPhotoPreview] = useState<string | null>(null);
   const [voiceActive, setVoiceActive] = useState(false);
@@ -429,7 +456,7 @@ export default function ReportFaultPage() {
               <span className="font-mono text-[10px] text-emerald-700 font-bold">40/60 RANKED</span>
             </div>
             <div className="space-y-2">
-              {NEARBY_SPECIALISTS.map((sp) => (
+              {specialistOptions.map((sp) => (
                 <label
                   key={sp.id}
                   className={`flex items-start justify-between gap-2 p-3 rounded-2xl border-2 cursor-pointer transition-colors ${

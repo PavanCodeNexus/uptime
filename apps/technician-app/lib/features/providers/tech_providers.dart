@@ -64,6 +64,12 @@ const _kTechProfileJsonKey = 'uptime_tech_profile_json';
 class TechnicianStateNotifier extends AsyncNotifier<TechnicianProfile?> {
   @override
   Future<TechnicianProfile?> build() async {
+    final tokenStore = ref.read(techTokenStoreProvider);
+    tokenStore.onRefreshTokens = _refreshCurrentSession;
+    tokenStore.onAuthExpired = () {
+      _handleForcedExpiry();
+    };
+
     final prefs = await SharedPreferences.getInstance();
     final accessToken = prefs.getString(_kTechAccessTokenKey);
     final refreshToken = prefs.getString(_kTechRefreshTokenKey);
@@ -71,16 +77,78 @@ class TechnicianStateNotifier extends AsyncNotifier<TechnicianProfile?> {
     if (accessToken == null || accessToken.isEmpty || profileRaw == null || profileRaw.isEmpty) {
       return null;
     }
+
+    late final TechnicianProfile restoredProfile;
     try {
       final map = jsonDecode(profileRaw) as Map<String, dynamic>;
-      final tokenStore = ref.read(techTokenStoreProvider);
-      tokenStore.accessToken = accessToken;
-      tokenStore.refreshToken = refreshToken;
-      return TechnicianProfile.fromJson(map);
+      restoredProfile = TechnicianProfile.fromJson(map);
     } catch (_) {
+      tokenStore.accessToken = null;
+      tokenStore.refreshToken = null;
       await _clearPersistedSession(prefs);
       return null;
     }
+
+    // Populate tokens ONLY after TechnicianProfile deserialization succeeds
+    tokenStore.accessToken = accessToken;
+    tokenStore.refreshToken = refreshToken;
+
+    if (TechTokenStore.isJwtExpired(accessToken)) {
+      if (refreshToken == null || refreshToken.isEmpty) {
+        tokenStore.accessToken = null;
+        tokenStore.refreshToken = null;
+        await _clearPersistedSession(prefs);
+        return null;
+      }
+      try {
+        final refreshed = await ref.read(techAuthApiProvider).refreshToken(
+              refreshToken,
+              fallbackPhone: restoredProfile.phone,
+              fallbackIndustry: restoredProfile.industryType,
+            );
+        await _persistSession(refreshed);
+        return refreshed.profile;
+      } catch (_) {
+        tokenStore.accessToken = null;
+        tokenStore.refreshToken = null;
+        await _clearPersistedSession(prefs);
+        return null;
+      }
+    }
+
+    return restoredProfile;
+  }
+
+  Future<bool> _refreshCurrentSession() async {
+    final tokenStore = ref.read(techTokenStoreProvider);
+    final refreshToken = tokenStore.refreshToken;
+    if (refreshToken == null || refreshToken.isEmpty) return false;
+    final currentProfile = state.valueOrNull;
+    try {
+      final refreshed = await ref.read(techAuthApiProvider).refreshToken(
+            refreshToken,
+            fallbackPhone: currentProfile?.phone ?? '',
+            fallbackIndustry: currentProfile?.industryType ?? 'INDUSTRIAL',
+          );
+      await _persistSession(refreshed);
+      state = AsyncData(refreshed.profile);
+      return true;
+    } catch (_) {
+      return false;
+    }
+  }
+
+  Future<void> _handleForcedExpiry() async {
+    final tokenStore = ref.read(techTokenStoreProvider);
+    tokenStore.accessToken = null;
+    tokenStore.refreshToken = null;
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      await _clearPersistedSession(prefs);
+    } catch (_) {
+      // Always clear UI state even if local storage cleanup fails
+    }
+    state = const AsyncData(null);
   }
 
   Future<String> sendOtp(String phone, {String purpose = 'LOGIN'}) async {
@@ -110,6 +178,7 @@ class TechnicianStateNotifier extends AsyncNotifier<TechnicianProfile?> {
     required String fullName,
     String? email,
     required String industryPreference,
+    String? selectedSpecialty,
   }) async {
     final api = ref.read(techAuthApiProvider);
     final session = await api.signup(
@@ -118,6 +187,7 @@ class TechnicianStateNotifier extends AsyncNotifier<TechnicianProfile?> {
       fullName: fullName,
       email: email,
       industryPreference: industryPreference,
+      selectedSpecialty: selectedSpecialty,
     );
     await _persistSession(session);
     state = AsyncData(session.profile);
@@ -270,8 +340,12 @@ class TechnicianStateNotifier extends AsyncNotifier<TechnicianProfile?> {
     } finally {
       tokenStore.accessToken = null;
       tokenStore.refreshToken = null;
-      final prefs = await SharedPreferences.getInstance();
-      await _clearPersistedSession(prefs);
+      try {
+        final prefs = await SharedPreferences.getInstance();
+        await _clearPersistedSession(prefs);
+      } catch (_) {
+        // Always clear signed-in UI even if SharedPreferences cleanup throws
+      }
       state = const AsyncData(null);
     }
   }

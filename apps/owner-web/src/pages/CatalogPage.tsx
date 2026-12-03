@@ -54,6 +54,12 @@ export default function CatalogPage() {
       industry,
       equipment: item.title,
       description: `${item.title} — ${item.fixes}. Preferred verified specialist: ${tech.fullName} (${tech.cluster})`,
+      selectedTechnicianName: tech.fullName,
+      selectedTechnicianTitle: tech.tradeTitle,
+      selectedTechnicianCluster: tech.cluster,
+      selectedTechnicianEta: `${tech.etaMinutes} mins`,
+      selectedTechnicianDistance: `${tech.distanceKm} km`,
+      selectedTechnicianTier: `L${tech.verificationLevel} Verified`,
     };
     if (signedIn) {
       navigate('/report', { state: { draft } });
@@ -214,10 +220,15 @@ export default function CatalogPage() {
           </div>
 
           <div className="space-y-3">
-            <div className="flex items-center justify-between">
-              <span className="text-xs font-extrabold uppercase tracking-wider text-[#0F766E]">
-                Matched Verified Technicians ({matchedTechs.length})
-              </span>
+            <div className="flex items-center justify-between gap-2 flex-wrap">
+              <div>
+                <span className="text-xs font-extrabold uppercase tracking-wider text-[#0F766E]">
+                  Matched Verified Technicians ({matchedTechs.length})
+                </span>
+                <div className="text-[10px] font-medium text-slate-500">
+                  Sample Verified Directory (Bengaluru) • Live roster assigned on dispatch
+                </div>
+              </div>
               <span className="text-[10px] font-mono font-bold text-amber-700 bg-amber-50 px-2 py-0.5 rounded-md border border-amber-200">
                 {selected.sector === 'AUTOMOBILE'
                   ? '60% Dist • 40% Skill'
@@ -227,52 +238,80 @@ export default function CatalogPage() {
               </span>
             </div>
 
-            {matchedTechs.map((tech) => (
-              <div key={tech.id} className="rounded-2xl bg-[#F7FAF9] border border-[#DCEAE6] p-4 space-y-2.5">
-                <div className="flex items-start justify-between gap-2">
-                  <div>
-                    <div className="flex items-center gap-1.5 flex-wrap">
-                      <span className="text-sm font-extrabold text-[#112A26]">{tech.fullName}</span>
-                      <span className="px-1.5 py-0.5 rounded bg-[#CCFBF1] text-[#0F766E] font-mono text-[10px] font-bold">
-                        L{tech.verificationLevel}
-                      </span>
-                      <span className="px-1.5 py-0.5 rounded bg-amber-50 text-amber-800 border border-amber-200 font-mono text-[10px] font-bold">
-                        {tech.matchScore}% Match ({tech.weightProfile})
-                      </span>
-                    </div>
-                    <p className="text-xs text-[#526B66]">{tech.tradeTitle}</p>
-                  </div>
-                  <div className="text-right shrink-0">
-                    <div className="font-mono text-sm font-black text-[#112A26]">{formatINR(tech.baseRateInr)}</div>
-                    <div className="text-[10px] text-slate-400">base visit</div>
-                  </div>
-                </div>
-
-                <div className="flex flex-wrap items-center gap-2 text-[11px] font-semibold">
-                  <span className="text-amber-700">★ {tech.rating} ({tech.jobsCompleted} jobs)</span>
-                  <span className="text-slate-300">•</span>
-                  <span className="text-[#0F766E]">{tech.distanceKm} km ({tech.etaMinutes} min ETA)</span>
-                  <span className="text-slate-300">•</span>
-                  <span className="text-slate-500">{tech.cluster}</span>
-                </div>
-
-                <div className="flex flex-wrap gap-1.5">
-                  {tech.badges.map((b) => (
-                    <span key={b} className="px-2 py-0.5 rounded-md bg-white border border-slate-200 text-[10px] font-semibold text-slate-700">
-                      {b}
-                    </span>
-                  ))}
-                </div>
-
+            {matchedTechs.length === 0 ? (
+              <div className="rounded-2xl border border-dashed border-amber-300 bg-amber-50/70 p-4 space-y-2 text-xs text-amber-900">
+                <div className="font-bold">Mandatory credential required: {selected.certification}</div>
+                <p className="text-[11px] text-amber-800">
+                  No technicians in this sample directory currently carry the mandatory {selected.certification} licence. Submit a direct dispatch request so our compliance desk assigns a licensed specialist.
+                </p>
                 <button
                   type="button"
-                  onClick={() => bookTechnician(selected, tech)}
-                  className="w-full py-2.5 rounded-xl bg-[#0D9488] hover:bg-[#0F766E] text-white text-xs font-bold shadow-xs cursor-pointer transition-colors"
+                  onClick={() => {
+                    const industry = selected.sector === 'AUTOMOBILE' ? 'AUTOMOTIVE' : selected.sector;
+                    const draft = {
+                      industry,
+                      equipment: selected.title,
+                      description: `${selected.title} — ${selected.fixes}. Mandatory certification required: ${selected.certification}`,
+                    };
+                    navigate(signedIn ? '/report' : '/login', {
+                      state: signedIn
+                        ? { draft }
+                        : { from: '/report', reason: `Sign in to request a ${selected.certification} specialist.`, draft },
+                    });
+                  }}
+                  className="w-full py-2 rounded-xl bg-[#0D9488] hover:bg-[#0F766E] text-white text-xs font-bold cursor-pointer"
                 >
-                  {signedIn ? `Book ${tech.fullName} Now →` : `Sign In & Book ${tech.fullName} →`}
+                  Request Certified Specialist Dispatch →
                 </button>
               </div>
-            ))}
+            ) : (
+              matchedTechs.map((tech) => (
+                <div key={tech.id} className="rounded-2xl bg-[#F7FAF9] border border-[#DCEAE6] p-4 space-y-2.5">
+                  <div className="flex items-start justify-between gap-2">
+                    <div>
+                      <div className="flex items-center gap-1.5 flex-wrap">
+                        <span className="text-sm font-extrabold text-[#112A26]">{tech.fullName}</span>
+                        <span className="px-1.5 py-0.5 rounded bg-[#CCFBF1] text-[#0F766E] font-mono text-[10px] font-bold">
+                          L{tech.verificationLevel}
+                        </span>
+                        <span className="px-1.5 py-0.5 rounded bg-amber-50 text-amber-800 border border-amber-200 font-mono text-[10px] font-bold">
+                          {tech.matchScore}% Match ({tech.weightProfile})
+                        </span>
+                      </div>
+                      <p className="text-xs text-[#526B66]">{tech.tradeTitle}</p>
+                    </div>
+                    <div className="text-right shrink-0">
+                      <div className="font-mono text-sm font-black text-[#112A26]">{formatINR(tech.baseRateInr)}</div>
+                      <div className="text-[10px] text-slate-400">base visit</div>
+                    </div>
+                  </div>
+
+                  <div className="flex flex-wrap items-center gap-2 text-[11px] font-semibold">
+                    <span className="text-amber-700">★ {tech.rating} ({tech.jobsCompleted} jobs)</span>
+                    <span className="text-slate-300">•</span>
+                    <span className="text-[#0F766E]">{tech.distanceKm} km ({tech.etaMinutes} min ETA)</span>
+                    <span className="text-slate-300">•</span>
+                    <span className="text-slate-500">{tech.cluster}</span>
+                  </div>
+
+                  <div className="flex flex-wrap gap-1.5">
+                    {tech.badges.map((b) => (
+                      <span key={b} className="px-2 py-0.5 rounded-md bg-white border border-slate-200 text-[10px] font-semibold text-slate-700">
+                        {b}
+                      </span>
+                    ))}
+                  </div>
+
+                  <button
+                    type="button"
+                    onClick={() => bookTechnician(selected, tech)}
+                    className="w-full py-2.5 rounded-xl bg-[#0D9488] hover:bg-[#0F766E] text-white text-xs font-bold shadow-xs cursor-pointer transition-colors"
+                  >
+                    {signedIn ? `Book ${tech.fullName} Now →` : `Sign In & Book ${tech.fullName} →`}
+                  </button>
+                </div>
+              ))
+            )}
           </div>
         </aside>
       </div>

@@ -70,6 +70,7 @@ class _StrictTestTechAuthApi implements TechAuthApi {
     required String fullName,
     String? email,
     required String industryPreference,
+    String? selectedSpecialty,
   }) async {
     final base = await verifyOtp(phone: phone, otp: otp, industryPreference: industryPreference);
     return TechAuthSessionPayload(
@@ -96,6 +97,41 @@ class _StrictTestTechAuthApi implements TechAuthApi {
         weeklyEarningsInr: 0,
         walletBalanceInr: 0,
         upiId: 'newtech@okaxis',
+        selectedTradeCode: selectedSpecialty ?? 'CNC_SPINDLE_TECH',
+      ),
+    );
+  }
+
+  @override
+  Future<TechAuthSessionPayload> refreshToken(
+    String refreshToken, {
+    String fallbackPhone = '',
+    String fallbackIndustry = 'INDUSTRIAL',
+  }) async {
+    return TechAuthSessionPayload(
+      accessToken: 'rs256-refreshed-tech-jwt',
+      refreshToken: 'refresh-token-tech-2',
+      isNewUser: false,
+      profile: TechnicianProfile(
+        id: 201,
+        fullName: 'Raju Sharma',
+        phone: fallbackPhone.isNotEmpty ? fallbackPhone : '9876500001',
+        industryType: fallbackIndustry,
+        verificationLevel: 2,
+        isProvisional: false,
+        verificationStatus: 'VERIFIED',
+        isOnline: true,
+        isAvailable: true,
+        isFatigueRestricted: false,
+        fatigueScore: 28,
+        consecutiveJobsCount: 2,
+        hoursWorkedToday: 4.5,
+        ratingAvg: 4.9,
+        jobsCompleted: 142,
+        todayEarningsInr: 2450,
+        weeklyEarningsInr: 14850,
+        walletBalanceInr: 8420,
+        upiId: 'raju.sharma@okaxis',
       ),
     );
   }
@@ -284,6 +320,55 @@ void main() {
       expect(find.text('UPTIME Technician Portal'), findsNothing);
       expect(find.textContaining('Good morning, Raju Sharma!'), findsOneWidget);
       expect(find.textContaining('ONLINE & AVAILABLE'), findsOneWidget);
+    });
+
+    testWidgets('Restored fatigue-restricted technician enforces mandatory rest lock and blocks dispatch acceptance',
+        (tester) async {
+      const fatiguedProfile = TechnicianProfile(
+        id: 205,
+        fullName: 'Suresh Fatigued',
+        phone: '9876500005',
+        industryType: 'INDUSTRIAL',
+        verificationLevel: 3,
+        isProvisional: false,
+        verificationStatus: 'VERIFIED',
+        isOnline: false,
+        isAvailable: false,
+        isFatigueRestricted: true,
+        fatigueScore: 95,
+        consecutiveJobsCount: 6,
+        hoursWorkedToday: 10.5,
+        fatigueResetAt: '2026-12-04T06:00:00Z',
+        ratingAvg: 4.9,
+        jobsCompleted: 210,
+        todayEarningsInr: 3600,
+        weeklyEarningsInr: 18400,
+        walletBalanceInr: 8420,
+        upiId: 'suresh@okaxis',
+      );
+      SharedPreferences.setMockInitialValues({
+        'uptime_tech_access_token': 'persisted-fatigued-jwt',
+        'uptime_tech_refresh_token': 'persisted-fatigued-refresh',
+        'uptime_tech_profile_json': jsonEncode(fatiguedProfile.toJson()),
+      });
+
+      await tester.pumpWidget(
+        ProviderScope(
+          overrides: [techAuthApiProvider.overrideWithValue(_StrictTestTechAuthApi())],
+          child: const UptimeTechnicianApp(),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      expect(find.text('MANDATORY REST LOCK'), findsOneWidget);
+      expect(find.text('REST'), findsOneWidget);
+      expect(find.text('ONLINE & AVAILABLE'), findsNothing);
+
+      // Accept Dispatch button must be disabled when profile is fatigue-restricted
+      final acceptBtn = tester.widget<ElevatedButton>(
+        find.widgetWithText(ElevatedButton, 'Accept Dispatch').first,
+      );
+      expect(acceptBtn.onPressed, isNull);
     });
   });
 }

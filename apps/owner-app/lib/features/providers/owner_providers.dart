@@ -91,6 +91,17 @@ class CartNotifier extends Notifier<List<MarketplaceItem>> {
     }
   }
 
+  void removePaidItems(List<String> paidIds) {
+    final copy = [...state];
+    for (final id in paidIds) {
+      final idx = copy.indexWhere((e) => e.id == id);
+      if (idx != -1) {
+        copy.removeAt(idx);
+      }
+    }
+    state = copy;
+  }
+
   void clear() => state = const [];
 }
 
@@ -106,6 +117,12 @@ const _kOwnerSectorKey = 'uptime_owner_sector';
 class OwnerAuthNotifier extends AsyncNotifier<OwnerUser?> {
   @override
   Future<OwnerUser?> build() async {
+    final tokenStore = ref.read(tokenStoreProvider);
+    tokenStore.onRefreshTokens = _refreshCurrentSession;
+    tokenStore.onAuthExpired = () {
+      _handleForcedExpiry();
+    };
+
     final prefs = await SharedPreferences.getInstance();
     final savedSector = prefs.getString(_kOwnerSectorKey);
     if (savedSector != null && savedSector.isNotEmpty) {
@@ -119,16 +136,79 @@ class OwnerAuthNotifier extends AsyncNotifier<OwnerUser?> {
     if (accessToken == null || accessToken.isEmpty || userRaw == null || userRaw.isEmpty) {
       return null;
     }
+
+    late final OwnerUser restoredUser;
     try {
       final map = jsonDecode(userRaw) as Map<String, dynamic>;
-      final tokenStore = ref.read(tokenStoreProvider);
-      tokenStore.accessToken = accessToken;
-      tokenStore.refreshToken = refreshToken;
-      return OwnerUser.fromJson(map);
+      restoredUser = OwnerUser.fromJson(map);
     } catch (_) {
+      tokenStore.accessToken = null;
+      tokenStore.refreshToken = null;
       await _clearPersistedSession(prefs);
       return null;
     }
+
+    // Populate tokens ONLY after OwnerUser deserialization succeeds
+    tokenStore.accessToken = accessToken;
+    tokenStore.refreshToken = refreshToken;
+
+    // Proactively refresh expired JWT access tokens on restored sessions
+    if (TokenMemoryStore.isJwtExpired(accessToken)) {
+      if (refreshToken == null || refreshToken.isEmpty) {
+        tokenStore.accessToken = null;
+        tokenStore.refreshToken = null;
+        await _clearPersistedSession(prefs);
+        return null;
+      }
+      try {
+        final refreshed = await ref.read(ownerAuthApiProvider).refreshToken(
+              refreshToken,
+              fallbackPhone: restoredUser.phone,
+              fallbackIndustry: restoredUser.industryPreference,
+            );
+        await _persistSession(refreshed);
+        return refreshed.user;
+      } catch (_) {
+        tokenStore.accessToken = null;
+        tokenStore.refreshToken = null;
+        await _clearPersistedSession(prefs);
+        return null;
+      }
+    }
+
+    return restoredUser;
+  }
+
+  Future<bool> _refreshCurrentSession() async {
+    final tokenStore = ref.read(tokenStoreProvider);
+    final refreshToken = tokenStore.refreshToken;
+    if (refreshToken == null || refreshToken.isEmpty) return false;
+    final currentUser = state.valueOrNull;
+    try {
+      final refreshed = await ref.read(ownerAuthApiProvider).refreshToken(
+            refreshToken,
+            fallbackPhone: currentUser?.phone ?? '',
+            fallbackIndustry: currentUser?.industryPreference ?? 'INDUSTRIAL',
+          );
+      await _persistSession(refreshed);
+      state = AsyncData(refreshed.user);
+      return true;
+    } catch (_) {
+      return false;
+    }
+  }
+
+  Future<void> _handleForcedExpiry() async {
+    final tokenStore = ref.read(tokenStoreProvider);
+    tokenStore.accessToken = null;
+    tokenStore.refreshToken = null;
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      await _clearPersistedSession(prefs);
+    } catch (_) {
+      // Always clear in-memory signed-in state even if storage cleanup fails
+    }
+    state = const AsyncData(null);
   }
 
   Future<String> sendOtp(String phone, {String purpose = 'LOGIN'}) async {
@@ -201,8 +281,12 @@ class OwnerAuthNotifier extends AsyncNotifier<OwnerUser?> {
     } finally {
       tokenStore.accessToken = null;
       tokenStore.refreshToken = null;
-      final prefs = await SharedPreferences.getInstance();
-      await _clearPersistedSession(prefs);
+      try {
+        final prefs = await SharedPreferences.getInstance();
+        await _clearPersistedSession(prefs);
+      } catch (_) {
+        // Always transition UI to signed-out even if SharedPreferences cleanup throws
+      }
       state = const AsyncData(null);
     }
   }
@@ -392,8 +476,8 @@ final rankedTechniciansProvider = FutureProvider.autoDispose
   final target = industry.toUpperCase() == 'AUTOMOTIVE' ? 'AUTOMOBILE' : industry.toUpperCase();
   final allCandidates = <TechnicianCandidate>[
     ...kCatalogTechnicians.map((t) {
-      final hasSectorSkill = t.sector == target;
-      final score = computeDomainMatchScore(t, sector: target, hasExactSkill: hasSectorSkill);
+      // Sector-only discovery has no specific specialty yet — never award exact-skill bonus
+      final score = computeDomainMatchScore(t, sector: target, hasExactSkill: false);
       return TechnicianCandidate(
         id: t.id,
         fullName: t.fullName,

@@ -65,6 +65,12 @@ export function AtoZSearchWidget({
       industry,
       equipment: item.title,
       description: `Need ${item.title} (${item.fixes}) — Preferred specialist: ${tech.fullName} (${tech.cluster})`,
+      selectedTechnicianName: tech.fullName,
+      selectedTechnicianTitle: tech.tradeTitle,
+      selectedTechnicianCluster: tech.cluster,
+      selectedTechnicianEta: `${tech.etaMinutes} mins`,
+      selectedTechnicianDistance: `${tech.distanceKm} km`,
+      selectedTechnicianTier: `L${tech.verificationLevel} Verified`,
     };
     if (signedIn) {
       navigate('/report', { state: { draft } });
@@ -185,7 +191,9 @@ export function AtoZSearchWidget({
                 <span className={`px-2 py-0.5 rounded-md border text-[10px] font-bold ${SECTOR_STYLE[selected.sector].badge}`}>
                   {SECTOR_STYLE[selected.sector].label} • {selected.letter}
                 </span>
-                <span className="font-mono text-[10px] font-bold text-[#0F766E]">{selected.nearbyCount} VERIFIED SPECIALISTS READY</span>
+                <span className="font-mono text-[10px] font-bold text-[#0F766E]">
+                  {matchedTechs.length} SAMPLE DIRECTORY SPECIALISTS • LIVE ROSTER ON DISPATCH
+                </span>
               </div>
               <h3 className="text-base font-display font-black text-[#112A26] mt-1">{selected.title}</h3>
               <p className="text-xs text-[#526B66] mt-0.5">{selected.fixes}</p>
@@ -199,43 +207,52 @@ export function AtoZSearchWidget({
             </button>
           </div>
 
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
-            {matchedTechs.map((tech) => (
-              <div key={tech.id} className="rounded-xl bg-[#F7FAF9] border border-[#DCEAE6] p-3.5 flex flex-col justify-between gap-3">
-                <div className="space-y-1.5">
-                  <div className="flex items-center justify-between gap-2">
-                    <span className="text-xs font-extrabold text-[#112A26]">{tech.fullName}</span>
-                    <div className="flex items-center gap-1">
-                      <span className="px-1.5 py-0.5 rounded bg-amber-50 text-amber-800 border border-amber-200 font-mono text-[9px] font-bold">
-                        {tech.matchScore}% • {tech.weightProfile}
-                      </span>
-                      <span className="px-1.5 py-0.5 rounded bg-[#CCFBF1] text-[#0F766E] font-mono text-[10px] font-bold">
-                        L{tech.verificationLevel}
-                      </span>
+          {matchedTechs.length === 0 ? (
+            <div className="rounded-xl border border-dashed border-amber-300 bg-amber-50/70 p-4 text-xs text-amber-900 space-y-2">
+              <div className="font-bold">Mandatory credential required: {selected.certification}</div>
+              <p className="text-[11px] text-amber-800">
+                No sample directory profile currently holds {selected.certification}. Submit a fault request to assign a licensed specialist via live compliance dispatch.
+              </p>
+            </div>
+          ) : (
+            <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
+              {matchedTechs.map((tech) => (
+                <div key={tech.id} className="rounded-xl bg-[#F7FAF9] border border-[#DCEAE6] p-3.5 flex flex-col justify-between gap-3">
+                  <div className="space-y-1.5">
+                    <div className="flex items-center justify-between gap-2">
+                      <span className="text-xs font-extrabold text-[#112A26]">{tech.fullName}</span>
+                      <div className="flex items-center gap-1">
+                        <span className="px-1.5 py-0.5 rounded bg-amber-50 text-amber-800 border border-amber-200 font-mono text-[9px] font-bold">
+                          {tech.matchScore}% • {tech.weightProfile}
+                        </span>
+                        <span className="px-1.5 py-0.5 rounded bg-[#CCFBF1] text-[#0F766E] font-mono text-[10px] font-bold">
+                          L{tech.verificationLevel}
+                        </span>
+                      </div>
                     </div>
+                    <p className="text-[11px] text-[#526B66] leading-snug">{tech.tradeTitle}</p>
+                    <div className="text-[11px] font-semibold text-amber-700">
+                      ★ {tech.rating} ({tech.jobsCompleted} jobs) • {tech.distanceKm} km • {tech.etaMinutes} min ETA
+                    </div>
+                    <div className="text-[10px] text-slate-500">{tech.cluster}</div>
                   </div>
-                  <p className="text-[11px] text-[#526B66] leading-snug">{tech.tradeTitle}</p>
-                  <div className="text-[11px] font-semibold text-amber-700">
-                    ★ {tech.rating} ({tech.jobsCompleted} jobs) • {tech.distanceKm} km • {tech.etaMinutes} min ETA
+                  <div className="flex items-center justify-between pt-2 border-t border-slate-200/70">
+                    <div>
+                      <div className="font-mono text-xs font-black text-[#112A26]">{formatINR(tech.baseRateInr)}</div>
+                      <div className="text-[9px] text-slate-400">base visit</div>
+                    </div>
+                    <button
+                      type="button"
+                      onClick={() => bookMatchedTech(selected, tech)}
+                      className="px-3 py-1.5 rounded-lg bg-[#0D9488] hover:bg-[#0F766E] text-white text-[11px] font-bold cursor-pointer"
+                    >
+                      Book Tech →
+                    </button>
                   </div>
-                  <div className="text-[10px] text-slate-500">{tech.cluster}</div>
                 </div>
-                <div className="flex items-center justify-between pt-2 border-t border-slate-200/70">
-                  <div>
-                    <div className="font-mono text-xs font-black text-[#112A26]">{formatINR(tech.baseRateInr)}</div>
-                    <div className="text-[9px] text-slate-400">base visit</div>
-                  </div>
-                  <button
-                    type="button"
-                    onClick={() => bookMatchedTech(selected, tech)}
-                    className="px-3 py-1.5 rounded-lg bg-[#0D9488] hover:bg-[#0F766E] text-white text-[11px] font-bold cursor-pointer"
-                  >
-                    Book Tech →
-                  </button>
-                </div>
-              </div>
-            ))}
-          </div>
+              ))}
+            </div>
+          )}
         </div>
       )}
     </div>

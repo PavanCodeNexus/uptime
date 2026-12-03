@@ -48,6 +48,12 @@ abstract class OwnerAuthApi {
     required String industryPreference,
   });
 
+  Future<AuthSessionPayload> refreshToken(
+    String refreshToken, {
+    String fallbackPhone = '',
+    String fallbackIndustry = 'INDUSTRIAL',
+  });
+
   Future<void> logout(String? refreshToken);
 }
 
@@ -163,6 +169,27 @@ class LiveOwnerAuthApi implements OwnerAuthApi {
   }
 
   @override
+  Future<AuthSessionPayload> refreshToken(
+    String refreshToken, {
+    String fallbackPhone = '',
+    String fallbackIndustry = 'INDUSTRIAL',
+  }) async {
+    if (refreshToken.trim().isEmpty) {
+      throw const AuthApiException('Missing refresh token.');
+    }
+    try {
+      final res = await _dio.post(
+        '/auth/refresh-token',
+        data: {'refreshToken': refreshToken.trim()},
+        options: Options(extra: const {'skipAuthRefresh': true}),
+      );
+      return _parseAuthResponse(res.data, fallbackPhone, fallbackIndustry);
+    } on DioException catch (e) {
+      throw _mapDioError(e, 'Session expired. Please sign in again.');
+    }
+  }
+
+  @override
   Future<void> logout(String? refreshToken) async {
     try {
       await _dio.post(
@@ -170,6 +197,7 @@ class LiveOwnerAuthApi implements OwnerAuthApi {
         data: refreshToken != null && refreshToken.isNotEmpty
             ? {'refreshToken': refreshToken}
             : null,
+        options: Options(extra: const {'skipAuthRefresh': true}),
       );
     } catch (_) {
       // Clear local session regardless of network availability

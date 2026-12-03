@@ -1,8 +1,10 @@
 import 'dart:async';
+import 'dart:convert';
 import 'package:dio/dio.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:razorpay_flutter/razorpay_flutter.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 import '../../features/models/owner_models.dart';
 import '../config/app_config.dart';
 import '../network/dio_client.dart';
@@ -42,10 +44,126 @@ abstract class OwnerPaymentService {
   });
 }
 
+const _kPendingOwnerRzpKey = 'uptime_owner_pending_rzp_verify';
+const _kPendingRzpTtlMs = 30 * 60 * 1000;
+
 class LiveOwnerPaymentService implements OwnerPaymentService {
   final Dio _dio;
 
   LiveOwnerPaymentService(this._dio);
+
+  Future<Map<String, dynamic>?> _readPendingProof({
+    required double amountInr,
+    required String purpose,
+    int? jobId,
+  }) async {
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      final raw = prefs.getString(_kPendingOwnerRzpKey);
+      if (raw == null || raw.isEmpty) return null;
+      final parsed = jsonDecode(raw);
+      if (parsed is! Map<String, dynamic>) {
+        await prefs.remove(_kPendingOwnerRzpKey);
+        return null;
+      }
+      final createdAtMs = (parsed['createdAtMs'] as num?)?.toInt() ?? 0;
+      if (DateTime.now().millisecondsSinceEpoch - createdAtMs > _kPendingRzpTtlMs) {
+        await prefs.remove(_kPendingOwnerRzpKey);
+        return null;
+      }
+      final savedOrderId = parsed['orderId']?.toString() ?? '';
+      final savedPaymentId = parsed['paymentId']?.toString() ?? '';
+      final savedSig = parsed['signature']?.toString() ?? '';
+      final savedAmount = (parsed['amountInr'] as num?)?.toDouble() ?? -1;
+      final savedPurpose = parsed['purpose']?.toString() ?? '';
+      final savedJobId = (parsed['jobId'] as num?)?.toInt();
+      if (savedOrderId.isEmpty || savedPaymentId.isEmpty || savedSig.isEmpty) {
+        await prefs.remove(_kPendingOwnerRzpKey);
+        return null;
+      }
+      if (savedPurpose == purpose &&
+          (savedAmount - amountInr).abs() < 0.01 &&
+          savedJobId == jobId) {
+        return parsed;
+      }
+      return null;
+    } catch (_) {
+      return null;
+    }
+  }
+
+  Future<void> _savePendingProof({
+    required String orderId,
+    required String paymentId,
+    required String signature,
+    required double amountInr,
+    required String purpose,
+    required String checkoutMode,
+    int? jobId,
+  }) async {
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      await prefs.setString(
+        _kPendingOwnerRzpKey,
+        jsonEncode({
+          'orderId': orderId,
+          'paymentId': paymentId,
+          'signature': signature,
+          'amountInr': amountInr,
+          'purpose': purpose,
+          'jobId': jobId,
+          'checkoutMode': checkoutMode,
+          'createdAtMs': DateTime.now().millisecondsSinceEpoch,
+        }),
+      );
+    } catch (_) {
+      // Ignore persistence errors
+    }
+  }
+
+  Future<void> _clearPendingProof() async {
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      await prefs.remove(_kPendingOwnerRzpKey);
+    } catch (_) {
+      // Ignore cleanup errors
+    }
+  }
+
+  bool _isTerminalVerifyError(DioException e) {
+    final status = e.response?.statusCode;
+    return status != null && status >= 400 && status < 500 && status != 408 && status != 429;
+  }
+
+  Future<VerifiedPaymentResult> _verifyOnServer({
+    required String orderId,
+    required String paymentId,
+    required String signature,
+    required String checkoutMode,
+    required double amountInr,
+  }) async {
+    final verifyRes = await _dio.post(
+      '/payments/verify',
+      data: {
+        'razorpayOrderId': orderId,
+        'razorpayPaymentId': paymentId,
+        'razorpaySignature': signature,
+      },
+    );
+    final verifyBody = verifyRes.data;
+    if (verifyBody is! Map<String, dynamic> || verifyBody['success'] != true) {
+      throw PaymentFlowException(_extractError(verifyBody, 'Payment signature verification failed.'));
+    }
+    final verified = verifyBody['data'] as Map<String, dynamic>? ?? const {};
+    await _clearPendingProof();
+    return VerifiedPaymentResult(
+      orderId: orderId,
+      paymentId: verified['razorpayPaymentId']?.toString() ?? paymentId,
+      status: verified['status']?.toString() ?? 'ESCROW_HELD',
+      checkoutMode: checkoutMode,
+      amountInr: amountInr,
+    );
+  }
 
   @override
   Future<VerifiedPaymentResult> payWithRazorpay({
@@ -57,6 +175,34 @@ class LiveOwnerPaymentService implements OwnerPaymentService {
   }) async {
     if (amountInr < 1.0) {
       throw const PaymentFlowException('Payment amount must be at least ₹1.');
+    }
+
+    // 0. Recover any previously captured Razorpay payment proof before creating a duplicate order
+    final pending = await _readPendingProof(
+      amountInr: amountInr,
+      purpose: purpose,
+      jobId: jobId,
+    );
+    if (pending != null) {
+      try {
+        return await _verifyOnServer(
+          orderId: pending['orderId'].toString(),
+          paymentId: pending['paymentId'].toString(),
+          signature: pending['signature'].toString(),
+          checkoutMode: pending['checkoutMode']?.toString() ?? 'RAZORPAY_TEST',
+          amountInr: amountInr,
+        );
+      } on DioException catch (e) {
+        if (_isTerminalVerifyError(e)) {
+          await _clearPendingProof();
+        } else {
+          throw const PaymentFlowException(
+            'Your previous payment succeeded at Razorpay, but server verification timed out. Tap Pay again to verify safely without paying twice.',
+          );
+        }
+      } on PaymentFlowException {
+        await _clearPendingProof();
+      }
     }
 
     // 1. Create signed Razorpay Order on Render backend
@@ -110,35 +256,57 @@ class LiveOwnerPaymentService implements OwnerPaymentService {
         amountPaise: (amountInr * 100).round(),
         description: description,
         user: user,
+        onLateSuccess: (lateResp) {
+          final latePayId = lateResp.paymentId ?? '';
+          final lateSig = lateResp.signature ?? '';
+          if (latePayId.isNotEmpty && lateSig.isNotEmpty) {
+            _savePendingProof(
+              orderId: lateResp.orderId?.isNotEmpty == true ? lateResp.orderId! : orderId,
+              paymentId: latePayId,
+              signature: lateSig,
+              amountInr: amountInr,
+              purpose: purpose,
+              checkoutMode: checkoutMode,
+              jobId: jobId,
+            );
+          }
+        },
       );
       paymentId = nativeResult.paymentId ?? '';
       signature = nativeResult.signature ?? '';
+      if (paymentId.isNotEmpty && signature.isNotEmpty) {
+        await _savePendingProof(
+          orderId: nativeResult.orderId?.isNotEmpty == true ? nativeResult.orderId! : orderId,
+          paymentId: paymentId,
+          signature: signature,
+          amountInr: amountInr,
+          purpose: purpose,
+          checkoutMode: checkoutMode,
+          jobId: jobId,
+        );
+      }
     }
 
     // 3. Verify HMAC-SHA256 payment signature on Render backend
     try {
-      final verifyRes = await _dio.post(
-        '/payments/verify',
-        data: {
-          'razorpayOrderId': orderId,
-          'razorpayPaymentId': paymentId,
-          'razorpaySignature': signature,
-        },
-      );
-      final verifyBody = verifyRes.data;
-      if (verifyBody is! Map<String, dynamic> || verifyBody['success'] != true) {
-        throw PaymentFlowException(_extractError(verifyBody, 'Payment signature verification failed.'));
-      }
-      final verified = verifyBody['data'] as Map<String, dynamic>? ?? const {};
-      return VerifiedPaymentResult(
+      return await _verifyOnServer(
         orderId: orderId,
-        paymentId: verified['razorpayPaymentId']?.toString() ?? paymentId,
-        status: verified['status']?.toString() ?? 'ESCROW_HELD',
+        paymentId: paymentId,
+        signature: signature,
         checkoutMode: checkoutMode,
         amountInr: amountInr,
       );
     } on DioException catch (e) {
-      throw PaymentFlowException(_extractDioError(e, 'Payment verification failed on server.'));
+      if (_isTerminalVerifyError(e)) {
+        await _clearPendingProof();
+        throw PaymentFlowException(_extractDioError(e, 'Payment verification failed on server.'));
+      }
+      throw const PaymentFlowException(
+        'Payment succeeded at Razorpay, but verification was interrupted. Tap Pay again to verify safely without paying twice.',
+      );
+    } on PaymentFlowException {
+      await _clearPendingProof();
+      rethrow;
     }
   }
 
@@ -148,9 +316,11 @@ class LiveOwnerPaymentService implements OwnerPaymentService {
     required int amountPaise,
     required String description,
     required OwnerUser user,
+    required void Function(PaymentSuccessResponse response) onLateSuccess,
   }) async {
     final razorpay = Razorpay();
     final completer = Completer<PaymentSuccessResponse>();
+    bool timedOut = false;
 
     void cleanup() {
       razorpay.clear();
@@ -158,14 +328,17 @@ class LiveOwnerPaymentService implements OwnerPaymentService {
 
     razorpay.on(Razorpay.EVENT_PAYMENT_SUCCESS, (PaymentSuccessResponse response) {
       cleanup();
-      if (!completer.isCompleted) {
-        completer.complete(response);
+      if (timedOut || completer.isCompleted) {
+        // Preserve late UPI completion so retry verifies immediately without charging twice
+        onLateSuccess(response);
+        return;
       }
+      completer.complete(response);
     });
 
     razorpay.on(Razorpay.EVENT_PAYMENT_ERROR, (PaymentFailureResponse response) {
       cleanup();
-      if (!completer.isCompleted) {
+      if (!timedOut && !completer.isCompleted) {
         final msg = (response.message != null && response.message!.trim().isNotEmpty)
             ? response.message!.trim()
             : 'Payment was cancelled or failed.';
@@ -175,7 +348,7 @@ class LiveOwnerPaymentService implements OwnerPaymentService {
 
     razorpay.on(Razorpay.EVENT_EXTERNAL_WALLET, (ExternalWalletResponse response) {
       cleanup();
-      if (!completer.isCompleted) {
+      if (!timedOut && !completer.isCompleted) {
         final name = response.walletName ?? 'external wallet';
         completer.completeError(
           PaymentFlowException('Selected $name. Please complete checkout via UPI, Card, or NetBanking inside Razorpay.'),
@@ -214,8 +387,12 @@ class LiveOwnerPaymentService implements OwnerPaymentService {
     return completer.future.timeout(
       const Duration(minutes: 3),
       onTimeout: () {
-        cleanup();
-        throw const PaymentFlowException('Payment session timed out. Please retry if no amount was debited.');
+        // Do NOT call razorpay.clear() here: native Checkout may still be open for UPI approval.
+        // Keep listeners attached so any late EVENT_PAYMENT_SUCCESS is captured for recovery.
+        timedOut = true;
+        throw const PaymentFlowException(
+          'Payment is still awaiting confirmation. If your UPI app succeeds, tap Pay again to verify without being charged twice.',
+        );
       },
     );
   }

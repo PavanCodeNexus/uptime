@@ -46,6 +46,13 @@ abstract class TechAuthApi {
     required String fullName,
     String? email,
     required String industryPreference,
+    String? selectedSpecialty,
+  });
+
+  Future<TechAuthSessionPayload> refreshToken(
+    String refreshToken, {
+    String fallbackPhone = '',
+    String fallbackIndustry = 'INDUSTRIAL',
   });
 
   Future<void> logout(String? refreshToken);
@@ -132,6 +139,7 @@ class LiveTechAuthApi implements TechAuthApi {
     required String fullName,
     String? email,
     required String industryPreference,
+    String? selectedSpecialty,
   }) async {
     final normalized = normalizePhone(phone);
     final cleanOtp = otp.replaceAll(RegExp(r'[^0-9]'), '');
@@ -145,6 +153,7 @@ class LiveTechAuthApi implements TechAuthApi {
       throw const TechAuthApiException('Enter the exact 6-digit OTP sent to your mobile.');
     }
     try {
+      final specialty = selectedSpecialty?.trim();
       final res = await _dio.post(
         '/auth/signup',
         data: {
@@ -155,10 +164,61 @@ class LiveTechAuthApi implements TechAuthApi {
           'userType': 'TECHNICIAN',
           'industryPreference': industryPreference,
         },
+        options: Options(extra: const {'skipAuthRefresh': true}),
       );
-      return _parseAuthResponse(res.data, normalized, industryPreference);
+      final session = _parseAuthResponse(
+        res.data,
+        normalized,
+        industryPreference,
+        selectedSpecialty: specialty,
+      );
+
+      // Persist chosen A-Z specialty to Technician skills table when provided
+      if (specialty != null && specialty.isNotEmpty) {
+        try {
+          await _dio.post(
+            '/technicians/me/skills',
+            data: {
+              'industry': industryPreference.toUpperCase() == 'AUTOMOBILE'
+                  ? 'AUTOMOTIVE'
+                  : industryPreference.toUpperCase(),
+              'category': specialty,
+              'skillName': specialty,
+              'proficiency': 'INTERMEDIATE',
+            },
+            options: Options(
+              headers: {'Authorization': 'Bearer ${session.accessToken}'},
+              extra: const {'skipAuthRefresh': true},
+            ),
+          );
+        } catch (_) {
+          // Non-blocking: local profile still records selected specialty for KYC follow-up
+        }
+      }
+      return session;
     } on DioException catch (e) {
       throw _mapDioError(e, 'Specialist registration failed. Verify your OTP and try again.');
+    }
+  }
+
+  @override
+  Future<TechAuthSessionPayload> refreshToken(
+    String refreshToken, {
+    String fallbackPhone = '',
+    String fallbackIndustry = 'INDUSTRIAL',
+  }) async {
+    if (refreshToken.trim().isEmpty) {
+      throw const TechAuthApiException('Missing refresh token.');
+    }
+    try {
+      final res = await _dio.post(
+        '/auth/refresh-token',
+        data: {'refreshToken': refreshToken.trim()},
+        options: Options(extra: const {'skipAuthRefresh': true}),
+      );
+      return _parseAuthResponse(res.data, fallbackPhone, fallbackIndustry);
+    } on DioException catch (e) {
+      throw _mapDioError(e, 'Session expired. Please sign in again.');
     }
   }
 
@@ -170,6 +230,7 @@ class LiveTechAuthApi implements TechAuthApi {
         data: refreshToken != null && refreshToken.isNotEmpty
             ? {'refreshToken': refreshToken}
             : null,
+        options: Options(extra: const {'skipAuthRefresh': true}),
       );
     } catch (_) {
       // Always allow local sign-out
@@ -179,8 +240,9 @@ class LiveTechAuthApi implements TechAuthApi {
   TechAuthSessionPayload _parseAuthResponse(
     dynamic body,
     String fallbackPhone,
-    String fallbackIndustry,
-  ) {
+    String fallbackIndustry, {
+    String? selectedSpecialty,
+  }) {
     if (body is! Map<String, dynamic> || body['success'] != true) {
       throw TechAuthApiException(_extractMessage(body, 'Authentication failed.'));
     }
@@ -226,9 +288,11 @@ class LiveTechAuthApi implements TechAuthApi {
       aadhaarLast4: userMap['aadhaarLast4']?.toString() ?? '',
       livenessVerified: userMap['livenessVerified'] == true,
       upiPennyDropVerified: userMap['upiPennyDropVerified'] == true,
-      selectedTradeCode: industry == 'AUTOMOBILE'
-          ? 'AUTO_EV_HV'
-          : (industry == 'ELECTRONICS' ? 'ELEC_HVAC_FGAS' : 'CNC_SPINDLE_TECH'),
+      selectedTradeCode: (selectedSpecialty != null && selectedSpecialty.isNotEmpty)
+          ? selectedSpecialty
+          : (industry == 'AUTOMOBILE'
+              ? 'AUTO_EV_HV'
+              : (industry == 'ELECTRONICS' ? 'ELEC_HVAC_FGAS' : 'CNC_SPINDLE_TECH')),
       selectedTrack: 'LICENSED_TRACK_A',
       mcqPassed: !isNewUser,
       videoProofUploaded: !isNewUser,

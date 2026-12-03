@@ -3979,16 +3979,112 @@ export function computeDomainMatchScore(
   };
 }
 
+const GENERIC_CATALOG_KEYWORDS = new Set([
+  'battery',
+  'motor',
+  'machine',
+  'car',
+  'four',
+  'two',
+  'general',
+  'power',
+  'water',
+  'air',
+  'heat',
+  'oil',
+  'gas',
+  'light',
+  'smart',
+  'home',
+  'office',
+  'quality',
+  'zero',
+  'panel',
+  'control',
+  'metal',
+  'sheet',
+  'bearing',
+  'belt',
+  'pipe',
+  'screen',
+  'watch',
+  'scale',
+  'gear',
+  'cycle',
+  'fitting',
+  'repair',
+  'service',
+  'preventive',
+  'predictive',
+  'calibration',
+  'diagnostics',
+  'electrician',
+  'wiring',
+  'inspection',
+  'system',
+  'systems',
+]);
+
+function getMandatoryCredentialPattern(certification: string): RegExp | null {
+  const cert = certification.trim().toLowerCase();
+  if (!cert || cert === 'uptime verified') return null;
+  if (cert.includes('ibr')) return /\bibr\b/i;
+  if (cert.includes('hv ev') || cert.includes('high-voltage')) return /\bev\s*hv\b|\bhigh-voltage\b/i;
+  if (cert.includes('asnt level ii')) return /\basnt\s+level\s+ii\b/i;
+  if (cert.includes('asnt')) return /\basnt\b/i;
+  if (cert.includes('18436')) return /\biso\s*18436\b/i;
+  if (cert.includes('r32')) return /\br32\b/i;
+  if (cert.includes('crane')) return /\bcrane\s+licensed\b/i;
+  if (cert.includes('barc')) return /\bbarc\b/i;
+  return null;
+}
+
+function techMeetsCredential(tech: DemoTechnician, pattern: RegExp): boolean {
+  return pattern.test(`${tech.tradeTitle} ${tech.badges.join(' ')}`);
+}
+
 export function matchTechniciansForSpecialty(item: AtoZSpecialty, maxResults = 4): ScoredTechnician[] {
-  const hay = `${item.title} ${item.fixes} ${item.skills} ${item.tag.replace(/_/g, ' ')}`.toLowerCase();
-  const sectorTechs = DEMO_TECHNICIANS.filter((t) => t.sector === item.sector);
+  const primaryTarget = `${item.title} ${item.tag.replace(/_/g, ' ')}`.toLowerCase();
+  const fullHay = `${primaryTarget} ${item.fixes} ${item.skills}`.toLowerCase();
+  const isEvHighVoltageSpecialty = /\b(ev|electric vehicle|high-voltage|bms|evse|zev)\b/i.test(fullHay);
+  const mandatoryCredential = getMandatoryCredentialPattern(item.certification);
+
+  const sectorTechs = DEMO_TECHNICIANS.filter((t) => {
+    if (t.sector !== item.sector) return false;
+    if (mandatoryCredential && !techMeetsCredential(t, mandatoryCredential)) return false;
+    return true;
+  });
+
   return [...sectorTechs]
     .map((tech) => {
-      const keywordHits = tech.keywords.filter((kw) => matchesKeywordToken(hay, kw)).length;
-      const hasExactSkill = keywordHits > 0;
-      const hasCertifiedSkill = hasExactSkill && tech.verificationLevel >= 3;
+      const techIdentity = `${tech.tradeTitle} ${tech.badges.join(' ')}`.toLowerCase();
+      const specificPrimaryHits = tech.keywords.filter(
+        (kw) => !GENERIC_CATALOG_KEYWORDS.has(kw.toLowerCase()) && matchesKeywordToken(primaryTarget, kw),
+      ).length;
+      const specificFullHits = tech.keywords.filter(
+        (kw) => !GENERIC_CATALOG_KEYWORDS.has(kw.toLowerCase()) && matchesKeywordToken(fullHay, kw),
+      ).length;
+      const genericFullHits = tech.keywords.filter(
+        (kw) => GENERIC_CATALOG_KEYWORDS.has(kw.toLowerCase()) && matchesKeywordToken(fullHay, kw),
+      ).length;
+      const tradeTitleOverlap = tech.keywords.some(
+        (kw) =>
+          !GENERIC_CATALOG_KEYWORDS.has(kw.toLowerCase()) &&
+          matchesKeywordToken(techIdentity, kw) &&
+          matchesKeywordToken(fullHay, kw),
+      );
+
+      let hasExactSkill =
+        specificPrimaryHits > 0 || (specificFullHits >= 2 && tradeTitleOverlap);
+      if (isEvHighVoltageSpecialty && !/\b(ev|high-voltage|bms)\b/i.test(techIdentity)) {
+        hasExactSkill = false;
+      }
+
+      const hasCertifiedSkill =
+        hasExactSkill && (Boolean(mandatoryCredential) || tech.verificationLevel >= 3);
       const breakdown = computeDomainMatchScore(tech, item.sector, hasExactSkill, 15, hasCertifiedSkill);
-      const sortKey = breakdown.totalScore + Math.min(4, keywordHits * 0.8);
+      const relevanceTieBreaker = Math.min(3.5, specificFullHits * 0.8 + genericFullHits * 0.2);
+      const sortKey = breakdown.totalScore + relevanceTieBreaker;
       return {
         tech: {
           ...tech,
