@@ -99,18 +99,18 @@ UPTIME ships **5 tailored client applications** powered by a single backend and 
 <table>
   <tr>
     <td colspan="2" align="center">
-      <img src="docs/assets/owner-dashboard.png" alt="UPTIME Owner Web — Plant Operations Dashboard" width="100%" /><br/>
-      <sub><strong>Owner Web Portal — Plant Operations Dashboard</strong> (Active CNC Spindle Dispatch, Arrival OTP, Fleet Health KPIs & Predictive Acoustic Advisory)</sub>
+      <img src="docs/assets/owner-web-home.png" alt="UPTIME Owner Web — Instant Breakdown Triage & A-Z Directory" width="100%" /><br/>
+      <sub><strong>Owner Web Portal</strong> (Instant Breakdown Triage, A–Z 233-Specialty Directory &amp; 15-Minute Emergency Dispatch)</sub>
     </td>
   </tr>
   <tr>
     <td width="50%" align="center">
-      <img src="docs/assets/owner-settings-dpdp.png" alt="UPTIME 9 Indian Languages & DPDP Act 2023 Compliance" width="100%" /><br/>
-      <sub><strong>Localization & Privacy</strong> — 9 Indian Languages + DPDP Act 2023 Cookie Consent</sub>
+      <img src="docs/assets/tech-web-home.png" alt="UPTIME Technician Workstation — Live SOS Dispatch & Instant IMPS" width="100%" /><br/>
+      <sub><strong>Technician Workstation</strong> — Live SOS Dispatch Preview, 88% Direct IMPS &amp; 415V Digital LOTO</sub>
     </td>
     <td width="50%" align="center">
-      <img src="docs/assets/admin-audit-console.png" alt="UPTIME Admin Console — Immutable Audit Log" width="100%" /><br/>
-      <sub><strong>Admin Operations Console</strong> — Immutable Finance, Roster, KYC & Dispatch Audit Log</sub>
+      <img src="docs/assets/admin-web-login.png" alt="UPTIME Admin Operations Console — Zero-Trust 2FA Sign In" width="100%" /><br/>
+      <sub><strong>Admin Operations Console</strong> — Zero-Trust 2FA Operations Access &amp; SLA / GMV Command</sub>
     </td>
   </tr>
 </table>
