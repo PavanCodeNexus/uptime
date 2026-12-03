@@ -9,6 +9,7 @@ import JobsPage from './pages/JobsPage';
 import JobWorkPage from './pages/JobWorkPage';
 import ProfilePage from './pages/ProfilePage';
 import TechLandingPage from './pages/TechLandingPage';
+import { TechPrivacyPage, TechTermsPage } from './pages/TechLegalPages';
 import TechLoginPage from './pages/TechLoginPage';
 import TechSignupPage from './pages/TechSignupPage';
 import VerificationPage from './pages/VerificationPage';
@@ -33,6 +34,8 @@ export default function App() {
       <Route path="/login" element={<TechLoginPage />} />
       <Route path="/signup" element={<TechSignupPage />} />
       <Route path="/register" element={<TechSignupPage />} />
+      <Route path="/terms" element={<TechTermsPage />} />
+      <Route path="/privacy" element={<TechPrivacyPage />} />
 
       {/* Protected Specialist Workstation */}
       <Route

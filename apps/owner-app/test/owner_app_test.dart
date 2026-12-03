@@ -7,6 +7,7 @@ import 'package:uptime_owner_app/app.dart';
 import 'package:uptime_owner_app/core/services/owner_auth_service.dart';
 import 'package:uptime_owner_app/core/services/owner_payment_service.dart';
 import 'package:uptime_owner_app/core/utils/format_utils.dart';
+import 'package:uptime_owner_app/features/data/atoz_catalog.dart';
 import 'package:uptime_owner_app/features/models/owner_models.dart';
 import 'package:uptime_owner_app/features/providers/owner_providers.dart';
 
@@ -179,8 +180,15 @@ void main() {
       await tester.pumpAndSettle();
       expect(find.text('Owner Verification'), findsOneWidget);
 
-      // Enter phone & Send OTP
+      // Enter phone -> without accepting Terms & Conditions, Send OTP MUST be blocked
       await tester.enterText(find.widgetWithText(TextFormField, '10-Digit Mobile Number'), '9876543210');
+      await tester.tap(find.text('Send OTP'));
+      await tester.pumpAndSettle();
+      expect(find.textContaining('Terms & Conditions'), findsWidgets);
+
+      // Accept Terms & Conditions -> Send OTP proceeds
+      await tester.tap(find.byKey(const Key('owner_terms_checkbox')));
+      await tester.pumpAndSettle();
       await tester.tap(find.text('Send OTP'));
       await tester.pumpAndSettle();
 
@@ -301,11 +309,50 @@ void main() {
       await tester.pumpAndSettle();
       expect(find.text('Boiler Technician'), findsOneWidget);
 
-      // Tap Boiler Technician -> opens matched verified technicians sheet
+      // Tap Boiler Technician -> opens matched verified technicians sheet with 40/60 badge
       await tester.tap(find.text('Boiler Technician'));
       await tester.pumpAndSettle();
       expect(find.textContaining('MATCHED VERIFIED TECHNICIANS'), findsOneWidget);
+      expect(find.text('40% Distance • 60% Skill'), findsOneWidget);
       expect(find.text('Manjunath R. Hegde'), findsOneWidget);
+    });
+
+    test('Domain-adaptive 40/60 (Industrial), 60/40 (Automobile) & 35/65 (Electronics) scoring math works accurately', () {
+      const sampleTech = CatalogTechnician(
+        id: 901,
+        fullName: 'Test Engineer',
+        sector: 'INDUSTRIAL',
+        tradeTitle: 'CNC Specialist',
+        cluster: 'Peenya',
+        verificationLevel: 3,
+        rating: 4.5,
+        jobsCompleted: 100,
+        experienceYears: 4,
+        distanceKm: 0.0,
+        etaMinutes: 5,
+        baseRateInr: 1000,
+        badges: ['L3 Master'],
+        keywords: ['cnc'],
+      );
+
+      final ind = computeDomainMatchScore(sampleTech, sector: 'INDUSTRIAL', hasExactSkill: true);
+      expect(ind.weightProfile, '40/60');
+      expect(ind.distanceWeight, 40.0);
+      expect(ind.skillWeight, 60.0);
+      expect(ind.distancePoints, 40.0);
+      expect(ind.skillPoints, 60.0);
+
+      final auto = computeDomainMatchScore(sampleTech, sector: 'AUTOMOBILE', hasExactSkill: true);
+      expect(auto.weightProfile, '60/40');
+      expect(auto.distanceWeight, 60.0);
+      expect(auto.skillWeight, 40.0);
+      expect(auto.distancePoints, 60.0);
+
+      final elec = computeDomainMatchScore(sampleTech, sector: 'ELECTRONICS', hasExactSkill: true);
+      expect(elec.weightProfile, '35/65');
+      expect(elec.distanceWeight, 35.0);
+      expect(elec.skillWeight, 65.0);
+      expect(elec.skillPoints, 65.0);
     });
   });
 }

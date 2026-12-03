@@ -32,12 +32,17 @@ export default function TechSignupPage() {
   const [serviceRadiusKm, setServiceRadiusKm] = useState('15');
   const [tradeQuery, setTradeQuery] = useState('');
   const [selectedTrade, setSelectedTrade] = useState<string>('CNC Operator / Technician');
+  const [acceptedTerms, setAcceptedTerms] = useState(false);
   const [err, setErr] = useState<string | null>(null);
 
   const matchingTrades = useMemo(() => searchAtoZSpecialties(tradeQuery, sector, 8), [tradeQuery, sector]);
 
   function handleSubmit(e: FormEvent) {
     e.preventDefault();
+    if (!acceptedTerms) {
+      setErr('Please accept the Specialist Terms & Conditions and Privacy Policy to register.');
+      return;
+    }
     if (fullName.trim().length < 2) {
       setErr('Please enter your full name.');
       return;
@@ -309,6 +314,29 @@ export default function TechSignupPage() {
             </span>
             <span className="font-mono font-bold text-[#059669]">ZERO FEES</span>
           </div>
+
+          <label className="flex cursor-pointer items-start gap-2.5 rounded-xl border border-[#E2ECE9] bg-[#F7FAF9] p-3.5 text-xs text-[#4B635E]">
+            <input
+              type="checkbox"
+              checked={acceptedTerms}
+              onChange={(e) => {
+                setAcceptedTerms(e.target.checked);
+                if (e.target.checked && err?.includes('Terms')) setErr(null);
+              }}
+              className="mt-0.5 h-4 w-4 shrink-0 cursor-pointer rounded accent-[#0D9488]"
+            />
+            <span className="leading-relaxed">
+              I agree to the{' '}
+              <Link to="/terms" target="_blank" className="font-bold text-[#0F766E] underline hover:text-[#0D9488]">
+                Specialist Terms &amp; Conditions
+              </Link>{' '}
+              and{' '}
+              <Link to="/privacy" target="_blank" className="font-bold text-[#0F766E] underline hover:text-[#0D9488]">
+                Privacy Policy
+              </Link>{' '}
+              (88% Instant IMPS Payouts, Mandatory 415V LOTO Safety, ISO 45001 Shift Rest &amp; DPDP Act 2023).
+            </span>
+          </label>
 
           <div className="flex flex-wrap items-center justify-end gap-3 pt-1">
             <Link

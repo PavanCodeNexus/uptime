@@ -58,7 +58,7 @@ public class MatchingService {
             double techLng = tech.getCurrentLng() != null ? tech.getCurrentLng().doubleValue() : jobLng;
             double distanceKm = Math.round(GeoUtils.distanceKm(jobLat, jobLng, techLat, techLng) * 100.0) / 100.0;
 
-            double score = scoringEngine.calculateScore(
+            ScoringEngine.ScoreBreakdown breakdown = scoringEngine.calculateBreakdown(
                     tech,
                     jobLat,
                     jobLng,
@@ -74,7 +74,12 @@ public class MatchingService {
             item.put("ratingAvg", tech.getRatingAvg());
             item.put("distanceKm", distanceKm);
             item.put("fatigueScore", tech.getFatigueScore() != null ? tech.getFatigueScore() : 0);
-            item.put("score", score);
+            item.put("score", breakdown.totalScore());
+            item.put("weightProfile", breakdown.weightProfile());
+            item.put("distanceWeight", breakdown.distanceWeight());
+            item.put("skillWeight", breakdown.skillWeight());
+            item.put("distancePoints", breakdown.distancePoints());
+            item.put("skillPoints", breakdown.skillPoints());
             ranked.add(item);
         }
 

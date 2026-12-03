@@ -14,10 +14,12 @@ export default function SignupPage() {
   const [email, setEmail] = useState('');
   const [clusterId, setClusterId] = useState(PLANTS[0].id);
   const [sector, setSector] = useState<SectorKind>('INDUSTRIAL');
+  const [acceptedTerms, setAcceptedTerms] = useState(false);
   const [err, setErr] = useState<string | null>(null);
 
   function onSubmit(e: FormEvent) {
     e.preventDefault();
+    if (!acceptedTerms) return setErr('Please accept the UPTIME Terms & Conditions and Privacy Policy to register.');
     if (company.trim().length < 2) return setErr('Please enter your company or plant name.');
     if (!isValidIndianMobile(phone)) return setErr('Enter a valid 10-digit Indian mobile number.');
     if (gstin.trim() && !/^[0-9A-Z]{15}$/i.test(gstin.trim())) {
@@ -127,6 +129,29 @@ export default function SignupPage() {
             </span>
             <span className="font-mono font-extrabold text-[#FEF3C7]">INCLUDED</span>
           </div>
+
+          <label className="flex items-start gap-2.5 rounded-xl border border-zinc-200 bg-[#F7FAF9] p-3.5 text-xs text-zinc-600 cursor-pointer">
+            <input
+              type="checkbox"
+              checked={acceptedTerms}
+              onChange={(e) => {
+                setAcceptedTerms(e.target.checked);
+                if (e.target.checked && err?.includes('Terms')) setErr(null);
+              }}
+              className="mt-0.5 h-4 w-4 rounded accent-[#0D9488] cursor-pointer shrink-0"
+            />
+            <span className="leading-relaxed">
+              I agree to the{' '}
+              <Link to="/terms" target="_blank" className="font-bold text-[#0F766E] underline hover:text-[#0D9488]">
+                UPTIME Terms &amp; Conditions
+              </Link>{' '}
+              and{' '}
+              <Link to="/privacy" target="_blank" className="font-bold text-[#0F766E] underline hover:text-[#0D9488]">
+                Privacy Policy
+              </Link>{' '}
+              (including 100% Razorpay Escrow Protection, 18% GST ITC invoicing &amp; DPDP Act 2023 compliance).
+            </span>
+          </label>
 
           <div className="flex flex-wrap items-center justify-end gap-3 pt-2">
             <Link to="/login" className="px-4 py-2.5 rounded-xl bg-zinc-100 hover:bg-zinc-200 text-xs font-bold text-[#112A26]">

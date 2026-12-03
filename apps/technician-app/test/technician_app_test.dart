@@ -206,6 +206,14 @@ void main() {
       expect(find.text('UPTIME Technician Portal'), findsOneWidget);
 
       await tester.enterText(find.widgetWithText(TextField, '10-Digit Mobile Number'), '9876500001');
+      // Without accepting Terms & Conditions, Send OTP MUST be blocked
+      await tester.tap(find.text('Send OTP'));
+      await tester.pumpAndSettle();
+      expect(find.textContaining('Specialist Terms & Conditions'), findsOneWidget);
+
+      // Accept Terms & Conditions -> Send OTP proceeds
+      await tester.tap(find.byKey(const Key('tech_terms_checkbox')));
+      await tester.pumpAndSettle();
       await tester.tap(find.text('Send OTP'));
       await tester.pumpAndSettle();
 

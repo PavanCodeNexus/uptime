@@ -55,6 +55,7 @@ export function PhoneLoginPage({
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [cooldown, setCooldown] = useState(0);
+  const [acceptedTerms, setAcceptedTerms] = useState(false);
 
   useEffect(() => {
     if (cooldown <= 0) return;
@@ -78,6 +79,7 @@ export function PhoneLoginPage({
 
   const sendCode = (e?: FormEvent) => {
     e?.preventDefault();
+    if (!acceptedTerms) return setError('Please accept the Terms & Conditions and Privacy Policy to continue.');
     if (!isValidIndianMobile(phoneInput)) return setError('Enter a valid 10-digit mobile number.');
     void run(async () => {
       await session.sendOtp(phone);
@@ -257,6 +259,29 @@ export function PhoneLoginPage({
                     </div>
                     <p className="mt-1 text-[11px] text-slate-500">We will send a one-time 6-digit verification code via SMS / WhatsApp.</p>
                   </div>
+
+                  <label className="flex items-start gap-2.5 rounded-xl border border-slate-200 bg-slate-50 p-3 text-xs text-slate-600 cursor-pointer">
+                    <input
+                      type="checkbox"
+                      checked={acceptedTerms}
+                      onChange={(e) => {
+                        setAcceptedTerms(e.target.checked);
+                        if (e.target.checked && error?.includes('Terms')) setError(null);
+                      }}
+                      className="mt-0.5 h-4 w-4 rounded accent-[#0D9488] cursor-pointer shrink-0"
+                    />
+                    <span className="leading-relaxed">
+                      I agree to the{' '}
+                      <Link to="/terms" className="font-bold text-[#0F766E] underline">
+                        Terms &amp; Conditions
+                      </Link>{' '}
+                      and{' '}
+                      <Link to="/privacy" className="font-bold text-[#0F766E] underline">
+                        Privacy Policy
+                      </Link>{' '}
+                      (DPDP Act 2023).
+                    </span>
+                  </label>
 
                   <button
                     type="submit"

@@ -53,6 +53,7 @@ class _TechRootScreenState extends ConsumerState<TechRootScreen> {
   bool _otpSent = false;
   bool _sendingOtp = false;
   bool _verifyingOtp = false;
+  bool _acceptedTerms = false;
   final _regNameCtrl = TextEditingController();
   final _phoneCtrl = TextEditingController();
   final _otpCtrl = TextEditingController();
@@ -174,11 +175,58 @@ class _TechRootScreenState extends ConsumerState<TechRootScreen> {
       .where((j) => j.status == 'ACCEPTED' || j.status == 'ARRIVED' || j.status == 'IN_PROGRESS')
       .firstOrNull;
 
+  void _openTechLegalDialog({required bool privacy}) {
+    showDialog<void>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
+        title: Text(
+          privacy ? 'Specialist Privacy Policy (DPDP Act 2023)' : 'UPTIME Specialist Terms & Conditions',
+          style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w900),
+        ),
+        content: SingleChildScrollView(
+          child: Text(
+            privacy
+                ? 'UPTIME complies with India\'s DPDP Act 2023:\n\n'
+                    '1. Full 12-digit Aadhaar numbers are strictly blocked and never stored (only masked last-4 digits XXXX-XXXX-4829).\n'
+                    '2. Live GPS coordinates are used only while ONLINE for domain-adaptive 40/60 (Industrial), 60/40 (Automobile), and 35/65 (Electronics) dispatch matching and 500m arrival geofence checks.'
+                : 'By signing in or registering as an UPTIME Field Specialist, you agree to:\n\n'
+                    '1. 88% Instant IMPS Payouts via Razorpay Escrow (12% platform fee + applicable 1% TDS).\n'
+                    '2. Mandatory 415V LOTO safety verification and statutory licenses for regulated HV / Boiler / EV trades.\n'
+                    '3. ISO 45001 Fatigue Rest Lock: automatic 8-hour rest after 10 shift hours or 6 consecutive jobs.\n'
+                    '4. 30-Day workmanship warranty & tamper-locked SHA-256 job completion records.',
+            style: const TextStyle(fontSize: 13, height: 1.45, color: UptimeTheme.gray700),
+          ),
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(ctx),
+            child: const Text('Close', style: TextStyle(fontWeight: FontWeight.w800)),
+          ),
+          ElevatedButton(
+            onPressed: () {
+              setState(() {
+                _acceptedTerms = true;
+                if (_authError != null && _authError!.contains('Terms')) _authError = null;
+              });
+              Navigator.pop(ctx);
+            },
+            child: const Text('I Agree'),
+          ),
+        ],
+      ),
+    );
+  }
+
   Future<void> _handleSendOtp() async {
     setState(() {
       _authError = null;
       _authInfo = null;
     });
+    if (!_acceptedTerms) {
+      setState(() => _authError = 'Please accept the Specialist Terms & Conditions and Privacy Policy to continue.');
+      return;
+    }
     if (_isRegisterMode && _regNameCtrl.text.trim().length < 2) {
       setState(() => _authError = 'Enter your full name to register as a specialist.');
       return;
@@ -659,7 +707,67 @@ class _TechRootScreenState extends ConsumerState<TechRootScreen> {
                     ),
                     const SizedBox(height: 12),
 
-                    if (!_otpSent)
+                    if (!_otpSent) ...[
+                      Container(
+                        padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 6),
+                        decoration: BoxDecoration(
+                          color: UptimeTheme.gray50,
+                          borderRadius: BorderRadius.circular(12),
+                          border: Border.all(color: UptimeTheme.gray200),
+                        ),
+                        child: Row(
+                          crossAxisAlignment: CrossAxisAlignment.center,
+                          children: [
+                            Checkbox(
+                              key: const Key('tech_terms_checkbox'),
+                              value: _acceptedTerms,
+                              activeColor: UptimeTheme.teal600,
+                              visualDensity: VisualDensity.compact,
+                              onChanged: (v) => setState(() {
+                                _acceptedTerms = v ?? false;
+                                if (_acceptedTerms && _authError != null && _authError!.contains('Terms')) {
+                                  _authError = null;
+                                }
+                              }),
+                            ),
+                            Expanded(
+                              child: Wrap(
+                                crossAxisAlignment: WrapCrossAlignment.center,
+                                children: [
+                                  const Text('I agree to ', style: TextStyle(fontSize: 11, color: UptimeTheme.gray700)),
+                                  InkWell(
+                                    onTap: () => _openTechLegalDialog(privacy: false),
+                                    child: const Text(
+                                      'Terms & Conditions',
+                                      style: TextStyle(
+                                        fontSize: 11,
+                                        fontWeight: FontWeight.w800,
+                                        color: UptimeTheme.teal700,
+                                        decoration: TextDecoration.underline,
+                                      ),
+                                    ),
+                                  ),
+                                  const Text(' & ', style: TextStyle(fontSize: 11, color: UptimeTheme.gray700)),
+                                  InkWell(
+                                    onTap: () => _openTechLegalDialog(privacy: true),
+                                    child: const Text(
+                                      'Privacy Policy',
+                                      style: TextStyle(
+                                        fontSize: 11,
+                                        fontWeight: FontWeight.w800,
+                                        color: UptimeTheme.teal700,
+                                        decoration: TextDecoration.underline,
+                                      ),
+                                    ),
+                                  ),
+                                  const Text(' (LOTO & DPDP)', style: TextStyle(fontSize: 11, color: UptimeTheme.gray500)),
+                                ],
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                      const SizedBox(height: 10),
                       SizedBox(
                         width: double.infinity,
                         child: ElevatedButton(
@@ -672,8 +780,8 @@ class _TechRootScreenState extends ConsumerState<TechRootScreen> {
                                 )
                               : const Text('Send OTP'),
                         ),
-                      )
-                    else ...[
+                      ),
+                    ] else ...[
                       TextField(
                         controller: _otpCtrl,
                         keyboardType: TextInputType.number,

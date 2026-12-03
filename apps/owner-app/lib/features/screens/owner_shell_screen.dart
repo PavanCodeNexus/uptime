@@ -900,9 +900,12 @@ class _OwnerRootScreenState extends ConsumerState<OwnerRootScreen> {
       );
 
   void _openMatchedTechniciansSheet(AtoZSpecialty item) {
-    final matched = matchTechniciansForSpecialty(item, limit: 4);
+    final matched = matchScoredTechniciansForSpecialty(item, limit: 4);
     final sectorColor = UptimeTheme.industryColor(item.sector);
     final sectorBg = UptimeTheme.industrySoftBg(item.sector);
+    final weightLabel = item.sector == 'AUTOMOBILE'
+        ? '60% Distance • 40% Skill'
+        : (item.sector == 'ELECTRONICS' ? '35% Distance • 65% Skill' : '40% Distance • 60% Skill');
 
     showModalBottomSheet<void>(
       context: context,
@@ -981,12 +984,25 @@ class _OwnerRootScreenState extends ConsumerState<OwnerRootScreen> {
               ],
             ),
             const SizedBox(height: 16),
-            Text(
-              'MATCHED VERIFIED TECHNICIANS (${matched.length})',
-              style: const TextStyle(fontSize: 11, fontWeight: FontWeight.w800, letterSpacing: 0.7, color: UptimeTheme.gray500),
+            Row(
+              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+              children: [
+                Text(
+                  'MATCHED VERIFIED TECHNICIANS (${matched.length})',
+                  style: const TextStyle(fontSize: 10, fontWeight: FontWeight.w800, letterSpacing: 0.6, color: UptimeTheme.gray500),
+                ),
+                Container(
+                  padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 3),
+                  decoration: BoxDecoration(color: UptimeTheme.amber50, borderRadius: BorderRadius.circular(8)),
+                  child: Text(weightLabel,
+                      style: const TextStyle(fontSize: 9, fontWeight: FontWeight.w800, color: UptimeTheme.amber700)),
+                ),
+              ],
             ),
             const SizedBox(height: 10),
-            ...matched.map((tech) {
+            ...matched.map((entry) {
+              final tech = entry.technician;
+              final b = entry.breakdown;
               final initials = tech.fullName.split(' ').take(2).map((e) => e.isNotEmpty ? e[0] : '').join().toUpperCase();
               return Container(
                 margin: const EdgeInsets.only(bottom: 10),
@@ -1020,13 +1036,21 @@ class _OwnerRootScreenState extends ConsumerState<OwnerRootScreen> {
                                         overflow: TextOverflow.ellipsis,
                                         style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w800)),
                                   ),
-                                  const SizedBox(width: 6),
+                                  const SizedBox(width: 5),
                                   Container(
                                     padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
                                     decoration: BoxDecoration(color: UptimeTheme.teal50, borderRadius: BorderRadius.circular(6)),
                                     child: Text('L${tech.verificationLevel}',
                                         style: const TextStyle(
                                             fontSize: 10, fontWeight: FontWeight.w800, color: UptimeTheme.teal700)),
+                                  ),
+                                  const SizedBox(width: 5),
+                                  Container(
+                                    padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+                                    decoration: BoxDecoration(color: UptimeTheme.amber50, borderRadius: BorderRadius.circular(6)),
+                                    child: Text('${b.totalScore.toStringAsFixed(0)}% • ${b.weightProfile}',
+                                        style: const TextStyle(
+                                            fontSize: 9, fontWeight: FontWeight.w900, color: UptimeTheme.amber700)),
                                   ),
                                 ],
                               ),
@@ -2722,8 +2746,53 @@ class _OwnerServiceAuthSheetState extends ConsumerState<_OwnerServiceAuthSheet> 
   bool _otpSent = false;
   bool _sendingOtp = false;
   bool _verifying = false;
+  bool _acceptedTerms = false;
   String? _errorMsg;
   String? _infoMsg;
+
+  void _openOwnerLegalDialog({required bool privacy}) {
+    showDialog<void>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
+        title: Text(
+          privacy ? 'Privacy Policy (DPDP Act 2023)' : 'UPTIME Owner Terms & Conditions',
+          style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w900),
+        ),
+        content: SingleChildScrollView(
+          child: Text(
+            privacy
+                ? 'UPTIME complies with India\'s Digital Personal Data Protection (DPDP) Act 2023.\n\n'
+                    '1. Mobile numbers are verified via single-use BCrypt-hashed SMS OTP.\n'
+                    '2. Location data is used solely for 40/60 (Industrial), 60/40 (Automobile), and 35/65 (Electronics) technician dispatch matching and 500m arrival geofence verification.\n'
+                    '3. You can sign out or request data deletion at any time from Account settings.'
+                : 'By signing in or creating an UPTIME Owner account, you agree to:\n\n'
+                    '1. 100% Razorpay Escrow Protection: Service payments are held safely in escrow and released only after repair completion.\n'
+                    '2. Dual-Factor Arrival Verification: Share your 6-digit gate OTP only after the verified technician arrives on-site.\n'
+                    '3. 30-Day Repair Warranty & 18% GST ITC invoices issued automatically on every verified job.\n'
+                    '4. High-voltage (415V) and boiler jobs require safe plant access and LOTO isolation.',
+            style: const TextStyle(fontSize: 13, height: 1.45, color: UptimeTheme.gray700),
+          ),
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(ctx),
+            child: const Text('Close', style: TextStyle(fontWeight: FontWeight.w800)),
+          ),
+          ElevatedButton(
+            onPressed: () {
+              setState(() {
+                _acceptedTerms = true;
+                if (_errorMsg != null && _errorMsg!.contains('Terms')) _errorMsg = null;
+              });
+              Navigator.pop(ctx);
+            },
+            child: const Text('I Agree'),
+          ),
+        ],
+      ),
+    );
+  }
 
   @override
   void initState() {
@@ -2745,6 +2814,10 @@ class _OwnerServiceAuthSheetState extends ConsumerState<_OwnerServiceAuthSheet> 
       _errorMsg = null;
       _infoMsg = null;
     });
+    if (!_acceptedTerms) {
+      setState(() => _errorMsg = 'Please accept the Terms & Conditions and Privacy Policy to continue.');
+      return;
+    }
     if (_isRegister && _nameCtrl.text.trim().length < 2) {
       setState(() => _errorMsg = 'Enter your full name or company name first.');
       return;
@@ -2960,7 +3033,67 @@ class _OwnerServiceAuthSheetState extends ConsumerState<_OwnerServiceAuthSheet> 
                 ),
               ),
               const SizedBox(height: 10),
-              if (!_otpSent)
+              if (!_otpSent) ...[
+                Container(
+                  padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 6),
+                  decoration: BoxDecoration(
+                    color: UptimeTheme.gray50,
+                    borderRadius: BorderRadius.circular(12),
+                    border: Border.all(color: UptimeTheme.gray200),
+                  ),
+                  child: Row(
+                    crossAxisAlignment: CrossAxisAlignment.center,
+                    children: [
+                      Checkbox(
+                        key: const Key('owner_terms_checkbox'),
+                        value: _acceptedTerms,
+                        activeColor: UptimeTheme.teal600,
+                        visualDensity: VisualDensity.compact,
+                        onChanged: (v) => setState(() {
+                          _acceptedTerms = v ?? false;
+                          if (_acceptedTerms && _errorMsg != null && _errorMsg!.contains('Terms')) {
+                            _errorMsg = null;
+                          }
+                        }),
+                      ),
+                      Expanded(
+                        child: Wrap(
+                          crossAxisAlignment: WrapCrossAlignment.center,
+                          children: [
+                            const Text('I agree to ', style: TextStyle(fontSize: 11, color: UptimeTheme.gray700)),
+                            InkWell(
+                              onTap: () => _openOwnerLegalDialog(privacy: false),
+                              child: const Text(
+                                'Terms & Conditions',
+                                style: TextStyle(
+                                  fontSize: 11,
+                                  fontWeight: FontWeight.w800,
+                                  color: UptimeTheme.teal700,
+                                  decoration: TextDecoration.underline,
+                                ),
+                              ),
+                            ),
+                            const Text(' & ', style: TextStyle(fontSize: 11, color: UptimeTheme.gray700)),
+                            InkWell(
+                              onTap: () => _openOwnerLegalDialog(privacy: true),
+                              child: const Text(
+                                'Privacy Policy',
+                                style: TextStyle(
+                                  fontSize: 11,
+                                  fontWeight: FontWeight.w800,
+                                  color: UptimeTheme.teal700,
+                                  decoration: TextDecoration.underline,
+                                ),
+                              ),
+                            ),
+                            const Text(' (DPDP 2023)', style: TextStyle(fontSize: 11, color: UptimeTheme.gray500)),
+                          ],
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+                const SizedBox(height: 10),
                 SizedBox(
                   width: double.infinity,
                   child: ElevatedButton(
@@ -2973,8 +3106,8 @@ class _OwnerServiceAuthSheetState extends ConsumerState<_OwnerServiceAuthSheet> 
                           )
                         : const Text('Send OTP'),
                   ),
-                )
-              else ...[
+                ),
+              ] else ...[
                 TextFormField(
                   controller: _otpCtrl,
                   keyboardType: TextInputType.number,

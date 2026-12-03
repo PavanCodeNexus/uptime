@@ -380,12 +380,15 @@ final ownerAssetsProvider =
   AssetsNotifier.new,
 );
 
-// ── Smart Matching Provider (40% Distance + 60% Skill, Fatigue Excluded) ──
+// ── Smart Matching Provider (Domain-Adaptive 40/60 Ind · 60/40 Auto · 35/65 Elec, Fatigue Excluded) ──
 final rankedTechniciansProvider = FutureProvider.autoDispose
     .family<List<TechnicianCandidate>, String>((ref, industry) async {
+  final target = industry.toUpperCase() == 'AUTOMOTIVE' ? 'AUTOMOBILE' : industry.toUpperCase();
   final allCandidates = <TechnicianCandidate>[
-    ...kCatalogTechnicians.map(
-      (t) => TechnicianCandidate(
+    ...kCatalogTechnicians.map((t) {
+      final hasSectorSkill = t.sector == target;
+      final score = computeDomainMatchScore(t, sector: target, hasExactSkill: hasSectorSkill);
+      return TechnicianCandidate(
         id: t.id,
         fullName: t.fullName,
         industry: t.sector,
@@ -397,11 +400,11 @@ final rankedTechniciansProvider = FutureProvider.autoDispose
         jobsCompleted: t.jobsCompleted,
         distanceKm: t.distanceKm,
         etaMinutes: t.etaMinutes,
-        matchScore: (90.0 + (t.rating - 4.5) * 10 - t.distanceKm).clamp(80.0, 99.0),
+        matchScore: score.totalScore,
         estimatedQuoteInr: t.baseRateInr.toDouble(),
         badges: t.badges,
-      ),
-    ),
+      );
+    }),
     const TechnicianCandidate(
       id: 299,
       fullName: 'Suresh Kumar (Resting)',
@@ -420,9 +423,8 @@ final rankedTechniciansProvider = FutureProvider.autoDispose
     ),
   ];
 
-  // Enforce Fatigue Rule: strictly exclude fatigue-restricted technicians, prioritize active sector
+  // Enforce Fatigue Rule: strictly exclude fatigue-restricted technicians, rank by exact 40/60 score
   final eligible = allCandidates.where((t) => !t.isFatigueRestricted).toList();
-  final target = industry.toUpperCase() == 'AUTOMOTIVE' ? 'AUTOMOBILE' : industry.toUpperCase();
   eligible.sort((a, b) {
     final aMatch = a.industry == target ? 0 : 1;
     final bMatch = b.industry == target ? 0 : 1;

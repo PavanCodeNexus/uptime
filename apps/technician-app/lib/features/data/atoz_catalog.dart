@@ -350,15 +350,77 @@ List<AtoZSpecialty> searchAtoZSpecialties(String query, {String? sector, int lim
   return scored.take(limit).map((e) => e.key).toList();
 }
 
+class DomainScoreBreakdown {
+  final double totalScore;
+  final double distanceWeight;
+  final double skillWeight;
+  final double distancePoints;
+  final double skillPoints;
+  final String weightProfile;
+  final bool hasExactSkill;
+
+  const DomainScoreBreakdown({
+    required this.totalScore,
+    required this.distanceWeight,
+    required this.skillWeight,
+    required this.distancePoints,
+    required this.skillPoints,
+    required this.weightProfile,
+    required this.hasExactSkill,
+  });
+}
+
+DomainScoreBreakdown computeDomainMatchScore(
+  CatalogTechnician tech, {
+  required String sector,
+  required bool hasExactSkill,
+  double maxRadiusKm = 15.0,
+}) {
+  final norm = sector.trim().toUpperCase();
+  double distanceWeight = 40.0;
+  double skillWeight = 60.0;
+  String profile = '40/60';
+  if (norm == 'AUTOMOBILE' || norm == 'AUTOMOTIVE') {
+    distanceWeight = 60.0;
+    skillWeight = 40.0;
+    profile = '60/40';
+  } else if (norm == 'ELECTRONICS') {
+    distanceWeight = 35.0;
+    skillWeight = 65.0;
+    profile = '35/65';
+  }
+
+  final distRatio = (1.0 - (tech.distanceKm / maxRadiusKm)).clamp(0.0, 1.0);
+  final distancePoints = (distRatio * distanceWeight * 10).round() / 10.0;
+
+  double rawSkill = hasExactSkill ? (0.75 * skillWeight) : ((25.0 / 60.0) * skillWeight);
+  if (tech.verificationLevel >= 3 || hasExactSkill) {
+    rawSkill += 0.25 * skillWeight;
+  }
+  final skillPoints = (rawSkill * 10).round() / 10.0;
+
+  final ratingBonus = ((tech.rating - 3.5) * 4.0).clamp(0.0, 10.0);
+  final expBonus = (tech.experienceYears * 0.5).clamp(0.0, 5.0);
+  final total = ((distancePoints + skillPoints + ratingBonus + expBonus).clamp(1.0, 100.0) * 10).round() / 10.0;
+
+  return DomainScoreBreakdown(
+    totalScore: total,
+    distanceWeight: distanceWeight,
+    skillWeight: skillWeight,
+    distancePoints: distancePoints,
+    skillPoints: skillPoints,
+    weightProfile: profile,
+    hasExactSkill: hasExactSkill,
+  );
+}
+
 List<CatalogTechnician> matchTechniciansForSpecialty(AtoZSpecialty item, {int limit = 4}) {
   final hay = '${item.title} ${item.fixes} ${item.tag}'.toLowerCase();
   final sectorTechs = kCatalogTechnicians.where((t) => t.sector == item.sector).toList();
   final scored = sectorTechs.map((tech) {
-    var score = tech.rating * 10 + (tech.verificationLevel * 4) - tech.distanceKm;
-    for (final kw in tech.keywords) {
-      if (hay.contains(kw)) score += 30;
-    }
-    return MapEntry(tech, score);
+    final hits = tech.keywords.where((kw) => hay.contains(kw)).length;
+    final breakdown = computeDomainMatchScore(tech, sector: item.sector, hasExactSkill: hits > 0);
+    return MapEntry(tech, breakdown.totalScore + (hits * 0.8).clamp(0.0, 4.0));
   }).toList();
   scored.sort((a, b) => b.value.compareTo(a.value));
   return scored.take(limit).map((e) => e.key).toList();

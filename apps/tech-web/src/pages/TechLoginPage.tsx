@@ -22,6 +22,7 @@ export default function TechLoginPage() {
   const [otp, setOtp] = useState('');
   const [busy, setBusy] = useState(false);
   const [localFallback, setLocalFallback] = useState(false);
+  const [acceptedTerms, setAcceptedTerms] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
   if (status === 'authenticated') {
@@ -31,6 +32,10 @@ export default function TechLoginPage() {
   async function handleSendOtp(e: FormEvent) {
     e.preventDefault();
     setError(null);
+    if (!acceptedTerms) {
+      setError('Please accept the Specialist Terms & Conditions and Privacy Policy to continue.');
+      return;
+    }
     const digits = phone.replace(/\D/g, '');
     if (digits.length < 10) {
       setError('Enter a valid 10-digit Indian mobile number.');
@@ -181,6 +186,29 @@ export default function TechLoginPage() {
                     />
                   </div>
                 </div>
+                <label className="flex cursor-pointer items-start gap-2.5 rounded-xl border border-[#E2ECE9] bg-[#F7FAF9] p-3 text-xs text-[#4B635E]">
+                  <input
+                    type="checkbox"
+                    checked={acceptedTerms}
+                    onChange={(e) => {
+                      setAcceptedTerms(e.target.checked);
+                      if (e.target.checked && error?.includes('Terms')) setError(null);
+                    }}
+                    className="mt-0.5 h-4 w-4 shrink-0 cursor-pointer rounded accent-[#0D9488]"
+                  />
+                  <span className="leading-relaxed">
+                    I agree to the{' '}
+                    <Link to="/terms" target="_blank" className="font-bold text-[#0F766E] underline hover:text-[#0D9488]">
+                      Specialist Terms &amp; Conditions
+                    </Link>{' '}
+                    and{' '}
+                    <Link to="/privacy" target="_blank" className="font-bold text-[#0F766E] underline hover:text-[#0D9488]">
+                      Privacy Policy
+                    </Link>{' '}
+                    (415V LOTO Safety &amp; DPDP Act 2023).
+                  </span>
+                </label>
+
                 <button
                   type="submit"
                   disabled={busy}

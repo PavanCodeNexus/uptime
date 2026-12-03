@@ -197,17 +197,26 @@ export default function CatalogPage() {
               <span className="text-xs font-extrabold uppercase tracking-wider text-[#0F766E]">
                 Matched Verified Technicians ({matchedTechs.length})
               </span>
-              <span className="text-[10px] font-mono text-slate-400">60% Skill • 40% Distance</span>
+              <span className="text-[10px] font-mono font-bold text-amber-700 bg-amber-50 px-2 py-0.5 rounded-md border border-amber-200">
+                {selected.sector === 'AUTOMOBILE'
+                  ? '60% Dist • 40% Skill'
+                  : selected.sector === 'ELECTRONICS'
+                    ? '35% Dist • 65% Skill'
+                    : '40% Dist • 60% Skill'}
+              </span>
             </div>
 
             {matchedTechs.map((tech) => (
               <div key={tech.id} className="rounded-2xl bg-[#F7FAF9] border border-[#DCEAE6] p-4 space-y-2.5">
                 <div className="flex items-start justify-between gap-2">
                   <div>
-                    <div className="flex items-center gap-2">
+                    <div className="flex items-center gap-1.5 flex-wrap">
                       <span className="text-sm font-extrabold text-[#112A26]">{tech.fullName}</span>
                       <span className="px-1.5 py-0.5 rounded bg-[#CCFBF1] text-[#0F766E] font-mono text-[10px] font-bold">
                         L{tech.verificationLevel}
+                      </span>
+                      <span className="px-1.5 py-0.5 rounded bg-amber-50 text-amber-800 border border-amber-200 font-mono text-[10px] font-bold">
+                        {tech.matchScore}% Match ({tech.weightProfile})
                       </span>
                     </div>
                     <p className="text-xs text-[#526B66]">{tech.tradeTitle}</p>

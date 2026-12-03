@@ -205,9 +205,14 @@ export function AtoZSearchWidget({
                 <div className="space-y-1.5">
                   <div className="flex items-center justify-between gap-2">
                     <span className="text-xs font-extrabold text-[#112A26]">{tech.fullName}</span>
-                    <span className="px-1.5 py-0.5 rounded bg-[#CCFBF1] text-[#0F766E] font-mono text-[10px] font-bold">
-                      L{tech.verificationLevel}
-                    </span>
+                    <div className="flex items-center gap-1">
+                      <span className="px-1.5 py-0.5 rounded bg-amber-50 text-amber-800 border border-amber-200 font-mono text-[9px] font-bold">
+                        {tech.matchScore}% • {tech.weightProfile}
+                      </span>
+                      <span className="px-1.5 py-0.5 rounded bg-[#CCFBF1] text-[#0F766E] font-mono text-[10px] font-bold">
+                        L{tech.verificationLevel}
+                      </span>
+                    </div>
                   </div>
                   <p className="text-[11px] text-[#526B66] leading-snug">{tech.tradeTitle}</p>
                   <div className="text-[11px] font-semibold text-amber-700">
