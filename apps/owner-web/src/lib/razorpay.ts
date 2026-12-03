@@ -51,17 +51,39 @@ function loadRazorpaySdk(): Promise<void> {
   if (window.Razorpay) return Promise.resolve();
 
   return new Promise((resolve, reject) => {
+    const timer = window.setTimeout(
+      () => reject(new Error('Timed out loading Razorpay Checkout SDK. Please refresh and try again.')),
+      12000,
+    );
+    const done = (fn: () => void) => {
+      window.clearTimeout(timer);
+      fn();
+    };
     const existing = document.querySelector<HTMLScriptElement>('script[src="https://checkout.razorpay.com/v1/checkout.js"]');
     if (existing) {
-      existing.addEventListener('load', () => resolve(), { once: true });
-      existing.addEventListener('error', () => reject(new Error('Failed to load Razorpay Checkout SDK.')), { once: true });
-      return;
+      if (existing.dataset.rzpFailed === '1') {
+        existing.remove();
+      } else {
+        existing.addEventListener('load', () => done(resolve), { once: true });
+        existing.addEventListener(
+          'error',
+          () => {
+            existing.dataset.rzpFailed = '1';
+            done(() => reject(new Error('Failed to load Razorpay Checkout SDK.')));
+          },
+          { once: true },
+        );
+        return;
+      }
     }
     const script = document.createElement('script');
     script.src = 'https://checkout.razorpay.com/v1/checkout.js';
     script.async = true;
-    script.onload = () => resolve();
-    script.onerror = () => reject(new Error('Failed to load Razorpay Checkout SDK.'));
+    script.onload = () => done(resolve);
+    script.onerror = () => {
+      script.dataset.rzpFailed = '1';
+      done(() => reject(new Error('Failed to load Razorpay Checkout SDK.')));
+    };
     document.head.appendChild(script);
   });
 }
@@ -84,6 +106,9 @@ export async function runRazorpayCheckout(params: CheckoutParams): Promise<Check
   const isRealOrder = !order.razorpayOrderId.startsWith('order_test_') && keyId.startsWith('rzp_');
 
   if (!isRealOrder) {
+    if (import.meta.env.PROD) {
+      throw new Error('Razorpay payment gateway is temporarily unavailable. Please retry in a moment.');
+    }
     const verified = await paymentsApi.verify(http, order.razorpayOrderId);
     return { payment: verified, mode: order.checkoutMode ?? 'FALLBACK_TEST' };
   }

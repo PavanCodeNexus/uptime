@@ -153,32 +153,52 @@ export default function CatalogPage() {
           </div>
 
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5 max-h-[760px] overflow-y-auto pr-1">
-            {filtered.map((item) => {
-              const active = selected.id === item.id;
-              const meta = SECTOR_META[item.sector];
-              return (
+            {filtered.length === 0 ? (
+              <div className="sm:col-span-2 rounded-2xl border border-dashed border-[#99F6E4] bg-[#F0FDFA]/50 p-8 text-center space-y-2">
+                <p className="text-sm font-bold text-[#112A26]">No specialties matched &ldquo;{query || letter}&rdquo;</p>
+                <p className="text-xs text-[#526B66]">
+                  Try another machine, vehicle, or appliance keyword or reset the sector and A–Z filters.
+                </p>
                 <button
-                  key={item.id}
                   type="button"
-                  onClick={() => setSelected(item)}
-                  className={`p-3.5 rounded-2xl text-left border transition-all cursor-pointer space-y-1.5 ${
-                    active
-                      ? 'bg-[#F0FDFA] border-[#0D9488] ring-1 ring-[#0D9488] shadow-sm'
-                      : 'bg-white border-[#E2ECE9] hover:border-[#99F6E4]'
-                  }`}
+                  onClick={() => {
+                    setQuery('');
+                    setSector('ALL');
+                    setLetter('ALL');
+                  }}
+                  className="mt-1 inline-flex cursor-pointer rounded-xl bg-[#0D9488] px-4 py-2 text-xs font-bold text-white hover:bg-[#0F766E]"
                 >
-                  <div className="flex items-center justify-between gap-2">
-                    <span className={`px-2 py-0.5 rounded-md border text-[10px] font-bold ${meta.chip}`}>
-                      {item.letter} • {meta.label}
-                    </span>
-                    <span className="font-mono text-xs font-black text-[#0F766E]">{formatINR(item.baseRateInr)}</span>
-                  </div>
-                  <div className="text-xs sm:text-sm font-extrabold text-[#112A26] leading-snug">{item.title}</div>
-                  <p className="text-[11px] text-[#526B66] line-clamp-2">{item.fixes}</p>
-                  <div className="text-[10px] font-semibold text-emerald-700">● {item.nearbyCount} technicians available</div>
+                  Reset Filters
                 </button>
-              );
-            })}
+              </div>
+            ) : (
+              filtered.map((item) => {
+                const active = selected.id === item.id;
+                const meta = SECTOR_META[item.sector];
+                return (
+                  <button
+                    key={item.id}
+                    type="button"
+                    onClick={() => setSelected(item)}
+                    className={`p-3.5 rounded-2xl text-left border transition-all cursor-pointer space-y-1.5 ${
+                      active
+                        ? 'bg-[#F0FDFA] border-[#0D9488] ring-1 ring-[#0D9488] shadow-sm'
+                        : 'bg-white border-[#E2ECE9] hover:border-[#99F6E4]'
+                    }`}
+                  >
+                    <div className="flex items-center justify-between gap-2">
+                      <span className={`px-2 py-0.5 rounded-md border text-[10px] font-bold ${meta.chip}`}>
+                        {item.letter} • {meta.label}
+                      </span>
+                      <span className="font-mono text-xs font-black text-[#0F766E]">{formatINR(item.baseRateInr)}</span>
+                    </div>
+                    <div className="text-xs sm:text-sm font-extrabold text-[#112A26] leading-snug">{item.title}</div>
+                    <p className="text-[11px] text-[#526B66] line-clamp-2">{item.fixes}</p>
+                    <div className="text-[10px] font-semibold text-emerald-700">● {item.nearbyCount} technicians available</div>
+                  </button>
+                );
+              })
+            )}
           </div>
         </section>
 
@@ -186,7 +206,8 @@ export default function CatalogPage() {
         <aside className="lg:col-span-5 lg:sticky lg:top-20 rounded-3xl bg-white border border-[#99F6E4] p-5 shadow-md space-y-4">
           <div className="border-b border-slate-100 pb-3 space-y-1">
             <span className={`inline-block px-2.5 py-0.5 rounded-md border text-[10px] font-bold ${SECTOR_META[selected.sector].chip}`}>
-              {SECTOR_META[selected.sector].label} • {selected.certification}
+              {SECTOR_META[selected.sector].label}
+              {selected.certification ? ` • ${selected.certification}` : ''}
             </span>
             <h2 className="text-lg font-display font-black text-[#112A26]">{selected.title}</h2>
             <p className="text-xs text-[#526B66]">{selected.fixes}</p>

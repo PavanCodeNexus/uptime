@@ -5,6 +5,10 @@ class KycAndFatigueValidators {
     'HV_ELECTRICIAN',
     'BOILER_OPERATOR',
     'COMMERCIAL_HVAC_GAS',
+    'AUTO_EV_HV',
+    'IND_ELECTRICAL_HV',
+    'IND_BOILER',
+    'ELEC_HVAC_FGAS',
   };
 
   /// DPDP Act 2023 Guard: Prohibits full 12-digit Aadhaar numbers anywhere in payload.

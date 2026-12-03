@@ -172,10 +172,17 @@ void main() {
       expect(KycAndFatigueValidators.containsFullAadhaarNumber('XXXX-XXXX-4829'), false);
     });
 
-    test('Regulated trade HV_ELECTRICIAN rejects Track B (EXPERIENCED_USTAD)', () {
+    test('Regulated trades HV_ELECTRICIAN and AUTO_EV_HV reject Track B (EXPERIENCED_USTAD)', () {
       expect(
         () => KycAndFatigueValidators.validateTradeTrackSelection(
           tradeCode: 'HV_ELECTRICIAN',
+          verificationTrack: 'EXPERIENCED_USTAD',
+        ),
+        throwsArgumentError,
+      );
+      expect(
+        () => KycAndFatigueValidators.validateTradeTrackSelection(
+          tradeCode: 'AUTO_EV_HV',
           verificationTrack: 'EXPERIENCED_USTAD',
         ),
         throwsArgumentError,

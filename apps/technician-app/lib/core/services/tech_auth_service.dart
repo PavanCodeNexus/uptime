@@ -201,44 +201,45 @@ class LiveTechAuthApi implements TechAuthApi {
     final phone = userMap['phone']?.toString() ?? fallbackPhone;
     final id = (userMap['id'] as num?)?.toInt() ?? 201;
 
+    final isNewUser = data['newUser'] == true || data['isNewUser'] == true;
     final profile = TechnicianProfile(
       id: id,
       fullName: fullName,
       phone: phone,
       industryType: industry,
-      verificationLevel: 2,
-      isProvisional: false,
-      provisionalCompletedJobs: 5,
-      verificationStatus: 'VERIFIED',
-      isOnline: true,
-      isAvailable: true,
-      isFatigueRestricted: false,
-      fatigueScore: 28,
-      consecutiveJobsCount: 2,
-      hoursWorkedToday: 4.5,
-      ratingAvg: 4.9,
-      jobsCompleted: 142,
-      todayEarningsInr: 2450,
-      weeklyEarningsInr: 14850,
-      walletBalanceInr: 8420,
-      upiId: '${fullName.toLowerCase().replaceAll(RegExp(r'[^a-z0-9]'), '.')}@okaxis',
-      aadhaarLast4: '4829',
-      livenessVerified: true,
-      upiPennyDropVerified: true,
+      verificationLevel: (userMap['verificationLevel'] as num?)?.toInt() ?? (isNewUser ? 0 : 2),
+      isProvisional: userMap['isProvisional'] == true,
+      provisionalCompletedJobs: (userMap['provisionalCompletedJobs'] as num?)?.toInt() ?? 0,
+      verificationStatus: userMap['verificationStatus']?.toString() ?? (isNewUser ? 'PENDING' : 'VERIFIED'),
+      isOnline: !isNewUser,
+      isAvailable: !isNewUser,
+      isFatigueRestricted: userMap['isFatigueRestricted'] == true,
+      fatigueScore: (userMap['fatigueScore'] as num?)?.toInt() ?? (isNewUser ? 0 : 28),
+      consecutiveJobsCount: (userMap['consecutiveJobsCount'] as num?)?.toInt() ?? 0,
+      hoursWorkedToday: (userMap['hoursWorkedToday'] as num?)?.toDouble() ?? 0.0,
+      ratingAvg: (userMap['ratingAvg'] as num?)?.toDouble() ?? (isNewUser ? 5.0 : 4.9),
+      jobsCompleted: (userMap['jobsCompleted'] as num?)?.toInt() ?? 0,
+      todayEarningsInr: (userMap['todayEarningsInr'] as num?)?.toInt() ?? 0,
+      weeklyEarningsInr: (userMap['weeklyEarningsInr'] as num?)?.toInt() ?? 0,
+      walletBalanceInr: (userMap['walletBalanceInr'] as num?)?.toInt() ?? 0,
+      upiId: userMap['upiId']?.toString() ?? '',
+      aadhaarLast4: userMap['aadhaarLast4']?.toString() ?? '',
+      livenessVerified: userMap['livenessVerified'] == true,
+      upiPennyDropVerified: userMap['upiPennyDropVerified'] == true,
       selectedTradeCode: industry == 'AUTOMOBILE'
           ? 'AUTO_EV_HV'
           : (industry == 'ELECTRONICS' ? 'ELEC_HVAC_FGAS' : 'CNC_SPINDLE_TECH'),
       selectedTrack: 'LICENSED_TRACK_A',
-      mcqPassed: true,
-      videoProofUploaded: true,
-      referenceVerified: true,
+      mcqPassed: !isNewUser,
+      videoProofUploaded: !isNewUser,
+      referenceVerified: !isNewUser,
     );
 
     return TechAuthSessionPayload(
       accessToken: accessToken,
       refreshToken: refreshToken,
       profile: profile,
-      isNewUser: data['newUser'] == true || data['isNewUser'] == true,
+      isNewUser: isNewUser,
     );
   }
 

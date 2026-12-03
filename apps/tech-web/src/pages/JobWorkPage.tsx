@@ -35,7 +35,7 @@ export default function JobWorkPage() {
     }
     const ok = startWorkWithOtp(job!.id, otpInput);
     if (!ok) {
-      setOtpError(`Invalid customer arrival OTP. Ask the plant supervisor (preview OTP: ${job!.arrivalOtp}).`);
+      setOtpError('Invalid customer arrival OTP. Ask the plant owner or site supervisor for the 6-digit gate code.');
     }
   }
 
@@ -171,7 +171,7 @@ export default function JobWorkPage() {
             <div className="flex flex-wrap items-end gap-3">
               <div>
                 <label htmlFor="arrival-otp" className="mb-1 block text-xs font-semibold text-[#112A26]">
-                  Customer Arrival OTP <span className="font-mono text-[#526B66]">(Preview: {job.arrivalOtp})</span>
+                  Customer Arrival OTP
                 </label>
                 <input
                   id="arrival-otp"
@@ -180,7 +180,7 @@ export default function JobWorkPage() {
                   maxLength={6}
                   value={otpInput}
                   onChange={(e) => setOtpInput(e.target.value.replace(/\D/g, '').slice(0, 6))}
-                  placeholder={job.arrivalOtp}
+                  placeholder="6-digit gate code"
                   className="w-48 rounded-xl border border-[#E2ECE9] bg-[#F7FAF9] px-3.5 py-2.5 font-mono text-base font-bold tracking-[0.25em] text-[#112A26] outline-none focus:border-[#0D9488] focus:bg-white"
                 />
               </div>

@@ -1,6 +1,8 @@
 package com.uptime.modules.admin.controller;
 
 import com.uptime.common.constants.ApiRoutes;
+import com.uptime.common.constants.ErrorCodes;
+import com.uptime.common.exceptions.UnauthorizedException;
 import com.uptime.common.response.ApiResponse;
 import com.uptime.modules.admin.service.AdminService;
 import com.uptime.modules.technician.entity.Technician;
@@ -9,6 +11,7 @@ import com.uptime.security.CurrentUser;
 import com.uptime.security.CustomUserDetails;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.ResponseEntity;
+import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.*;
 
 import java.util.List;
@@ -34,31 +37,35 @@ public class AdminController {
     }
 
     @GetMapping("/dashboard")
+    @PreAuthorize("hasAnyRole('ADMIN', 'SUPER_ADMIN')")
     public ResponseEntity<ApiResponse<Map<String, Object>>> dashboard() {
         return ResponseEntity.ok(ApiResponse.success(adminService.getDashboardMetrics()));
     }
 
     @GetMapping("/technicians/pending-kyc")
+    @PreAuthorize("hasAnyRole('ADMIN', 'SUPER_ADMIN')")
     public ResponseEntity<ApiResponse<List<TechnicianDocument>>> getPendingKyc() {
         return ResponseEntity.ok(ApiResponse.success(adminService.getPendingKycDocuments()));
     }
 
     @GetMapping("/technicians/{id}/documents/{docId}/view-url")
+    @PreAuthorize("hasAnyRole('ADMIN', 'SUPER_ADMIN')")
     public ResponseEntity<ApiResponse<Map<String, Object>>> getDocumentSignedViewUrl(
             @CurrentUser CustomUserDetails currentUser,
             @PathVariable Long id,
             @PathVariable Long docId) {
-        Long actorId = currentUser != null ? currentUser.getId() : 1L;
+        Long actorId = requireAdminId(currentUser);
         return ResponseEntity.ok(ApiResponse.success(adminService.generateSignedDocumentViewUrl(actorId, id, docId)));
     }
 
     @PutMapping("/technicians/{id}/documents/{docId}/review")
+    @PreAuthorize("hasAnyRole('ADMIN', 'SUPER_ADMIN')")
     public ResponseEntity<ApiResponse<TechnicianDocument>> reviewDocument(
             @CurrentUser CustomUserDetails currentUser,
             @PathVariable Long id,
             @PathVariable Long docId,
             @RequestBody Map<String, String> body) {
-        Long actorId = currentUser != null ? currentUser.getId() : 1L;
+        Long actorId = requireAdminId(currentUser);
         return ResponseEntity.ok(ApiResponse.success(adminService.reviewDocument(
                 actorId, id, docId,
                 body.getOrDefault("status", "VERIFIED"),
@@ -67,11 +74,12 @@ public class AdminController {
     }
 
     @PutMapping("/technicians/{id}/verify")
+    @PreAuthorize("hasAnyRole('ADMIN', 'SUPER_ADMIN')")
     public ResponseEntity<ApiResponse<Technician>> verifyTechnician(
             @CurrentUser CustomUserDetails currentUser,
             @PathVariable Long id,
             @RequestBody Map<String, Object> body) {
-        Long actorId = currentUser != null ? currentUser.getId() : 1L;
+        Long actorId = requireAdminId(currentUser);
         int level = ((Number) body.getOrDefault("verificationLevel", 2)).intValue();
         String status = (String) body.getOrDefault("verificationStatus", "VERIFIED");
         String reason = (String) body.get("reason");
@@ -79,10 +87,18 @@ public class AdminController {
     }
 
     @PutMapping("/technicians/{id}/graduate-provisional")
+    @PreAuthorize("hasAnyRole('ADMIN', 'SUPER_ADMIN')")
     public ResponseEntity<ApiResponse<Technician>> graduateProvisional(
             @CurrentUser CustomUserDetails currentUser,
             @PathVariable Long id) {
-        Long actorId = currentUser != null ? currentUser.getId() : 1L;
+        Long actorId = requireAdminId(currentUser);
         return ResponseEntity.ok(ApiResponse.success(adminService.graduateProvisional(actorId, id)));
+    }
+
+    private Long requireAdminId(CustomUserDetails currentUser) {
+        if (currentUser == null || currentUser.getId() == null) {
+            throw new UnauthorizedException(ErrorCodes.AUTH_INVALID_TOKEN, "Authenticated admin session required");
+        }
+        return currentUser.getId();
     }
 }

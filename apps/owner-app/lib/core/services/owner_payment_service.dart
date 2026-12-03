@@ -93,6 +93,12 @@ class LiveOwnerPaymentService implements OwnerPaymentService {
 
     final isRealRazorpayOrder = !orderId.startsWith('order_test_') && keyId.startsWith('rzp_') && !kIsWeb;
 
+    if (!isRealRazorpayOrder && AppConfig.isProd) {
+      throw const PaymentFlowException(
+        'Live Razorpay payment gateway is temporarily unavailable. Please retry in a moment.',
+      );
+    }
+
     String paymentId = 'pay_test_${orderId.substring(orderId.length > 8 ? orderId.length - 8 : 0)}';
     String signature = 'sig_verified';
 
@@ -168,7 +174,13 @@ class LiveOwnerPaymentService implements OwnerPaymentService {
     });
 
     razorpay.on(Razorpay.EVENT_EXTERNAL_WALLET, (ExternalWalletResponse response) {
-      // External wallet selected; Razorpay handles return via success/error callbacks
+      cleanup();
+      if (!completer.isCompleted) {
+        final name = response.walletName ?? 'external wallet';
+        completer.completeError(
+          PaymentFlowException('Selected $name. Please complete checkout via UPI, Card, or NetBanking inside Razorpay.'),
+        );
+      }
     });
 
     final cleanPhone = user.phone.replaceAll(RegExp(r'[^0-9]'), '');
@@ -199,7 +211,13 @@ class LiveOwnerPaymentService implements OwnerPaymentService {
       throw PaymentFlowException('Unable to open Razorpay Checkout: $e');
     }
 
-    return completer.future;
+    return completer.future.timeout(
+      const Duration(minutes: 3),
+      onTimeout: () {
+        cleanup();
+        throw const PaymentFlowException('Payment session timed out. Please retry if no amount was debited.');
+      },
+    );
   }
 
   String _extractError(dynamic body, String fallback) {

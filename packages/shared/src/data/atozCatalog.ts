@@ -3915,6 +3915,16 @@ export interface ScoredTechnician extends DemoTechnician {
   skillPoints: number;
 }
 
+function round2(v: number): number {
+  return Math.round(v * 100) / 100;
+}
+
+function matchesKeywordToken(haystack: string, keyword: string): boolean {
+  const escaped = keyword.trim().replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+  if (!escaped) return false;
+  return new RegExp(`\\b${escaped}\\b`, 'i').test(haystack);
+}
+
 /**
  * Mirrors Spring Boot `ScoringEngine.java` exact domain-adaptive weights:
  * - INDUSTRIAL:  40% Distance / 60% Skill & Certification
@@ -3926,6 +3936,7 @@ export function computeDomainMatchScore(
   sector: CatalogSector,
   hasExactSkill: boolean,
   maxRadiusKm = 15,
+  hasCertifiedSkill = false,
 ): DomainScoreBreakdown {
   let distanceWeight = 40;
   let skillWeight = 60;
@@ -3942,17 +3953,20 @@ export function computeDomainMatchScore(
   }
 
   const distRatio = Math.max(0, 1 - tech.distanceKm / maxRadiusKm);
-  const distancePoints = Math.round(distRatio * distanceWeight * 10) / 10;
+  const distancePoints = round2(distRatio * distanceWeight);
 
   let rawSkill = hasExactSkill ? 0.75 * skillWeight : (25 / 60) * skillWeight;
-  if (tech.verificationLevel >= 3 || hasExactSkill) {
+  if (hasCertifiedSkill || tech.verificationLevel >= 3) {
     rawSkill += 0.25 * skillWeight;
   }
-  const skillPoints = Math.round(rawSkill * 10) / 10;
+  const skillPoints = round2(rawSkill);
 
   const ratingBonus = Math.max(0, (tech.rating - 3.5) * 4);
   const expBonus = Math.min(5, tech.experienceYears * 0.5);
-  const totalScore = Math.round(Math.min(100, Math.max(1, distancePoints + skillPoints + ratingBonus + expBonus)) * 10) / 10;
+  const responseBonus = tech.etaMinutes <= 25 ? 4 : 1;
+  const totalScore = round2(
+    Math.min(100, Math.max(1, distancePoints + skillPoints + ratingBonus + expBonus + responseBonus)),
+  );
 
   return {
     totalScore,
@@ -3966,14 +3980,14 @@ export function computeDomainMatchScore(
 }
 
 export function matchTechniciansForSpecialty(item: AtoZSpecialty, maxResults = 4): ScoredTechnician[] {
-  const hay = `${item.title} ${item.fixes} ${item.skills} ${item.tag}`.toLowerCase();
+  const hay = `${item.title} ${item.fixes} ${item.skills} ${item.tag.replace(/_/g, ' ')}`.toLowerCase();
   const sectorTechs = DEMO_TECHNICIANS.filter((t) => t.sector === item.sector);
   return [...sectorTechs]
     .map((tech) => {
-      const keywordHits = tech.keywords.filter((kw) => hay.includes(kw)).length;
+      const keywordHits = tech.keywords.filter((kw) => matchesKeywordToken(hay, kw)).length;
       const hasExactSkill = keywordHits > 0;
-      const breakdown = computeDomainMatchScore(tech, item.sector, hasExactSkill);
-      // Small tie-breaker for multiple keyword hits within the same exact-skill band
+      const hasCertifiedSkill = hasExactSkill && tech.verificationLevel >= 3;
+      const breakdown = computeDomainMatchScore(tech, item.sector, hasExactSkill, 15, hasCertifiedSkill);
       const sortKey = breakdown.totalScore + Math.min(4, keywordHits * 0.8);
       return {
         tech: {
@@ -3986,7 +4000,7 @@ export function matchTechniciansForSpecialty(item: AtoZSpecialty, maxResults = 4
         sortKey,
       };
     })
-    .sort((a, b) => b.sortKey - a.sortKey || a.tech.distanceKm - b.tech.distanceKm)
+    .sort((a, b) => b.sortKey - a.sortKey || a.tech.distanceKm - b.tech.distanceKm || a.tech.id - b.tech.id)
     .slice(0, maxResults)
     .map((entry) => entry.tech);
 }

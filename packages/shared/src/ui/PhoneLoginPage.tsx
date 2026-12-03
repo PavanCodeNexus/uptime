@@ -378,20 +378,22 @@ export function PhoneLoginPage({
               )}
             </div>
 
-            {/* Bottom: Instant Interactive Demo Preview + Signup Link */}
+            {/* Bottom: Instant Interactive Demo Preview (Dev Only) + Signup Link */}
             <div className="pt-5 mt-5 border-t border-slate-100 space-y-3">
-              <button
-                type="button"
-                onClick={() => session.enterDemo()}
-                className={`w-full py-3 rounded-2xl border-2 font-display font-extrabold text-xs flex items-center justify-center gap-2 transition-all ${
-                  isTech
-                    ? 'border-orange-200 bg-orange-50/70 hover:bg-orange-100 text-orange-800'
-                    : 'border-emerald-200 bg-emerald-50/70 hover:bg-emerald-100 text-emerald-800'
-                }`}
-              >
-                <i className="fa-solid fa-rocket" aria-hidden="true"></i>
-                <span>{isTech ? `Enter Live Demo Specialist Cockpit (${demoTier} • All 28 Screens)` : 'Enter Live Demo Owner Dashboard (All 44 Screens)'}</span>
-              </button>
+              {import.meta.env.DEV && (
+                <button
+                  type="button"
+                  onClick={() => session.enterDemo()}
+                  className={`w-full py-3 rounded-2xl border-2 font-display font-extrabold text-xs flex items-center justify-center gap-2 transition-all ${
+                    isTech
+                      ? 'border-orange-200 bg-orange-50/70 hover:bg-orange-100 text-orange-800'
+                      : 'border-emerald-200 bg-emerald-50/70 hover:bg-emerald-100 text-emerald-800'
+                  }`}
+                >
+                  <i className="fa-solid fa-rocket" aria-hidden="true"></i>
+                  <span>{isTech ? `Enter Live Demo Specialist Cockpit (${demoTier} • All 28 Screens)` : 'Enter Live Demo Owner Dashboard (All 44 Screens)'}</span>
+                </button>
+              )}
 
               <div className="flex items-center justify-between text-xs text-slate-500">
                 <span>{isTech ? 'New industrial specialist?' : 'New factory plant or fleet?'}</span>

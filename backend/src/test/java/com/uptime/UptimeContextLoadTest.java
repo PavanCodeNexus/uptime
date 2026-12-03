@@ -61,8 +61,10 @@ class UptimeContextLoadTest {
 
     @Test
     void blindMutualRatingAndWarrantyAndFitmentEndpointsWork() {
-        // 1. Technician submits blind rating (T38) -> sealed until Owner submits
-        var techRes = ratingController.submitBlindMutualRating(Map.of(
+        // 1. Technician submits blind rating (T38) -> sealed until Owner submits (stars hidden!)
+        var techUser = com.uptime.security.CustomUserDetails.builder()
+                .id(201L).subject("201").role("TECHNICIAN").industry("INDUSTRIAL").tokenType("ACCESS").permissions(List.of()).build();
+        var techRes = ratingController.submitBlindMutualRating(techUser, Map.of(
                 "jobId", 901L,
                 "role", "TECHNICIAN",
                 "stars", 5,
@@ -70,15 +72,20 @@ class UptimeContextLoadTest {
         ));
         assertNotNull(techRes.getBody());
         assertFalse((Boolean) techRes.getBody().getData().get("isRevealed"));
+        assertNull(techRes.getBody().getData().get("techStars"));
 
         // 2. Owner submits blind rating (S21) -> both revealed!
-        var ownerRes = ratingController.submitBlindMutualRating(Map.of(
+        var ownerUser = com.uptime.security.CustomUserDetails.builder()
+                .id(101L).subject("101").role("OWNER").industry("INDUSTRIAL").tokenType("ACCESS").permissions(List.of()).build();
+        var ownerRes = ratingController.submitBlindMutualRating(ownerUser, Map.of(
                 "jobId", 901L,
                 "role", "OWNER",
                 "stars", 5
         ));
         assertNotNull(ownerRes.getBody());
         assertTrue((Boolean) ownerRes.getBody().getData().get("isRevealed"));
+        assertEquals(5, ownerRes.getBody().getData().get("techStars"));
+        assertEquals(5, ownerRes.getBody().getData().get("ownerStars"));
 
         // 3. Warranty Revisit & FFT Dispute Desk (T40) + Insurance Claim (S32)
         var warrantyRes = insuranceController.listWarrantyRevisits();

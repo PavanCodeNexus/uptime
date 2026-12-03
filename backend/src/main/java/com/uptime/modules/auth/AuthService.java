@@ -1,6 +1,7 @@
 package com.uptime.modules.auth;
 
 import com.uptime.common.constants.ErrorCodes;
+import com.uptime.common.exceptions.BusinessRuleException;
 import com.uptime.common.exceptions.UnauthorizedException;
 import com.uptime.common.exceptions.ValidationException;
 import com.uptime.common.utils.DateUtils;
@@ -16,10 +17,13 @@ import com.uptime.modules.user.dto.UserDTO;
 import com.uptime.security.JwtTokenProvider;
 import com.uptime.security.UpstashRedisStore;
 import lombok.RequiredArgsConstructor;
+import org.springframework.beans.factory.annotation.Value;
+import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.time.Instant;
+import java.util.Set;
 import java.util.UUID;
 
 @Service
@@ -27,7 +31,10 @@ import java.util.UUID;
 public class AuthService {
 
     private static final String REFRESH_PREFIX = "uptime:refresh:";
-    private static final long REFRESH_TTL_SECONDS = 7L * 24 * 60 * 60;
+    private static final Set<String> ALLOWED_CONSUMER_ROLES = Set.of("OWNER", "TECHNICIAN");
+
+    @Value("${uptime.jwt.refresh-ttl-days:30}")
+    private long refreshTtlDays = 30L;
 
     private final OTPService otpService;
     private final UserRepository userRepository;
@@ -42,6 +49,7 @@ public class AuthService {
 
     @Transactional
     public AuthResponse verifyOtp(OTPVerifyRequest req) {
+        String role = normalizeConsumerRole(req.getUserType());
         String phone = PhoneUtils.normalizePhone(req.getPhone());
         otpService.verifyOTP(phone, req.getOtp());
 
@@ -49,7 +57,6 @@ public class AuthService {
         User user = userRepository.findByPhone(phone).orElse(null);
         if (user == null) {
             isNew = true;
-            String role = req.getUserType() != null ? req.getUserType().toUpperCase() : "OWNER";
             user = User.builder()
                     .fullName("UPTIME User " + phone.substring(phone.length() - 4))
                     .phone(phone)
@@ -82,16 +89,26 @@ public class AuthService {
         if (req.getDateOfBirth() != null && !DateUtils.isAdult(req.getDateOfBirth())) {
             throw new ValidationException(ErrorCodes.KYC_UNDERAGE, "User must be 18 years or older");
         }
+        String role = normalizeConsumerRole(req.getUserType());
         String phone = PhoneUtils.normalizePhone(req.getPhone());
         otpService.verifyOTP(phone, req.getOtp());
 
-        String role = req.getUserType() != null ? req.getUserType().toUpperCase() : "OWNER";
-        User user = userRepository.findByPhone(phone).orElseGet(User::new);
+        User existing = userRepository.findByPhone(phone).orElse(null);
+        if (existing != null && existing.getUserType() != null && !existing.getUserType().equalsIgnoreCase(role)) {
+            throw new BusinessRuleException(
+                    ErrorCodes.VALIDATION_ERROR,
+                    "Phone number is already registered with role " + existing.getUserType(),
+                    HttpStatus.CONFLICT);
+        }
+
+        User user = existing != null ? existing : new User();
         user.setPhone(phone);
         user.setFullName(req.getFullName().trim());
         user.setEmail(req.getEmail());
         user.setPhoneVerified(true);
-        user.setUserType(role);
+        if (existing == null) {
+            user.setUserType(role);
+        }
         user.setIndustryPreference(req.getIndustryPreference() != null ? req.getIndustryPreference() : "INDUSTRIAL");
         user.setDateOfBirth(req.getDateOfBirth());
         if (user.getReferralCode() == null) {
@@ -100,12 +117,25 @@ public class AuthService {
         user.setLastLoginAt(Instant.now());
         user = userRepository.save(user);
 
-        if ("TECHNICIAN".equals(role)) {
+        if ("TECHNICIAN".equals(user.getUserType())) {
             ensureTechnicianRecord(user);
         }
 
         emailService.sendLoginEmail(user.getEmail(), user.getFullName(), user.getUserType());
-        return issueTokens(user, true);
+        return issueTokens(user, existing == null);
+    }
+
+    public static String normalizeConsumerRole(String requestedRole) {
+        if (requestedRole == null || requestedRole.isBlank()) {
+            return "OWNER";
+        }
+        String upper = requestedRole.trim().toUpperCase();
+        if (!ALLOWED_CONSUMER_ROLES.contains(upper)) {
+            throw new ValidationException(
+                    ErrorCodes.VALIDATION_ERROR,
+                    "Invalid userType '" + requestedRole + "'. Only OWNER or TECHNICIAN registration is allowed.");
+        }
+        return upper;
     }
 
     @Transactional(readOnly = true)
@@ -160,7 +190,8 @@ public class AuthService {
         String accessToken = jwtTokenProvider.generateConsumerAccessToken(
                 user.getId(), user.getUserType(), user.getIndustryPreference());
         String refreshToken = UUID.randomUUID().toString();
-        redisStore.setEx(REFRESH_PREFIX + refreshToken, String.valueOf(user.getId()), REFRESH_TTL_SECONDS);
+        long refreshTtlSeconds = Math.max(1L, refreshTtlDays) * 24L * 60L * 60L;
+        redisStore.setEx(REFRESH_PREFIX + refreshToken, String.valueOf(user.getId()), refreshTtlSeconds);
 
         return AuthResponse.builder()
                 .accessToken(accessToken)

@@ -132,13 +132,20 @@ public class CallSessionService {
         if (role != null && role.toUpperCase().contains("ADMIN")) {
             return;
         }
-        if (jobRepository == null || !safeJob.matches("^\\d+$")) {
+        if (jobRepository == null) {
             return;
+        }
+        if (!safeJob.matches("^\\d+$")) {
+            throw new UnauthorizedException(
+                    ErrorCodes.AUTH_FORBIDDEN,
+                    "A valid numeric job ID is required to access a call channel");
         }
         long numericJobId = Long.parseLong(safeJob);
         Job job = jobRepository.findById(numericJobId).orElse(null);
         if (job == null) {
-            return;
+            throw new UnauthorizedException(
+                    ErrorCodes.AUTH_FORBIDDEN,
+                    "Call channel job does not exist or is not accessible");
         }
         boolean isOwner = userId != null && userId.equals(job.getOwnerId());
         boolean isAssignedTech = false;

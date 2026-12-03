@@ -22,11 +22,28 @@ function parseDsn(dsn: string): ParsedDsn | null {
   }
 }
 
+function scrubPii(input: string): string {
+  return input
+    .replace(/eyJ[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+/g, '[JWT_REDACTED]')
+    .replace(/\b(?:\+?91[\s-]?)?[6-9]\d{9}\b/g, '[PHONE_REDACTED]')
+    .replace(/\b\d{4}[\s-]?\d{4}[\s-]?\d{4}\b/g, '[AADHAAR_REDACTED]');
+}
+
+function generateEventId(): string {
+  if (typeof crypto !== 'undefined' && crypto.randomUUID) {
+    return crypto.randomUUID().replace(/-/g, '');
+  }
+  const hex = `${Date.now().toString(16)}${Math.random().toString(16).slice(2)}`.replace(/[^0-9a-f]/gi, '');
+  return hex.padEnd(32, '0').slice(0, 32);
+}
+
 export function captureSentryException(error: unknown, tags?: Record<string, string>): void {
   if (!activeDsn || typeof fetch === 'undefined') return;
   const err = error instanceof Error ? error : new Error(typeof error === 'string' ? error : 'Unknown web error');
+  const cleanUrl =
+    typeof window !== 'undefined' ? `${window.location.origin}${window.location.pathname}` : undefined;
   const payload = {
-    event_id: crypto.randomUUID ? crypto.randomUUID().replace(/-/g, '') : `${Date.now()}`,
+    event_id: generateEventId(),
     timestamp: new Date().toISOString(),
     platform: 'javascript',
     level: 'error',
@@ -38,16 +55,16 @@ export function captureSentryException(error: unknown, tags?: Record<string, str
       values: [
         {
           type: err.name || 'Error',
-          value: err.message || 'Unhandled exception',
+          value: scrubPii(err.message || 'Unhandled exception'),
         },
       ],
     },
-    request: typeof window !== 'undefined' ? { url: window.location.href } : undefined,
+    request: cleanUrl ? { url: cleanUrl } : undefined,
   };
 
   void fetch(activeDsn.storeUrl, {
     method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
+    headers: { 'Content-Type': 'text/plain;charset=UTF-8' },
     body: JSON.stringify(payload),
     keepalive: true,
   }).catch(() => {

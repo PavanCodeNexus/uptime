@@ -29,7 +29,7 @@ export default function SignupPage() {
     const cleanPhone = normalizeIndianMobile(phone);
     updateProfile({
       companyName: company.trim(),
-      gstin: gstin.trim().toUpperCase() || '29AAACA1234A1Z5',
+      gstin: gstin.trim().toUpperCase(),
       coordinatorName: coordinator.trim() || company.trim(),
       emergencyPhone: `+91 ${cleanPhone}`,
       ...(email.trim() ? { email: email.trim() } : {}),
@@ -142,11 +142,11 @@ export default function SignupPage() {
             />
             <span className="leading-relaxed">
               I agree to the{' '}
-              <Link to="/terms" target="_blank" className="font-bold text-[#0F766E] underline hover:text-[#0D9488]">
+              <Link to="/terms" target="_blank" rel="noopener noreferrer" className="font-bold text-[#0F766E] underline hover:text-[#0D9488]">
                 UPTIME Terms &amp; Conditions
               </Link>{' '}
               and{' '}
-              <Link to="/privacy" target="_blank" className="font-bold text-[#0F766E] underline hover:text-[#0D9488]">
+              <Link to="/privacy" target="_blank" rel="noopener noreferrer" className="font-bold text-[#0F766E] underline hover:text-[#0D9488]">
                 Privacy Policy
               </Link>{' '}
               (including 100% Razorpay Escrow Protection, 18% GST ITC invoicing &amp; DPDP Act 2023 compliance).

@@ -581,7 +581,10 @@ class _TechRootScreenState extends ConsumerState<TechRootScreen> {
                               borderRadius: BorderRadius.circular(10),
                               onTap: () => setState(() {
                                 _isRegisterMode = false;
+                                _otpSent = false;
+                                _otpCtrl.clear();
                                 _authError = null;
+                                _authInfo = null;
                               }),
                               child: Container(
                                 padding: const EdgeInsets.symmetric(vertical: 10),
@@ -604,7 +607,10 @@ class _TechRootScreenState extends ConsumerState<TechRootScreen> {
                               borderRadius: BorderRadius.circular(10),
                               onTap: () => setState(() {
                                 _isRegisterMode = true;
+                                _otpSent = false;
+                                _otpCtrl.clear();
                                 _authError = null;
+                                _authInfo = null;
                               }),
                               child: Container(
                                 padding: const EdgeInsets.symmetric(vertical: 10),
@@ -1319,7 +1325,8 @@ class _TechRootScreenState extends ConsumerState<TechRootScreen> {
                   keyboardType: TextInputType.number,
                   maxLength: 6,
                   decoration: InputDecoration(
-                    labelText: 'Customer Arrival OTP (Demo gate OTP: ${active.arrivalOtp})',
+                    labelText: 'Customer Arrival OTP',
+                    hintText: 'Ask plant owner for 6-digit gate code',
                     counterText: '',
                     errorText: _otpWorkError,
                   ),
@@ -1667,6 +1674,18 @@ class _TechRootScreenState extends ConsumerState<TechRootScreen> {
             ),
             onPressed: () async {
               await ref.read(technicianStateProvider.notifier).logout();
+              if (!mounted) return;
+              setState(() {
+                _acceptedTerms = false;
+                _otpSent = false;
+                _isRegisterMode = false;
+                _authError = null;
+                _authInfo = null;
+                _phoneCtrl.clear();
+                _otpCtrl.clear();
+                _regNameCtrl.clear();
+                _tabIndex = 0;
+              });
             },
             icon: const Icon(Icons.logout_rounded, size: 18),
             label: const Text('Sign Out'),

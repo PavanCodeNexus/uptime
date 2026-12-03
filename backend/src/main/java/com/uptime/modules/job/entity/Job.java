@@ -1,5 +1,6 @@
 package com.uptime.modules.job.entity;
 
+import com.fasterxml.jackson.annotation.JsonIgnore;
 import jakarta.persistence.*;
 import lombok.*;
 import org.hibernate.annotations.CreationTimestamp;
@@ -111,6 +112,7 @@ public class Job {
     @Column(name = "completed_at")
     private Instant completedAt;
 
+    @JsonIgnore
     @Column(name = "arrival_otp", length = 255)
     private String arrivalOtp;
 

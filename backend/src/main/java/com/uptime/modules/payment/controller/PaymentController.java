@@ -1,6 +1,8 @@
 package com.uptime.modules.payment.controller;
 
 import com.uptime.common.constants.ApiRoutes;
+import com.uptime.common.constants.ErrorCodes;
+import com.uptime.common.exceptions.ValidationException;
 import com.uptime.common.response.ApiResponse;
 import com.uptime.modules.payment.entity.Invoice;
 import com.uptime.modules.payment.entity.Payment;
@@ -31,18 +33,30 @@ public class PaymentController {
             @CurrentUser CustomUserDetails currentUser,
             @RequestBody Map<String, Object> body) {
         Long jobId = body.get("jobId") instanceof Number n ? n.longValue() : null;
-        BigDecimal amount = new BigDecimal(body.getOrDefault("amount", "1000.00").toString());
+        BigDecimal amount;
+        try {
+            Object rawAmount = body.get("amount");
+            if (rawAmount == null || rawAmount.toString().isBlank()) {
+                throw new ValidationException(ErrorCodes.VALIDATION_ERROR, "Payment amount is required");
+            }
+            amount = new BigDecimal(rawAmount.toString().trim());
+        } catch (NumberFormatException ex) {
+            throw new ValidationException(ErrorCodes.VALIDATION_ERROR, "Invalid payment amount format");
+        }
         String purpose = body.get("purpose") != null ? body.get("purpose").toString() : "JOB_ESCROW";
         return ResponseEntity.ok(ApiResponse.success(
                 paymentService.createOrder(currentUser.getId(), jobId, amount, purpose)));
     }
 
     @PostMapping("/verify")
-    public ResponseEntity<ApiResponse<Payment>> verifyPayment(@RequestBody Map<String, String> body) {
+    public ResponseEntity<ApiResponse<Payment>> verifyPayment(
+            @CurrentUser CustomUserDetails currentUser,
+            @RequestBody Map<String, String> body) {
         return ResponseEntity.ok(ApiResponse.success(paymentService.verifyPayment(
+                currentUser.getId(),
                 body.get("razorpayOrderId"),
-                body.getOrDefault("razorpayPaymentId", "pay_test_123"),
-                body.getOrDefault("razorpaySignature", "sig_verified")
+                body.get("razorpayPaymentId"),
+                body.get("razorpaySignature")
         )));
     }
 
@@ -58,6 +72,6 @@ public class PaymentController {
             @PathVariable Long jobId,
             @CurrentUser CustomUserDetails currentUser) {
         return ResponseEntity.ok(ApiResponse.success(
-                paymentService.getOrCreateInvoice(jobId, currentUser.getId(), currentUser.getId(), new BigDecimal("1000.00"))));
+                paymentService.getOrCreateInvoiceForJob(jobId, currentUser.getId(), currentUser.getRole())));
     }
 }

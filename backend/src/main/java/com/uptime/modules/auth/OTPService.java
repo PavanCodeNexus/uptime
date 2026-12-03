@@ -19,6 +19,8 @@ public class OTPService {
 
     private static final String OTP_PREFIX = "uptime:otp:";
     private static final String LOCKOUT_PREFIX = "uptime:lockout:";
+    private static final String COOLDOWN_PREFIX = "uptime:otp:cooldown:";
+    private static final long OTP_COOLDOWN_SECONDS = 30L;
 
     private final OtpProvider otpProvider;
     private final PasswordEncoder passwordEncoder;
@@ -41,11 +43,18 @@ public class OTPService {
             throw new ValidationException(ErrorCodes.VALIDATION_ERROR, "Invalid Indian mobile number format");
         }
         checkLockout(phone);
+        if (redisStore.get(COOLDOWN_PREFIX + phone) != null) {
+            throw new BusinessRuleException(
+                    ErrorCodes.VALIDATION_ERROR,
+                    "Please wait 30 seconds before requesting another OTP.",
+                    org.springframework.http.HttpStatus.TOO_MANY_REQUESTS);
+        }
 
         String plainOtp = otpProvider.generateAndSendOtp(phone, purpose != null ? purpose : "LOGIN");
         String hash = passwordEncoder.encode(plainOtp);
         Instant expiresAt = Instant.now().plusSeconds(AppConstants.OTP_TTL_SECONDS);
         redisStore.setEx(OTP_PREFIX + phone, encodeRecord(hash, 0, expiresAt), AppConstants.OTP_TTL_SECONDS);
+        redisStore.setEx(COOLDOWN_PREFIX + phone, "1", OTP_COOLDOWN_SECONDS);
     }
 
     public boolean verifyOTP(String rawPhone, String enteredOtp) {
@@ -73,8 +82,11 @@ public class OTPService {
             throw new UnauthorizedException(ErrorCodes.AUTH_INVALID_OTP, "Invalid OTP code");
         }
 
-        // Single-use: delete immediately upon verification
-        redisStore.delete(OTP_PREFIX + phone);
+        // Single-use atomic consumption: prevent concurrent OTP replay
+        String consumed = redisStore.getAndDelete(OTP_PREFIX + phone);
+        if (consumed == null) {
+            throw new UnauthorizedException(ErrorCodes.AUTH_OTP_EXPIRED, "OTP has already been used or expired");
+        }
         return true;
     }
 

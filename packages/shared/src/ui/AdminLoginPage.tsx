@@ -214,14 +214,16 @@ export function AdminLoginPage({ homePath = '/', showDevHint }: { homePath?: str
               </div>
 
               <div className="space-y-2.5 pt-4 mt-4 border-t border-slate-100">
-                <button
-                  type="button"
-                  onClick={() => session.enterDemo()}
-                  className="w-full py-3 rounded-2xl border-2 border-indigo-200 bg-indigo-50/70 hover:bg-indigo-100 text-indigo-800 font-display font-extrabold text-xs flex items-center justify-center gap-2 transition-all"
-                >
-                  <i className="fa-solid fa-satellite-dish" aria-hidden="true"></i>
-                  <span>Launch Live NOC Demo Command Console (All 24 Screens)</span>
-                </button>
+                {import.meta.env.DEV && (
+                  <button
+                    type="button"
+                    onClick={() => session.enterDemo()}
+                    className="w-full py-3 rounded-2xl border-2 border-indigo-200 bg-indigo-50/70 hover:bg-indigo-100 text-indigo-800 font-display font-extrabold text-xs flex items-center justify-center gap-2 transition-all"
+                  >
+                    <i className="fa-solid fa-satellite-dish" aria-hidden="true"></i>
+                    <span>Launch Live NOC Demo Command Console (All 24 Screens)</span>
+                  </button>
+                )}
                 <div className="text-[11px] text-center text-slate-400 font-mono">POST /api/v1/admin/auth/login → 200 OK (TEMP_2FA)</div>
               </div>
             </div>

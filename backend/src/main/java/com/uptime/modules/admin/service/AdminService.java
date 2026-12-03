@@ -16,22 +16,32 @@ import com.uptime.modules.technician.repository.TechnicianKycAuditLogRepository;
 import com.uptime.modules.technician.repository.TechnicianRepository;
 import com.uptime.modules.user.UserRepository;
 import com.uptime.security.JwtTokenProvider;
+import com.uptime.security.UpstashRedisStore;
 import io.jsonwebtoken.Claims;
 import jakarta.annotation.PostConstruct;
 import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
+import org.springframework.beans.factory.annotation.Value;
+import org.springframework.core.env.Environment;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import javax.crypto.Mac;
+import javax.crypto.spec.SecretKeySpec;
+import java.nio.ByteBuffer;
+import java.nio.charset.StandardCharsets;
 import java.time.Instant;
 import java.time.temporal.ChronoUnit;
+import java.util.Arrays;
+import java.util.HexFormat;
 import java.util.List;
 import java.util.Map;
-import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
 
 @Service
 @RequiredArgsConstructor
+@Slf4j
 public class AdminService {
 
     private final AdminUserRepository adminUserRepository;
@@ -42,6 +52,18 @@ public class AdminService {
     private final JobRepository jobRepository;
     private final PasswordEncoder passwordEncoder;
     private final JwtTokenProvider jwtTokenProvider;
+    private final UpstashRedisStore redisStore;
+    private final Environment environment;
+
+    @Value("${uptime.security.kyc-signing-secret:uptime-kyc-signed-url-secret-key-2026}")
+    private String kycSigningSecret = "uptime-kyc-signed-url-secret-key-2026";
+
+    @Value("${uptime.security.admin-bootstrap-password:}")
+    private String bootstrapAdminPassword = "";
+
+    private static final String USED_2FA_PREFIX = "uptime:admin:2fa:used:";
+    private static final String TWOFA_FAIL_PREFIX = "uptime:admin:2fa:fail:";
+    private static final String TWOFA_LOCK_PREFIX = "uptime:admin:2fa:lock:";
 
     private final Map<String, Integer> failedAttempts = new ConcurrentHashMap<>();
     private final Map<String, Instant> lockoutUntil = new ConcurrentHashMap<>();
@@ -49,13 +71,31 @@ public class AdminService {
     private static final String LEGACY_V17_PLACEHOLDER_HASH =
             "$2a$12$R9h/cIPz0gi.URNNX3kh2OPST9/PgBkqquzi.Ss7KIUgO2t0jWMUW";
 
+    private boolean isProdProfile() {
+        if (environment == null) {
+            return false;
+        }
+        return Arrays.stream(environment.getActiveProfiles())
+                .anyMatch(p -> "prod".equalsIgnoreCase(p) || "production".equalsIgnoreCase(p));
+    }
+
     @PostConstruct
     public void seedDefaultAdmin() {
+        boolean isProd = isProdProfile();
+        String seedPassword = (bootstrapAdminPassword != null && !bootstrapAdminPassword.isBlank())
+                ? bootstrapAdminPassword
+                : (isProd ? null : "UptimeAdmin@2026");
+
+        if (isProd && seedPassword == null) {
+            log.info("[ADMIN] Skipping default admin credential seeding in production profile (ADMIN_BOOTSTRAP_PASSWORD not set).");
+            return;
+        }
+
         var existing = adminUserRepository.findByEmailIgnoreCase("admin@uptime.in");
         if (existing.isEmpty()) {
             AdminUser defaultAdmin = AdminUser.builder()
                     .email("admin@uptime.in")
-                    .passwordHash(passwordEncoder.encode("UptimeAdmin@2026"))
+                    .passwordHash(passwordEncoder.encode(seedPassword))
                     .fullName("UPTIME Super Admin")
                     .role("SUPER_ADMIN")
                     .totpSecret("JBSWY3DPEHPK3PXP")
@@ -65,14 +105,17 @@ public class AdminService {
             if (defaultAdmin != null) {
                 adminUserRepository.save(defaultAdmin);
             }
-        } else if (LEGACY_V17_PLACEHOLDER_HASH.equals(existing.get().getPasswordHash())) {
+        } else if (!isProd && LEGACY_V17_PLACEHOLDER_HASH.equals(existing.get().getPasswordHash())) {
             AdminUser admin = existing.get();
-            admin.setPasswordHash(passwordEncoder.encode("UptimeAdmin@2026"));
+            admin.setPasswordHash(passwordEncoder.encode(seedPassword));
             adminUserRepository.save(admin);
         }
     }
 
     public Map<String, Object> loginStep1(String email, String password) {
+        if (email == null || email.isBlank() || password == null || password.isBlank()) {
+            throw new UnauthorizedException(ErrorCodes.AUTH_INVALID_OTP, "Email and password are required.");
+        }
         String key = email.trim().toLowerCase();
         Instant lockedUntil = lockoutUntil.get(key);
         if (lockedUntil != null && lockedUntil.isAfter(Instant.now())) {
@@ -82,6 +125,10 @@ public class AdminService {
 
         AdminUser admin = adminUserRepository.findByEmailIgnoreCase(key)
                 .orElseThrow(() -> recordFailureAndThrow(key));
+
+        if (!Boolean.TRUE.equals(admin.getIsActive())) {
+            throw new UnauthorizedException(ErrorCodes.AUTH_FORBIDDEN, "Admin account is deactivated.");
+        }
 
         if (!passwordEncoder.matches(password, admin.getPasswordHash())) {
             throw recordFailureAndThrow(key);
@@ -101,18 +148,56 @@ public class AdminService {
 
     @Transactional
     public Map<String, Object> verify2faStep2(String temp2faToken, String totpCode) {
-        Claims claims = jwtTokenProvider.validateAndParseClaims(temp2faToken);
+        if (temp2faToken == null || temp2faToken.isBlank()) {
+            throw new UnauthorizedException(ErrorCodes.AUTH_INVALID_TOKEN, "Temporary 2FA token is required.");
+        }
+        Claims claims;
+        try {
+            claims = jwtTokenProvider.validateAndParseClaims(temp2faToken);
+        } catch (Exception ex) {
+            throw new UnauthorizedException(ErrorCodes.AUTH_INVALID_TOKEN, "Invalid or expired temporary 2FA token.");
+        }
         if (!"TEMP_2FA".equals(claims.get("type", String.class))) {
             throw new UnauthorizedException(ErrorCodes.AUTH_INVALID_TOKEN, "Invalid temporary 2FA token type.");
         }
 
+        String jti = claims.getId();
+        if (jti != null && redisStore.get(USED_2FA_PREFIX + jti) != null) {
+            throw new UnauthorizedException(ErrorCodes.AUTH_INVALID_TOKEN, "Temporary 2FA token has already been used.");
+        }
+
         Long adminId = Long.parseLong(claims.getSubject());
+        String lockRaw = redisStore.get(TWOFA_LOCK_PREFIX + adminId);
+        if (lockRaw != null) {
+            throw new BusinessRuleException(ErrorCodes.AUTH_ACCOUNT_LOCKED,
+                    "Admin 2FA temporarily locked due to repeated invalid codes. Try again later.");
+        }
+
         AdminUser admin = adminUserRepository.findById(adminId)
                 .orElseThrow(() -> new UnauthorizedException(ErrorCodes.AUTH_INVALID_TOKEN, "Admin user not found"));
+        if (!Boolean.TRUE.equals(admin.getIsActive())) {
+            throw new UnauthorizedException(ErrorCodes.AUTH_FORBIDDEN, "Admin account is deactivated.");
+        }
 
-        if (totpCode == null || !totpCode.matches("^\\d{6}$") || !("123456".equals(totpCode) || "654321".equals(totpCode))) {
+        boolean validTotp = isValidTotpCode(admin.getTotpSecret(), totpCode);
+        if (!validTotp) {
+            String prevRaw = redisStore.get(TWOFA_FAIL_PREFIX + adminId);
+            int fails = (prevRaw != null ? Integer.parseInt(prevRaw) : 0) + 1;
+            if (fails >= AppConstants.MAX_ADMIN_LOGIN_ATTEMPTS) {
+                redisStore.delete(TWOFA_FAIL_PREFIX + adminId);
+                redisStore.setEx(TWOFA_LOCK_PREFIX + adminId, "1", AppConstants.ACCOUNT_LOCKOUT_SECONDS);
+                throw new BusinessRuleException(ErrorCodes.AUTH_ACCOUNT_LOCKED,
+                        "Admin 2FA locked for 30 minutes due to 5 failed verification attempts.");
+            }
+            redisStore.setEx(TWOFA_FAIL_PREFIX + adminId, String.valueOf(fails), 600);
             throw new UnauthorizedException(ErrorCodes.AUTH_INVALID_OTP, "Invalid 6-digit TOTP verification code.");
         }
+
+        // Mark temp2faToken as consumed (single-use) and clear 2FA failure counter
+        if (jti != null) {
+            redisStore.setEx(USED_2FA_PREFIX + jti, "1", 300);
+        }
+        redisStore.delete(TWOFA_FAIL_PREFIX + adminId);
 
         admin.setLastLoginAt(Instant.now());
         adminUserRepository.save(admin);
@@ -131,7 +216,83 @@ public class AdminService {
         );
     }
 
+    public boolean isValidTotpCode(String base32Secret, String enteredCode) {
+        if (enteredCode == null || !enteredCode.matches("^\\d{6}$")) {
+            return false;
+        }
+        // Outside production, permit demo TOTP shortcuts in addition to real RFC 6238 codes
+        if (!isProdProfile() && ("123456".equals(enteredCode) || "654321".equals(enteredCode))) {
+            return true;
+        }
+        if (base32Secret == null || base32Secret.isBlank()) {
+            return false;
+        }
+        try {
+            byte[] key = decodeBase32(base32Secret);
+            long currentWindow = Instant.now().getEpochSecond() / 30L;
+            for (long offset = -1L; offset <= 1L; offset++) {
+                String expected = generateTotpForWindow(key, currentWindow + offset);
+                if (expected.equals(enteredCode)) {
+                    return true;
+                }
+            }
+        } catch (Exception ex) {
+            log.warn("[ADMIN 2FA] TOTP validation failed: {}", ex.getMessage());
+        }
+        return false;
+    }
+
+    private String generateTotpForWindow(byte[] key, long timeWindow) throws Exception {
+        byte[] data = ByteBuffer.allocate(8).putLong(timeWindow).array();
+        Mac mac = Mac.getInstance("HmacSHA1");
+        mac.init(new SecretKeySpec(key, "HmacSHA1"));
+        byte[] hash = mac.doFinal(data);
+        int offset = hash[hash.length - 1] & 0x0F;
+        int binary = ((hash[offset] & 0x7F) << 24)
+                | ((hash[offset + 1] & 0xFF) << 16)
+                | ((hash[offset + 2] & 0xFF) << 8)
+                | (hash[offset + 3] & 0xFF);
+        int otp = binary % 1_000_000;
+        return String.format("%06d", otp);
+    }
+
+    private byte[] decodeBase32(String input) {
+        String clean = input.replace("=", "").replaceAll("\\s+", "").toUpperCase();
+        String alphabet = "ABCDEFGHIJKLMNOPQRSTUVWXYZ234567";
+        byte[] out = new byte[(clean.length() * 5) / 8];
+        int buffer = 0;
+        int bitsLeft = 0;
+        int idx = 0;
+        for (int i = 0; i < clean.length(); i++) {
+            int val = alphabet.indexOf(clean.charAt(i));
+            if (val < 0) {
+                throw new IllegalArgumentException("Invalid Base32 character");
+            }
+            buffer = (buffer << 5) | val;
+            bitsLeft += 5;
+            if (bitsLeft >= 8) {
+                out[idx++] = (byte) ((buffer >> (bitsLeft - 8)) & 0xFF);
+                bitsLeft -= 8;
+            }
+        }
+        return out;
+    }
+
+    private String signDocumentPayload(String payload) {
+        try {
+            Mac mac = Mac.getInstance("HmacSHA256");
+            mac.init(new SecretKeySpec(kycSigningSecret.getBytes(StandardCharsets.UTF_8), "HmacSHA256"));
+            return HexFormat.of().formatHex(mac.doFinal(payload.getBytes(StandardCharsets.UTF_8)));
+        } catch (Exception ex) {
+            throw new IllegalStateException("Failed to sign KYC document URL", ex);
+        }
+    }
+
     private RuntimeException recordFailureAndThrow(String emailKey) {
+        if (failedAttempts.size() > 5000) {
+            failedAttempts.clear();
+            lockoutUntil.entrySet().removeIf(e -> e.getValue().isBefore(Instant.now()));
+        }
         int attempts = failedAttempts.getOrDefault(emailKey, 0) + 1;
         failedAttempts.put(emailKey, attempts);
         if (attempts >= AppConstants.MAX_ADMIN_LOGIN_ATTEMPTS) {
@@ -164,16 +325,21 @@ public class AdminService {
         }
         TechnicianDocument doc = documentRepository.findById(docId)
                 .orElseThrow(() -> new ResourceNotFoundException(ErrorCodes.RESOURCE_NOT_FOUND, "Document not found"));
+        if (technicianId == null || !technicianId.equals(doc.getTechnicianId())) {
+            throw new ResourceNotFoundException(ErrorCodes.RESOURCE_NOT_FOUND, "Document does not belong to specified technician");
+        }
         Instant expiresAt = Instant.now().plus(5, ChronoUnit.MINUTES);
+        long exp = expiresAt.getEpochSecond();
+        String sig = signDocumentPayload(doc.getId() + ":" + technicianId + ":" + exp);
         String signedUrl = "https://vault.uptime.in/signed/" + doc.getId()
-                + "?token=" + UUID.randomUUID() + "&expires=" + expiresAt.getEpochSecond();
+                + "?techId=" + technicianId + "&expires=" + exp + "&sig=" + sig;
 
         saveAuditLog(TechnicianKycAuditLog.builder()
                 .technicianId(technicianId)
                 .actorId(adminId)
                 .actorRole("ADMIN")
                 .action("DOCUMENT_VIEWED")
-                .notes("Generated 5-minute signed view URL for document " + docId + " (" + doc.getDocType() + ")")
+                .notes("Generated 5-minute HMAC-signed view URL for document " + docId + " (" + doc.getDocType() + ")")
                 .ipAddress("127.0.0.1")
                 .build());
 
@@ -193,6 +359,9 @@ public class AdminService {
         }
         TechnicianDocument doc = documentRepository.findById(docId)
                 .orElseThrow(() -> new ResourceNotFoundException(ErrorCodes.RESOURCE_NOT_FOUND, "Document not found"));
+        if (technicianId == null || !technicianId.equals(doc.getTechnicianId())) {
+            throw new ResourceNotFoundException(ErrorCodes.RESOURCE_NOT_FOUND, "Document does not belong to specified technician");
+        }
         doc.setVerificationStatus(status);
         doc.setVerifiedBy(adminId);
         doc.setVerifiedAt(Instant.now());

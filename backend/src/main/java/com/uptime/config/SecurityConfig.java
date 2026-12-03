@@ -64,6 +64,9 @@ public class SecurityConfig {
                         ).permitAll();
                     }
 
+                    // Enforce strict RBAC on all protected Admin endpoints
+                    auth.requestMatchers("/api/v1/admin/**").hasAnyRole("ADMIN", "SUPER_ADMIN");
+
                     auth.anyRequest().authenticated();
                 })
                 .addFilterBefore(rateLimitFilter, UsernamePasswordAuthenticationFilter.class)

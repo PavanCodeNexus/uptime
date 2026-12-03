@@ -248,11 +248,11 @@ export default function OwnerLoginPage() {
                     />
                     <span className="leading-relaxed">
                       I agree to the{' '}
-                      <Link to="/terms" target="_blank" className="font-bold text-[#0F766E] underline hover:text-[#0D9488]">
+                      <Link to="/terms" target="_blank" rel="noopener noreferrer" className="font-bold text-[#0F766E] underline hover:text-[#0D9488]">
                         Terms &amp; Conditions
                       </Link>{' '}
                       and{' '}
-                      <Link to="/privacy" target="_blank" className="font-bold text-[#0F766E] underline hover:text-[#0D9488]">
+                      <Link to="/privacy" target="_blank" rel="noopener noreferrer" className="font-bold text-[#0F766E] underline hover:text-[#0D9488]">
                         Privacy Policy
                       </Link>{' '}
                       (DPDP Act 2023 Escrow &amp; OTP Verification).

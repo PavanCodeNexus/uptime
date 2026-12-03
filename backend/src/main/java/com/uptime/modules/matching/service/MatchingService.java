@@ -1,6 +1,9 @@
 package com.uptime.modules.matching.service;
 
 import com.uptime.common.constants.AppConstants;
+import com.uptime.common.constants.ErrorCodes;
+import com.uptime.common.exceptions.ResourceNotFoundException;
+import com.uptime.common.exceptions.UnauthorizedException;
 import com.uptime.common.utils.GeoUtils;
 import com.uptime.modules.job.entity.Job;
 import com.uptime.modules.job.repository.JobRepository;
@@ -23,15 +26,38 @@ public class MatchingService {
     private final ScoringEngine scoringEngine;
 
     public List<Map<String, Object>> findRankedCandidates(Long jobId) {
+        return findRankedCandidates(jobId, null, "ADMIN");
+    }
+
+    public List<Map<String, Object>> findRankedCandidates(Long jobId, Long actorUserId, String actorRole) {
         if (jobId == null) {
-            throw new IllegalArgumentException("Job ID is required");
+            throw new ResourceNotFoundException(ErrorCodes.JOB_NOT_FOUND, "Job ID is required");
         }
-        Job job = jobRepository.findById(jobId).orElseThrow();
+        Job job = jobRepository.findById(jobId)
+                .orElseThrow(() -> new ResourceNotFoundException(ErrorCodes.JOB_NOT_FOUND, "Job not found: " + jobId));
+        boolean isAdmin = actorRole != null && actorRole.toUpperCase().contains("ADMIN");
+        if (!isAdmin && (actorUserId == null || !actorUserId.equals(job.getOwnerId()))) {
+            throw new UnauthorizedException(ErrorCodes.AUTH_FORBIDDEN, "Only the job owner or admin can view ranked candidates");
+        }
+
         List<Technician> eligiblePool = technicianRepository.findAvailableEligibleTechnicians();
+        double jobLat = job.getOwnerLat().doubleValue();
+        double jobLng = job.getOwnerLng().doubleValue();
 
         List<Map<String, Object>> ranked = new ArrayList<>();
         for (Technician tech : eligiblePool) {
             if (Boolean.TRUE.equals(tech.getIsFatigueRestricted())) {
+                continue;
+            }
+
+            // Never reward technicians with missing GPS coordinates as 0.0 km away
+            if (tech.getCurrentLat() == null || tech.getCurrentLng() == null) {
+                continue;
+            }
+
+            // Industry alignment filter when both job and technician specify an industry
+            if (job.getIndustry() != null && tech.getIndustryType() != null
+                    && !normalizeIndustry(job.getIndustry()).equals(normalizeIndustry(tech.getIndustryType()))) {
                 continue;
             }
 
@@ -45,18 +71,21 @@ public class MatchingService {
                 }
             }
 
+            double techLat = tech.getCurrentLat().doubleValue();
+            double techLng = tech.getCurrentLng().doubleValue();
+            double distanceKm = Math.round(GeoUtils.distanceKm(jobLat, jobLng, techLat, techLng) * 100.0) / 100.0;
+            double maxRadius = tech.getServiceRadiusKm() != null && tech.getServiceRadiusKm() > 0
+                    ? tech.getServiceRadiusKm() : AppConstants.DEFAULT_MATCHING_RADIUS_KM;
+            if (distanceKm > maxRadius) {
+                continue;
+            }
+
             List<TechnicianSkill> skills = skillRepository.findByTechnicianIdAndIndustry(tech.getId(), job.getIndustry());
             boolean hasExactSkill = skills.stream()
                     .anyMatch(s -> job.getProblemCategory() == null
-                            || s.getCategory().equalsIgnoreCase(job.getProblemCategory())
-                            || s.getSkillName().equalsIgnoreCase(job.getProblemCategory()));
+                            || (s.getCategory() != null && s.getCategory().equalsIgnoreCase(job.getProblemCategory()))
+                            || (s.getSkillName() != null && s.getSkillName().equalsIgnoreCase(job.getProblemCategory())));
             boolean hasCert = skills.stream().anyMatch(s -> Boolean.TRUE.equals(s.getIsCertified()));
-
-            double jobLat = job.getOwnerLat().doubleValue();
-            double jobLng = job.getOwnerLng().doubleValue();
-            double techLat = tech.getCurrentLat() != null ? tech.getCurrentLat().doubleValue() : jobLat;
-            double techLng = tech.getCurrentLng() != null ? tech.getCurrentLng().doubleValue() : jobLng;
-            double distanceKm = Math.round(GeoUtils.distanceKm(jobLat, jobLng, techLat, techLng) * 100.0) / 100.0;
 
             ScoringEngine.ScoreBreakdown breakdown = scoringEngine.calculateBreakdown(
                     tech,
@@ -92,5 +121,10 @@ public class MatchingService {
                         .thenComparingLong(m -> ((Number) m.get("technicianId")).longValue())
         );
         return ranked;
+    }
+
+    private String normalizeIndustry(String industry) {
+        String norm = industry.trim().toUpperCase();
+        return "AUTOMOBILE".equals(norm) ? "AUTOMOTIVE" : norm;
     }
 }

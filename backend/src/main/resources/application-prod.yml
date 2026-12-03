@@ -24,8 +24,8 @@ spring:
 
   data:
     redis:
-      url: ${UPSTASH_REDIS_URL}
-      password: ${UPSTASH_REDIS_TOKEN}
+      url: ${UPSTASH_REDIS_REST_URL:${UPSTASH_REDIS_URL:}}
+      password: ${UPSTASH_REDIS_REST_TOKEN:${UPSTASH_REDIS_TOKEN:}}
       ssl:
         enabled: true
 
@@ -41,6 +41,12 @@ spring:
 
   cache:
     type: redis
+
+server:
+  forward-headers-strategy: native
+  error:
+    include-message: never
+    include-stacktrace: never
 
 uptime:
   security:

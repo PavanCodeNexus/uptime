@@ -23,13 +23,19 @@ export interface LocationSender {
 }
 
 /** Opens a socket for one job. Failures are silent: tracking is a nice extra, never a blocker. */
-export function openLocationSender(wsUrl: string, jobId: number): LocationSender {
+export function openLocationSender(wsUrl: string, jobId: number, accessToken?: string | null): LocationSender {
   let ready = false;
   let closed = false;
   let ws: WebSocket | null = null;
   try {
     ws = new WebSocket(toWebSocketUrl(wsUrl));
-    ws.onopen = () => ws?.send(stompFrame('CONNECT', { 'accept-version': '1.2', 'heart-beat': '0,0' }));
+    ws.onopen = () => {
+      const headers: Record<string, string> = { 'accept-version': '1.2', 'heart-beat': '0,0' };
+      if (accessToken) {
+        headers.Authorization = `Bearer ${accessToken}`;
+      }
+      ws?.send(stompFrame('CONNECT', headers));
+    };
     ws.onmessage = (e) => {
       if (typeof e.data === 'string' && e.data.startsWith('CONNECTED')) ready = true;
     };

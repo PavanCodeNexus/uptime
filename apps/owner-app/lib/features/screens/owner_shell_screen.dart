@@ -882,22 +882,26 @@ class _OwnerRootScreenState extends ConsumerState<OwnerRootScreen> {
     );
   }
 
-  TechnicianCandidate _toCandidate(CatalogTechnician t) => TechnicianCandidate(
-        id: t.id,
-        fullName: t.fullName,
-        industry: t.sector,
-        tradeTitle: t.tradeTitle,
-        verificationLevel: t.verificationLevel,
-        isProvisional: false,
-        isFatigueRestricted: false,
-        rating: t.rating,
-        jobsCompleted: t.jobsCompleted,
-        distanceKm: t.distanceKm,
-        etaMinutes: t.etaMinutes,
-        matchScore: (90.0 + (t.rating - 4.5) * 10 - t.distanceKm).clamp(82.0, 99.0),
-        estimatedQuoteInr: t.baseRateInr.toDouble(),
-        badges: t.badges,
-      );
+  TechnicianCandidate _toCandidate(CatalogTechnician t, {double? computedScore}) {
+    final score = computedScore ??
+        computeDomainMatchScore(t, sector: t.sector, hasExactSkill: true).totalScore;
+    return TechnicianCandidate(
+      id: t.id,
+      fullName: t.fullName,
+      industry: t.sector,
+      tradeTitle: t.tradeTitle,
+      verificationLevel: t.verificationLevel,
+      isProvisional: false,
+      isFatigueRestricted: false,
+      rating: t.rating,
+      jobsCompleted: t.jobsCompleted,
+      distanceKm: t.distanceKm,
+      etaMinutes: t.etaMinutes,
+      matchScore: score,
+      estimatedQuoteInr: t.baseRateInr.toDouble(),
+      badges: t.badges,
+    );
+  }
 
   void _openMatchedTechniciansSheet(AtoZSpecialty item) {
     final matched = matchScoredTechniciansForSpecialty(item, limit: 4);
@@ -1718,8 +1722,14 @@ class _OwnerRootScreenState extends ConsumerState<OwnerRootScreen> {
                   'Verified ${meta.shortName} Engineers Nearby',
                   style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w800, color: UptimeTheme.dark),
                 ),
-                const Text('60% Skill + 40% Distance • Fatigue-Restricted Excluded',
-                    style: TextStyle(fontSize: 11, color: UptimeTheme.gray500)),
+                Text(
+                  meta.code == 'AUTOMOBILE'
+                      ? '60% Distance + 40% Skill • Fatigue-Restricted Excluded'
+                      : (meta.code == 'ELECTRONICS'
+                          ? '35% Distance + 65% Skill • Fatigue-Restricted Excluded'
+                          : '40% Distance + 60% Skill • Fatigue-Restricted Excluded'),
+                  style: const TextStyle(fontSize: 11, color: UptimeTheme.gray500),
+                ),
               ],
             ),
             Container(
@@ -2951,7 +2961,10 @@ class _OwnerServiceAuthSheetState extends ConsumerState<_OwnerServiceAuthSheet> 
                         borderRadius: BorderRadius.circular(10),
                         onTap: () => setState(() {
                           _isRegister = false;
+                          _otpSent = false;
+                          _otpCtrl.clear();
                           _errorMsg = null;
+                          _infoMsg = null;
                         }),
                         child: Container(
                           padding: const EdgeInsets.symmetric(vertical: 9),
@@ -2974,7 +2987,10 @@ class _OwnerServiceAuthSheetState extends ConsumerState<_OwnerServiceAuthSheet> 
                         borderRadius: BorderRadius.circular(10),
                         onTap: () => setState(() {
                           _isRegister = true;
+                          _otpSent = false;
+                          _otpCtrl.clear();
                           _errorMsg = null;
+                          _infoMsg = null;
                         }),
                         child: Container(
                           padding: const EdgeInsets.symmetric(vertical: 9),

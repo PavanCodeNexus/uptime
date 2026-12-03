@@ -127,8 +127,8 @@ public class TechnicianController {
     }
 
     @GetMapping("/{id}/public")
-    public ResponseEntity<ApiResponse<Technician>> getPublicProfile(@PathVariable Long id) {
-        return ResponseEntity.ok(ApiResponse.success(technicianService.getById(id)));
+    public ResponseEntity<ApiResponse<Map<String, Object>>> getPublicProfile(@PathVariable Long id) {
+        return ResponseEntity.ok(ApiResponse.success(technicianService.getSanitizedPublicProfile(id)));
     }
 
     @GetMapping("/me/verification-status")

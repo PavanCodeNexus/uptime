@@ -29,7 +29,14 @@ export interface AuthSessionOptions {
 /** A signed-in name still holding the placeholder the backend gives new accounts. */
 function looksLikePlaceholderName(u: UserDTO): boolean {
   const n = (u.fullName ?? '').trim().toLowerCase();
-  return n === '' || n === 'new user' || n === 'user' || n.startsWith('user ') || /^user[\s_-]?\d+$/.test(n);
+  return (
+    n === '' ||
+    n === 'new user' ||
+    n === 'user' ||
+    n.startsWith('user ') ||
+    n.startsWith('uptime user ') ||
+    /^user[\s_-]?\d+$/.test(n)
+  );
 }
 
 /**
@@ -38,8 +45,10 @@ function looksLikePlaceholderName(u: UserDTO): boolean {
  */
 export function createAuthSession({ http, tokens, kind }: AuthSessionOptions) {
   let state: AuthState = { status: 'loading', user: null, needsProfile: false, temp2faToken: null, admin: null, isDemo: false };
+  const isDevMode = Boolean(import.meta.env?.DEV);
   const demoStorageKey = `uptime_demo_session_${kind}`;
   const readDemoUser = (): Partial<UserDTO> | null => {
+    if (!isDevMode) return null;
     try {
       if (typeof window === 'undefined' || !window.sessionStorage) return null;
       const raw = window.sessionStorage.getItem(demoStorageKey);
@@ -53,14 +62,15 @@ export function createAuthSession({ http, tokens, kind }: AuthSessionOptions) {
   const writeDemo = (on: boolean, custom?: Partial<UserDTO>) => {
     try {
       if (typeof window !== 'undefined' && window.sessionStorage) {
-        if (on) window.sessionStorage.setItem(demoStorageKey, custom ? JSON.stringify(custom) : '1');
+        if (on && isDevMode) window.sessionStorage.setItem(demoStorageKey, custom ? JSON.stringify(custom) : '1');
         else window.sessionStorage.removeItem(demoStorageKey);
       }
       if (typeof document !== 'undefined') {
-        if (on) {
-          document.cookie = `uptime_${kind.toLowerCase()}_session=active; Path=/; SameSite=Lax; max-age=86400`;
+        const secureAttr = typeof window !== 'undefined' && window.location.protocol === 'https:' ? '; Secure' : '';
+        if (on && isDevMode) {
+          document.cookie = `uptime_${kind.toLowerCase()}_session=active; Path=/; SameSite=Lax${secureAttr}; max-age=86400`;
         } else {
-          document.cookie = `uptime_${kind.toLowerCase()}_session=; Path=/; SameSite=Lax; max-age=0`;
+          document.cookie = `uptime_${kind.toLowerCase()}_session=; Path=/; SameSite=Lax${secureAttr}; max-age=0`;
         }
       }
     } catch {
@@ -113,8 +123,9 @@ export function createAuthSession({ http, tokens, kind }: AuthSessionOptions) {
       return () => listeners.delete(l);
     },
 
-    /** Start a local authenticated session when the backend is offline during standalone web preview. */
+    /** Start a local authenticated session ONLY in Vite dev mode when backend is offline. */
     enterDemo(custom?: Partial<UserDTO>) {
+      if (!isDevMode) return;
       writeDemo(true, custom);
       applyDemoState(custom);
     },

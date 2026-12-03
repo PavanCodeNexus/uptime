@@ -5,8 +5,10 @@ import com.fasterxml.jackson.databind.ObjectMapper;
 import com.uptime.common.constants.ErrorCodes;
 import com.uptime.common.exceptions.PaymentException;
 import com.uptime.common.exceptions.ResourceNotFoundException;
+import com.uptime.common.exceptions.UnauthorizedException;
 import com.uptime.common.exceptions.ValidationException;
 import com.uptime.common.utils.InvoiceNumberUtils;
+import com.uptime.modules.job.entity.Job;
 import com.uptime.modules.job.repository.JobRepository;
 import com.uptime.modules.payment.entity.Invoice;
 import com.uptime.modules.payment.entity.Payment;
@@ -14,7 +16,9 @@ import com.uptime.modules.payment.repository.InvoiceRepository;
 import com.uptime.modules.payment.repository.PaymentRepository;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Value;
+import org.springframework.core.env.Environment;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -28,9 +32,11 @@ import java.net.http.HttpResponse;
 import java.nio.charset.StandardCharsets;
 import java.security.MessageDigest;
 import java.time.Duration;
+import java.util.Arrays;
 import java.util.Base64;
 import java.util.LinkedHashMap;
 import java.util.Map;
+import java.util.Optional;
 import java.util.UUID;
 
 @Service
@@ -47,6 +53,9 @@ public class PaymentService {
     @Value("${uptime.razorpay.webhook-secret:}")
     private String razorpayWebhookSecret;
 
+    @Autowired(required = false)
+    private Environment environment;
+
     private volatile HttpClient httpClient;
     private final ObjectMapper objectMapper = new ObjectMapper();
 
@@ -54,6 +63,14 @@ public class PaymentService {
     private final InvoiceRepository invoiceRepository;
     private final JobRepository jobRepository;
     private final GSTService gstService;
+
+    private boolean isProdProfile() {
+        if (environment == null) {
+            return false;
+        }
+        return Arrays.stream(environment.getActiveProfiles())
+                .anyMatch(p -> "prod".equalsIgnoreCase(p) || "production".equalsIgnoreCase(p));
+    }
 
     private HttpClient getHttpClient() {
         if (httpClient == null) {
@@ -102,8 +119,25 @@ public class PaymentService {
         }
 
         // Only link job_id FK when that job actually exists in DB (allows Cart/Wallet/Video orders cleanly)
-        Long safeJobId = (jobId != null && jobRepository.existsById(jobId)) ? jobId : null;
+        Long safeJobId = null;
+        BigDecimal effectiveAmount = amount;
         String safePurpose = (purpose != null && !purpose.isBlank()) ? purpose.trim().toUpperCase() : "JOB_ESCROW";
+
+        if (jobId != null && jobRepository.existsById(jobId)) {
+            Optional<Job> jobOpt = jobRepository.findById(jobId);
+            if (jobOpt.isPresent()) {
+                Job job = jobOpt.get();
+                if (payerId != null && job.getOwnerId() != null && !payerId.equals(job.getOwnerId())) {
+                    throw new UnauthorizedException(ErrorCodes.AUTH_FORBIDDEN, "Not authorized to initiate payment for this job");
+                }
+                safeJobId = job.getId();
+                if ("JOB_ESCROW".equals(safePurpose)
+                        && job.getTotalAmount() != null
+                        && job.getTotalAmount().compareTo(BigDecimal.ZERO) > 0) {
+                    effectiveAmount = job.getTotalAmount();
+                }
+            }
+        }
 
         String txnNum = "TXN-" + UUID.randomUUID().toString().substring(0, 8).toUpperCase();
         String orderId = null;
@@ -111,12 +145,12 @@ public class PaymentService {
 
         if (hasRazorpayCredentials()) {
             try {
-                long amountPaise = amount.multiply(new BigDecimal("100")).longValue();
+                long amountPaise = effectiveAmount.multiply(new BigDecimal("100")).longValue();
                 Map<String, Object> notes = new LinkedHashMap<>();
                 notes.put("payerId", String.valueOf(payerId));
                 notes.put("purpose", safePurpose);
-                if (jobId != null) {
-                    notes.put("jobId", String.valueOf(jobId));
+                if (safeJobId != null) {
+                    notes.put("jobId", String.valueOf(safeJobId));
                 }
 
                 String payload = objectMapper.writeValueAsString(Map.of(
@@ -142,17 +176,22 @@ public class PaymentService {
                     orderId = node.path("id").asText(null);
                     if (orderId != null && !orderId.isBlank()) {
                         checkoutMode = razorpayKeyId.startsWith("rzp_live_") ? "RAZORPAY_LIVE" : "RAZORPAY_TEST";
-                        log.info("[RAZORPAY] Created live order {} ({}) for INR {}", orderId, checkoutMode, amount);
+                        log.info("[RAZORPAY] Created live order {} ({}) for INR {}", orderId, checkoutMode, effectiveAmount);
                     }
                 } else {
                     log.warn("Razorpay order creation returned HTTP {}: {}", resp.statusCode(), resp.body());
                 }
             } catch (Exception e) {
-                log.warn("Razorpay API unreachable, falling back to local test order: {}", e.getMessage());
+                log.warn("Razorpay API unreachable: {}", e.getMessage());
             }
         }
 
         if (orderId == null || orderId.isBlank()) {
+            if (isProdProfile()) {
+                throw new PaymentException(
+                        ErrorCodes.PAYMENT_FAILED,
+                        "Live Razorpay payment gateway is currently unavailable. Please retry shortly.");
+            }
             orderId = "order_test_" + UUID.randomUUID().toString().replace("-", "").substring(0, 14);
         }
 
@@ -161,7 +200,7 @@ public class PaymentService {
                 .jobId(safeJobId)
                 .payerId(payerId)
                 .razorpayOrderId(orderId)
-                .amount(amount)
+                .amount(effectiveAmount)
                 .currency("INR")
                 .status("CREATED")
                 .build();
@@ -178,13 +217,28 @@ public class PaymentService {
 
     @Transactional
     public Payment verifyPayment(String razorpayOrderId, String razorpayPaymentId, String signature) {
+        return verifyPayment(null, razorpayOrderId, razorpayPaymentId, signature);
+    }
+
+    @Transactional
+    public Payment verifyPayment(Long actorUserId, String razorpayOrderId, String razorpayPaymentId, String signature) {
         if (razorpayOrderId == null || razorpayOrderId.isBlank()) {
             throw new ValidationException(ErrorCodes.VALIDATION_ERROR, "razorpayOrderId is required");
         }
         Payment payment = paymentRepository.findByRazorpayOrderId(razorpayOrderId)
                 .orElseThrow(() -> new ResourceNotFoundException(ErrorCodes.PAYMENT_FAILED, "Order not found: " + razorpayOrderId));
 
-        if (hasRazorpayCredentials() && !razorpayOrderId.startsWith("order_test_")) {
+        if (actorUserId != null && payment.getPayerId() != null && !actorUserId.equals(payment.getPayerId())) {
+            throw new UnauthorizedException(ErrorCodes.AUTH_FORBIDDEN, "Not authorized to verify this payment order");
+        }
+
+        boolean requireCryptoVerification = isProdProfile()
+                || (hasRazorpayCredentials() && !razorpayOrderId.startsWith("order_test_"));
+
+        if (requireCryptoVerification) {
+            if (!hasRazorpayCredentials() || razorpayOrderId.startsWith("order_test_")) {
+                throw new PaymentException(ErrorCodes.PAYMENT_FAILED, "Test orders cannot be verified in production mode");
+            }
             if (razorpayPaymentId == null || razorpayPaymentId.isBlank() || signature == null || signature.isBlank()) {
                 throw new PaymentException(ErrorCodes.PAYMENT_FAILED, "Missing Razorpay payment ID or signature");
             }
@@ -196,8 +250,11 @@ public class PaymentService {
             }
         }
 
-        payment.setRazorpayPaymentId(razorpayPaymentId);
-        payment.setRazorpaySignature(signature);
+        String safePaymentId = (razorpayPaymentId != null && !razorpayPaymentId.isBlank())
+                ? razorpayPaymentId
+                : ("pay_test_" + UUID.randomUUID().toString().replace("-", "").substring(0, 12));
+        payment.setRazorpayPaymentId(safePaymentId);
+        payment.setRazorpaySignature(signature != null ? signature : "fallback_test_verified");
         payment.setStatus("ESCROW_HELD");
         return paymentRepository.save(payment);
     }
@@ -209,8 +266,12 @@ public class PaymentService {
                 && !razorpayWebhookSecret.equals("uptime_webhook_secret")
                 && !razorpayWebhookSecret.equals("webhook_secret_placeholder");
 
-        if (hasRealWebhookSecret) {
-            String expected = hmacSha256Hex(rawBody, razorpayWebhookSecret);
+        if (isProdProfile() && !hasRealWebhookSecret) {
+            throw new PaymentException(ErrorCodes.PAYMENT_FAILED, "Razorpay webhook secret is not configured in production");
+        }
+
+        if (hasRealWebhookSecret || isProdProfile()) {
+            String expected = hmacSha256Hex(rawBody != null ? rawBody : "", razorpayWebhookSecret);
             if (signatureHeader == null || !MessageDigest.isEqual(
                     expected.getBytes(StandardCharsets.UTF_8),
                     signatureHeader.getBytes(StandardCharsets.UTF_8))) {
@@ -243,6 +304,25 @@ public class PaymentService {
             log.warn("Failed to parse Razorpay webhook payload: {}", e.getMessage());
             return Map.of("received", false);
         }
+    }
+
+    @Transactional
+    public Invoice getOrCreateInvoiceForJob(Long jobId, Long actorUserId, String actorRole) {
+        if (jobId == null) {
+            throw new ValidationException(ErrorCodes.VALIDATION_ERROR, "Job ID is required");
+        }
+        Job job = jobRepository.findById(jobId)
+                .orElseThrow(() -> new ResourceNotFoundException(ErrorCodes.JOB_NOT_FOUND, "Job not found: " + jobId));
+        boolean isAdmin = actorRole != null && actorRole.toUpperCase().contains("ADMIN");
+        boolean isOwner = actorUserId != null && actorUserId.equals(job.getOwnerId());
+        if (!isAdmin && !isOwner) {
+            throw new UnauthorizedException(ErrorCodes.AUTH_FORBIDDEN, "Not authorized to view invoice for this job");
+        }
+        BigDecimal subtotal = job.getTotalAmount() != null && job.getTotalAmount().compareTo(BigDecimal.ZERO) > 0
+                ? job.getTotalAmount()
+                : job.getLaborCharge().add(job.getPartsCharge()).max(new BigDecimal("100.00"));
+        Long techId = job.getTechnicianId() != null ? job.getTechnicianId() : job.getOwnerId();
+        return getOrCreateInvoice(jobId, job.getOwnerId(), techId, subtotal);
     }
 
     @Transactional

@@ -193,12 +193,18 @@ class OwnerAuthNotifier extends AsyncNotifier<OwnerUser?> {
   Future<void> logout() async {
     final tokenStore = ref.read(tokenStoreProvider);
     final refreshToken = tokenStore.refreshToken;
-    tokenStore.accessToken = null;
-    tokenStore.refreshToken = null;
-    final prefs = await SharedPreferences.getInstance();
-    await _clearPersistedSession(prefs);
-    await ref.read(ownerAuthApiProvider).logout(refreshToken);
-    state = const AsyncData(null);
+    try {
+      // Revoke server-side refresh token while Bearer accessToken is still attached
+      await ref.read(ownerAuthApiProvider).logout(refreshToken);
+    } catch (_) {
+      // Local logout must always succeed even offline
+    } finally {
+      tokenStore.accessToken = null;
+      tokenStore.refreshToken = null;
+      final prefs = await SharedPreferences.getInstance();
+      await _clearPersistedSession(prefs);
+      state = const AsyncData(null);
+    }
   }
 }
 

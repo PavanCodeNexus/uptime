@@ -327,11 +327,11 @@ export default function TechSignupPage() {
             />
             <span className="leading-relaxed">
               I agree to the{' '}
-              <Link to="/terms" target="_blank" className="font-bold text-[#0F766E] underline hover:text-[#0D9488]">
+              <Link to="/terms" target="_blank" rel="noopener noreferrer" className="font-bold text-[#0F766E] underline hover:text-[#0D9488]">
                 Specialist Terms &amp; Conditions
               </Link>{' '}
               and{' '}
-              <Link to="/privacy" target="_blank" className="font-bold text-[#0F766E] underline hover:text-[#0D9488]">
+              <Link to="/privacy" target="_blank" rel="noopener noreferrer" className="font-bold text-[#0F766E] underline hover:text-[#0D9488]">
                 Privacy Policy
               </Link>{' '}
               (88% Instant IMPS Payouts, Mandatory 415V LOTO Safety, ISO 45001 Shift Rest &amp; DPDP Act 2023).

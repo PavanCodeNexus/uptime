@@ -126,7 +126,7 @@ const List<AtoZSpecialty> kAtoZSpecialties = [
   AtoZSpecialty(id: 'IND-vibration_analysis', letter: 'V', sector: 'INDUSTRIAL', title: 'Vibration Analyst', fixes: 'Identifies machine faults through vibration analysis before failure', industryContext: 'Large factories, Power plants', certification: 'ISO 18436-2 (Category I/II/III)', tag: 'vibration_analysis', baseRateInr: 1450, nearbyCount: 27),
   AtoZSpecialty(id: 'IND-welding_general', letter: 'W', sector: 'INDUSTRIAL', title: 'Welder (General)', fixes: 'All metal joining, crack repair, structural welding, pipe welding', industryContext: 'ALL manufacturing industries', certification: '', tag: 'welding_general', baseRateInr: 850, nearbyCount: 24),
   AtoZSpecialty(id: 'IND-water_treatment_repair', letter: 'W', sector: 'INDUSTRIAL', title: 'Water Treatment Technician', fixes: 'RO plants, ETP (Effluent Treatment), water softeners, DM plants', industryContext: 'Textile, Chemical, Food, Pharma', certification: '', tag: 'water_treatment_repair', baseRateInr: 850, nearbyCount: 16),
-  AtoZSpecialty(id: 'IND-motor_winding', letter: 'W', sector: 'INDUSTRIAL', title: 'Winding Technician', fixes: 'Motor coils, transformer windings, solenoid coils, contactor coils', industryContext: 'All industries', certification: '', tag: 'motor_winding', baseRateInr: 850, nearbyCount: 30),
+  AtoZSpecialty(id: 'IND-winding_technician', letter: 'W', sector: 'INDUSTRIAL', title: 'Winding Technician', fixes: 'Motor coils, transformer windings, solenoid coils, contactor coils', industryContext: 'All industries', certification: '', tag: 'winding_technician', baseRateInr: 850, nearbyCount: 30),
   AtoZSpecialty(id: 'IND-radiography_inspection', letter: 'X', sector: 'INDUSTRIAL', title: 'X-Ray Machine Technician (Industrial)', fixes: 'Weld quality using industrial X-ray/radiography systems', industryContext: 'Pressure vessels, Pipelines, Castings', certification: 'BARC radiation safety', tag: 'radiography_inspection', baseRateInr: 1450, nearbyCount: 49),
   AtoZSpecialty(id: 'IND-tpm_maintenance', letter: 'Y', sector: 'INDUSTRIAL', title: 'Yield Improvement Technician', fixes: 'Reduce machine downtime, improve OEE (Overall Equipment Effectiveness)', industryContext: 'Large automotive, FMCG factories', certification: '', tag: 'tpm_maintenance', baseRateInr: 850, nearbyCount: 22),
   AtoZSpecialty(id: 'IND-preventive_maintenance', letter: 'Z', sector: 'INDUSTRIAL', title: 'Zero Breakdown Maintenance Technician', fixes: 'Plan and execute PM schedules, prevent breakdowns before they happen', industryContext: 'All large industries', certification: '', tag: 'preventive_maintenance', baseRateInr: 850, nearbyCount: 49),
@@ -370,10 +370,19 @@ class DomainScoreBreakdown {
   });
 }
 
+double _round2(double v) => (v * 100.0).round() / 100.0;
+
+bool _matchesKeywordToken(String haystack, String keyword) {
+  final escaped = RegExp.escape(keyword.trim());
+  if (escaped.isEmpty) return false;
+  return RegExp('\\b$escaped\\b', caseSensitive: false).hasMatch(haystack);
+}
+
 DomainScoreBreakdown computeDomainMatchScore(
   CatalogTechnician tech, {
   required String sector,
   required bool hasExactSkill,
+  bool hasCertifiedSkill = false,
   double maxRadiusKm = 15.0,
 }) {
   final norm = sector.trim().toUpperCase();
@@ -391,17 +400,18 @@ DomainScoreBreakdown computeDomainMatchScore(
   }
 
   final distRatio = (1.0 - (tech.distanceKm / maxRadiusKm)).clamp(0.0, 1.0);
-  final distancePoints = (distRatio * distanceWeight * 10).round() / 10.0;
+  final distancePoints = _round2(distRatio * distanceWeight);
 
   double rawSkill = hasExactSkill ? (0.75 * skillWeight) : ((25.0 / 60.0) * skillWeight);
-  if (tech.verificationLevel >= 3 || hasExactSkill) {
+  if (hasCertifiedSkill || tech.verificationLevel >= 3) {
     rawSkill += 0.25 * skillWeight;
   }
-  final skillPoints = (rawSkill * 10).round() / 10.0;
+  final skillPoints = _round2(rawSkill);
 
   final ratingBonus = ((tech.rating - 3.5) * 4.0).clamp(0.0, 10.0);
   final expBonus = (tech.experienceYears * 0.5).clamp(0.0, 5.0);
-  final total = ((distancePoints + skillPoints + ratingBonus + expBonus).clamp(1.0, 100.0) * 10).round() / 10.0;
+  final responseBonus = tech.etaMinutes <= 25 ? 4.0 : 1.0;
+  final total = _round2((distancePoints + skillPoints + ratingBonus + expBonus + responseBonus).clamp(1.0, 100.0));
 
   return DomainScoreBreakdown(
     totalScore: total,
@@ -415,13 +425,25 @@ DomainScoreBreakdown computeDomainMatchScore(
 }
 
 List<CatalogTechnician> matchTechniciansForSpecialty(AtoZSpecialty item, {int limit = 4}) {
-  final hay = '${item.title} ${item.fixes} ${item.tag}'.toLowerCase();
+  final hay = '${item.title} ${item.fixes} ${item.tag.replaceAll('_', ' ')}'.toLowerCase();
   final sectorTechs = kCatalogTechnicians.where((t) => t.sector == item.sector).toList();
   final scored = sectorTechs.map((tech) {
-    final hits = tech.keywords.where((kw) => hay.contains(kw)).length;
-    final breakdown = computeDomainMatchScore(tech, sector: item.sector, hasExactSkill: hits > 0);
+    final hits = tech.keywords.where((kw) => _matchesKeywordToken(hay, kw)).length;
+    final hasExact = hits > 0;
+    final hasCert = hasExact && tech.verificationLevel >= 3;
+    final breakdown = computeDomainMatchScore(
+      tech,
+      sector: item.sector,
+      hasExactSkill: hasExact,
+      hasCertifiedSkill: hasCert,
+    );
     return MapEntry(tech, breakdown.totalScore + (hits * 0.8).clamp(0.0, 4.0));
   }).toList();
-  scored.sort((a, b) => b.value.compareTo(a.value));
+  scored.sort((a, b) {
+    final cmp = b.value.compareTo(a.value);
+    if (cmp != 0) return cmp;
+    final distCmp = a.key.distanceKm.compareTo(b.key.distanceKm);
+    return distCmp != 0 ? distCmp : a.key.id.compareTo(b.key.id);
+  });
   return scored.take(limit).map((e) => e.key).toList();
 }

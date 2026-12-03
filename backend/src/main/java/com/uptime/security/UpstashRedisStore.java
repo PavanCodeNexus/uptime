@@ -33,8 +33,8 @@ public class UpstashRedisStore {
 
     @Autowired
     public UpstashRedisStore(
-            @Value("${UPSTASH_REDIS_REST_URL:}") String restUrl,
-            @Value("${UPSTASH_REDIS_REST_TOKEN:}") String restToken,
+            @Value("${UPSTASH_REDIS_REST_URL:${UPSTASH_REDIS_URL:}}") String restUrl,
+            @Value("${UPSTASH_REDIS_REST_TOKEN:${UPSTASH_REDIS_TOKEN:}}") String restToken,
             ObjectMapper objectMapper) {
         this.restUrl = restUrl != null ? restUrl.trim() : "";
         this.restToken = restToken != null ? restToken.trim() : "";
@@ -51,7 +51,8 @@ public class UpstashRedisStore {
     }
 
     public boolean isConfigured() {
-        return !restUrl.isBlank() && !restToken.isBlank();
+        return !restUrl.isBlank() && !restToken.isBlank()
+                && (restUrl.startsWith("https://") || restUrl.startsWith("http://"));
     }
 
     public void setEx(String key, String value, long ttlSeconds) {
@@ -92,11 +93,19 @@ public class UpstashRedisStore {
     }
 
     public String getAndDelete(String key) {
-        String val = get(key);
-        if (val != null) {
-            delete(key);
+        if (isConfigured()) {
+            JsonNode res = executeCommand(List.of("GETDEL", key));
+            if (res != null && res.has("result")) {
+                localFallback.remove(key);
+                JsonNode node = res.get("result");
+                return node == null || node.isNull() ? null : node.asText();
+            }
         }
-        return val;
+        LocalEntry entry = localFallback.remove(key);
+        if (entry == null || Instant.now().isAfter(entry.expiresAt())) {
+            return null;
+        }
+        return entry.value();
     }
 
     private JsonNode executeCommand(List<String> command) {
