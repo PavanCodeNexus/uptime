@@ -11,15 +11,25 @@ project 'Runner', {
 
 def flutter_root
   generated_xcode_build_settings_path = File.expand_path(File.join('..', 'Flutter', 'Generated.xcconfig'), __FILE__)
-  unless File.exist?(generated_xcode_build_settings_path)
-    raise "#{generated_xcode_build_settings_path} must exist. If you're running pod install manually, make sure flutter pub get is executed first"
+  if File.exist?(generated_xcode_build_settings_path)
+    File.foreach(generated_xcode_build_settings_path) do |line|
+      matches = line.match(/FLUTTER_ROOT\=(.*)/)
+      return matches[1].strip if matches
+    end
   end
+  return ENV['FLUTTER_ROOT'].strip if ENV['FLUTTER_ROOT'] && !ENV['FLUTTER_ROOT'].strip.empty?
+  flutter_exe = `which flutter`.strip
+  unless flutter_exe.empty?
+    return File.expand_path('../..', File.realpath(flutter_exe))
+  end
+  raise "#{generated_xcode_build_settings_path} must exist. Run flutter pub get first."
+end
 
-  File.foreach(generated_xcode_build_settings_path) do |line|
-    matches = line.match(/FLUTTER_ROOT\=(.*)/)
-    return matches[1].strip if matches
-  end
-  raise "FLUTTER_ROOT not found in #{generated_xcode_build_settings_path}. Try deleting Generated.xcconfig, then run flutter pub get"
+# Ensure Flutter iOS engine artifacts exist when `pod install` runs in CI before `flutter build ios`.
+ios_engine_dir = File.join(flutter_root, 'bin', 'cache', 'artifacts', 'engine', 'ios', 'Flutter.xcframework')
+unless Dir.exist?(ios_engine_dir)
+  flutter_bin = File.join(flutter_root, 'bin', 'flutter')
+  system(flutter_bin, 'precache', '--ios') || raise('flutter precache --ios failed')
 end
 
 require File.expand_path(File.join('packages', 'flutter_tools', 'bin', 'podhelper'), flutter_root)
