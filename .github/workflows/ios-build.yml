@@ -30,16 +30,15 @@ jobs:
           channel: stable
           cache: true
 
-      - name: Install Flutter packages
-        run: flutter pub get
-
-      - name: Run Flutter unit & widget tests
-        run: flutter test --no-pub
-
-      - name: Install iOS CocoaPods
+      - name: Ensure CocoaPods & iOS Flutter engine
         run: |
-          cd ios
-          pod install --repo-update
+          which pod || brew install cocoapods
+          flutter precache --ios
+
+      - name: Install Flutter packages & run tests
+        run: |
+          flutter pub get
+          flutter test --no-pub
 
       - name: Build unsigned Release Runner.app
         env:
@@ -91,16 +90,15 @@ jobs:
           channel: stable
           cache: true
 
-      - name: Install Flutter packages
-        run: flutter pub get
-
-      - name: Run Flutter unit & widget tests
-        run: flutter test --no-pub
-
-      - name: Install iOS CocoaPods
+      - name: Ensure CocoaPods & iOS Flutter engine
         run: |
-          cd ios
-          pod install --repo-update
+          which pod || brew install cocoapods
+          flutter precache --ios
+
+      - name: Install Flutter packages & run tests
+        run: |
+          flutter pub get
+          flutter test --no-pub
 
       - name: Build unsigned Release Runner.app
         env:
