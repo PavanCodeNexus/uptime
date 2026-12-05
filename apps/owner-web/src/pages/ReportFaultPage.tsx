@@ -88,9 +88,11 @@ export default function ReportFaultPage() {
   const [selectedTech, setSelectedTech] = useState(draft?.selectedTechnicianName ?? specialistOptions[0].name);
   const [photoName, setPhotoName] = useState<string | null>(null);
   const [photoPreview, setPhotoPreview] = useState<string | null>(null);
+  const [videoName, setVideoName] = useState<string | null>(null);
   const [voiceActive, setVoiceActive] = useState(false);
   const [formError, setFormError] = useState<string | null>(null);
   const fileRef = useRef<HTMLInputElement>(null);
+  const videoRef = useRef<HTMLInputElement>(null);
 
   const diagnose = useMutation({
     mutationFn: async () => {
@@ -311,15 +313,22 @@ export default function ReportFaultPage() {
             />
           </div>
 
-          {/* Photo Attachment */}
+          {/* Photo & Video Attachment */}
           <div className="space-y-2">
-            <span className="block text-[11px] font-mono font-bold uppercase tracking-wider text-slate-500">Fault Photo / Nameplate (Optional)</span>
+            <span className="block text-[11px] font-mono font-bold uppercase tracking-wider text-slate-500">Fault Photo / Video Clip (Optional)</span>
             <div className="flex flex-wrap items-center gap-3">
               <input
                 ref={fileRef}
                 type="file"
                 accept="image/*"
                 onChange={(e) => handlePhotoSelect(e.target.files?.[0] ?? null)}
+                className="hidden"
+              />
+              <input
+                ref={videoRef}
+                type="file"
+                accept="video/*"
+                onChange={(e) => setVideoName(e.target.files?.[0]?.name ?? null)}
                 className="hidden"
               />
               <button
@@ -330,7 +339,16 @@ export default function ReportFaultPage() {
                 <i className="fa-solid fa-camera text-[#112A26]" aria-hidden="true"></i>
                 <span>{photoName ? 'Change Photo' : 'Attach Equipment Photo'}</span>
               </button>
+              <button
+                type="button"
+                onClick={() => videoRef.current?.click()}
+                className="px-4 py-2 rounded-xl border border-slate-200 bg-slate-50 hover:bg-slate-100 text-xs font-bold text-slate-700 cursor-pointer flex items-center gap-2"
+              >
+                <i className="fa-solid fa-video text-[#112A26]" aria-hidden="true"></i>
+                <span>{videoName ? 'Change Video' : 'Attach Breakdown Video'}</span>
+              </button>
               {photoName && <span className="text-xs font-mono text-emerald-700 font-semibold">✓ {photoName}</span>}
+              {videoName && <span className="text-xs font-mono text-emerald-700 font-semibold">✓ {videoName}</span>}
             </div>
             {photoPreview && (
               <img src={photoPreview} alt="Attached equipment fault preview" className="h-28 rounded-xl border border-slate-200 object-cover" />

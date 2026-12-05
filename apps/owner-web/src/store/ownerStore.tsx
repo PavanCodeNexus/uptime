@@ -246,14 +246,6 @@ export const SPARE_PARTS_CATALOG: SparePart[] = [
 
 export const LANGUAGES = [
   { code: 'en', label: 'English' },
-  { code: 'hi', label: 'हिन्दी (Hindi)' },
-  { code: 'kn', label: 'ಕನ್ನಡ (Kannada)' },
-  { code: 'ta', label: 'தமிழ் (Tamil)' },
-  { code: 'te', label: 'తెలుగు (Telugu)' },
-  { code: 'mr', label: 'मराठी (Marathi)' },
-  { code: 'bn', label: 'বাংলা (Bengali)' },
-  { code: 'gu', label: 'ગુજરાતી (Gujarati)' },
-  { code: 'ml', label: 'മലയാളം (Malayalam)' },
 ] as const;
 
 const INITIAL_ASSETS: ManagedAsset[] = [

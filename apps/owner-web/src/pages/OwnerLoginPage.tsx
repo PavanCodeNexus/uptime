@@ -336,8 +336,8 @@ export default function OwnerLoginPage() {
                   <TextField label="Business Email (optional)" type="email" autoComplete="email" value={email} onChange={(e) => setEmail(e.target.value)} />
                   <div className="space-y-2">
                     <span className="block text-[11px] font-mono font-bold uppercase tracking-wider text-zinc-500">Primary Operating Sector</span>
-                    <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
-                      {INDUSTRIES.map((i) => (
+                    <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2">
+                      {[...INDUSTRIES, { value: 'ALL', label: 'All Three' }].map((i) => (
                         <button
                           key={i.value}
                           type="button"

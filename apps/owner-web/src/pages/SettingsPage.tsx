@@ -1,9 +1,9 @@
 import { Button, Notice, TextField } from '@uptime/shared';
 import { useState, type FormEvent } from 'react';
-import { LANGUAGES, useOwnerStore } from '../store/ownerStore';
+import { useOwnerStore } from '../store/ownerStore';
 
 export default function SettingsPage() {
-  const { profile, language, cookieConsent, setLanguage, updateProfile, setCookieModalOpen } = useOwnerStore();
+  const { profile, cookieConsent, updateProfile, setCookieModalOpen } = useOwnerStore();
 
   const [companyName, setCompanyName] = useState(profile.companyName);
   const [gstin, setGstin] = useState(profile.gstin);
@@ -51,23 +51,12 @@ export default function SettingsPage() {
         </form>
 
         <div className="lg:col-span-5 space-y-5">
-          {/* 9 Indian Languages Switcher (stored in cookie!) */}
-          <section className="rounded-3xl bg-white border border-slate-200 p-6 shadow-sm space-y-3">
-            <h2 className="text-base font-display font-black text-slate-900">Language (9 Indian Languages)</h2>
-            <p className="text-xs text-slate-500">Powered by Bhashini AI for alerts, dispatch SMS, and voice fault dictation.</p>
-            <div className="grid grid-cols-3 gap-2">
-              {LANGUAGES.map((l) => (
-                <button
-                  key={l.code}
-                  type="button"
-                  onClick={() => setLanguage(l.code)}
-                  className={`py-2 px-2 rounded-xl border text-xs font-bold cursor-pointer transition-colors ${
-                    language === l.code ? 'border-[#0D9488] bg-zinc-100 text-[#112A26]' : 'border-slate-200 bg-slate-50 text-slate-700 hover:bg-white'
-                  }`}
-                >
-                  {l.label.split(' ')[0]}
-                </button>
-              ))}
+          {/* Language (English Only) */}
+          <section className="rounded-3xl bg-white border border-slate-200 p-6 shadow-sm space-y-2">
+            <h2 className="text-base font-display font-black text-slate-900">Language</h2>
+            <p className="text-xs text-slate-500">All alerts, dispatch SMS, and AI triage diagnostics are standardized in English.</p>
+            <div className="inline-flex items-center gap-2 px-3 py-2 rounded-xl border border-[#0D9488] bg-zinc-100 text-xs font-bold text-[#112A26]">
+              <span>English (Default)</span>
             </div>
           </section>
 

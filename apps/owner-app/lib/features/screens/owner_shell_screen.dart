@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import '../../core/network/dio_client.dart';
 import '../../core/config/app_config.dart';
 import '../../core/config/theme.dart';
 import '../../core/services/owner_auth_service.dart';
@@ -223,6 +225,10 @@ class _OwnerRootScreenState extends ConsumerState<OwnerRootScreen> {
   );
   String _urgency = 'HIGH';
   bool _triageRan = false;
+  bool _triageBusy = false;
+  String? _attachedImageNote;
+  String? _attachedVoiceNote;
+  String? _attachedVideoNote;
   bool _paymentBusy = false;
   String _searchQuery = '';
   String _aiCause = 'Braking resistor open-circuit or DC bus capacitor drift';
@@ -258,10 +264,6 @@ class _OwnerRootScreenState extends ConsumerState<OwnerRootScreen> {
 
   static const _languages = [
     'EN • English',
-    'HI • हिन्दी',
-    'KN • ಕನ್ನಡ',
-    'TA • தமிழ்',
-    'TE • తెలుగు',
   ];
 
   @override
@@ -328,12 +330,97 @@ class _OwnerRootScreenState extends ConsumerState<OwnerRootScreen> {
     }
   }
 
-  void _runAiTriage(String sectorCode) {
+  Future<void> _promptMediaNote({
+    required String title,
+    required String hint,
+    required String initial,
+    required void Function(String value) onSaved,
+  }) async {
+    final ctrl = TextEditingController(text: initial);
+    final saved = await showDialog<String>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(18)),
+        title: Text(title, style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w800)),
+        content: TextField(
+          controller: ctrl,
+          maxLines: 2,
+          decoration: InputDecoration(
+            hintText: hint,
+            border: const OutlineInputBorder(),
+          ),
+        ),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(ctx), child: const Text('Cancel')),
+          ElevatedButton(
+            onPressed: () => Navigator.pop(ctx, ctrl.text.trim()),
+            child: const Text('Save'),
+          ),
+        ],
+      ),
+    );
+    if (saved != null && mounted) {
+      onSaved(saved);
+    }
+  }
+
+  Future<void> _runAiTriage(String sectorCode) async {
     final asset = _assetCtrl.text.trim();
     final symptom = _symptomCtrl.text.trim();
+    final attachments = <String>[
+      if (_attachedImageNote != null && _attachedImageNote!.isNotEmpty) 'Image: $_attachedImageNote',
+      if (_attachedVoiceNote != null && _attachedVoiceNote!.isNotEmpty) 'Voice: $_attachedVoiceNote',
+      if (_attachedVideoNote != null && _attachedVideoNote!.isNotEmpty) 'Video: $_attachedVideoNote',
+    ];
+    final combinedPrompt = [
+      if (asset.isNotEmpty) 'Equipment: $asset',
+      if (symptom.isNotEmpty) 'Symptom: $symptom',
+      if (attachments.isNotEmpty) 'Attachments: ${attachments.join(' | ')}',
+    ].join('. ');
+
+    setState(() => _triageBusy = true);
+
+    try {
+      final dio = ref.read(dioClientProvider);
+      final backendIndustry = sectorCode == 'AUTOMOBILE' ? 'AUTOMOTIVE' : sectorCode;
+      final res = await dio.post(
+        '/ai/triage',
+        data: {
+          'industry': backendIndustry,
+          'problemDescription': combinedPrompt.isNotEmpty ? combinedPrompt : 'General equipment breakdown',
+        },
+      );
+      final body = res.data;
+      if (body is Map<String, dynamic> && body['success'] == true && body['data'] is Map<String, dynamic>) {
+        final d = body['data'] as Map<String, dynamic>;
+        final cause = d['predictedCause']?.toString() ?? '';
+        final minCost = (d['estimatedCostMin'] as num?)?.toInt();
+        final maxCost = (d['estimatedCostMax'] as num?)?.toInt();
+        final warnings = (d['safetyWarnings'] as List<dynamic>?)?.map((e) => e.toString()).toList() ?? const [];
+        if (mounted && cause.isNotEmpty) {
+          setState(() {
+            _triageRan = true;
+            _triageBusy = false;
+            _aiCause = cause;
+            _aiCostBand = (minCost != null && maxCost != null && maxCost > 0)
+                ? '₹$minCost – ₹$maxCost'
+                : '₹850 – ₹2,500';
+            _aiSafety = warnings.isNotEmpty
+                ? warnings.first
+                : 'Follow standard LOTO / PPE isolation before inspecting live equipment.';
+          });
+          return;
+        }
+      }
+    } catch (_) {
+      // Fall back to deterministic contextual analysis when offline or waking up
+    }
+
+    if (!mounted) return;
     final query = '$asset $symptom'.toLowerCase();
     setState(() {
       _triageRan = true;
+      _triageBusy = false;
       if (query.contains('boiler') || query.contains('steam') || query.contains('pressure vessel')) {
         _aiCause = 'AI Preview (${asset.isNotEmpty ? asset : 'Industrial Boiler'}): Safety valve pressure drift, feedwater scale buildup, or burner flame-sensor fault';
         _aiCostBand = '₹1,450 – ₹4,200';
@@ -552,98 +639,188 @@ class _OwnerRootScreenState extends ConsumerState<OwnerRootScreen> {
 
   void _openLocationPicker() {
     final current = ref.read(selectedLocationProvider);
+    final customCtrl = TextEditingController(text: current.addressLine);
+    bool fetchingGps = false;
+
     showModalBottomSheet<void>(
       context: context,
+      isScrollControlled: true,
       useSafeArea: true,
       shape: const RoundedRectangleBorder(
         borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
       ),
-      builder: (ctx) => Padding(
-        padding: const EdgeInsets.fromLTRB(20, 16, 20, 24),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Center(
-              child: Container(
-                width: 40,
-                height: 4,
-                decoration: BoxDecoration(color: UptimeTheme.gray300, borderRadius: BorderRadius.circular(2)),
-              ),
-            ),
-            const SizedBox(height: 16),
-            const Text('Select Service Location', style: TextStyle(fontSize: 18, fontWeight: FontWeight.w800)),
-            const SizedBox(height: 4),
-            const Text('Choose your plant, fleet yard, or home address for 15-min SLA dispatch.',
-                style: TextStyle(fontSize: 12, color: UptimeTheme.gray500)),
-            const SizedBox(height: 14),
-            ..._facilities.map((loc) {
-              final active = loc.label == current.label;
-              return Padding(
-                padding: const EdgeInsets.only(bottom: 10),
-                child: InkWell(
-                  borderRadius: BorderRadius.circular(14),
-                  onTap: () {
-                    ref.read(selectedLocationProvider.notifier).selectLocation(loc);
-                    Navigator.pop(ctx);
-                  },
-                  child: Container(
-                    padding: const EdgeInsets.all(14),
-                    decoration: BoxDecoration(
-                      color: active ? UptimeTheme.teal50 : Colors.white,
-                      borderRadius: BorderRadius.circular(14),
-                      border: Border.all(
-                        color: active ? UptimeTheme.teal600 : UptimeTheme.gray200,
-                        width: active ? 1.5 : 1,
-                      ),
+      builder: (ctx) => StatefulBuilder(
+        builder: (ctx, setSheetState) {
+          final bottomInset = MediaQuery.of(ctx).viewInsets.bottom;
+          return Padding(
+            padding: EdgeInsets.fromLTRB(20, 16, 20, bottomInset + 24),
+            child: SingleChildScrollView(
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Center(
+                    child: Container(
+                      width: 40,
+                      height: 4,
+                      decoration: BoxDecoration(color: UptimeTheme.gray300, borderRadius: BorderRadius.circular(2)),
                     ),
-                    child: Row(
-                      children: [
-                        Icon(
-                          active ? Icons.location_on_rounded : Icons.location_on_outlined,
-                          color: active ? UptimeTheme.teal600 : UptimeTheme.gray500,
+                  ),
+                  const SizedBox(height: 16),
+                  const Text('Service Location', style: TextStyle(fontSize: 18, fontWeight: FontWeight.w800)),
+                  const SizedBox(height: 4),
+                  const Text('Use live GPS or type your plant, yard, or home address.',
+                      style: TextStyle(fontSize: 12, color: UptimeTheme.gray500)),
+                  const SizedBox(height: 12),
+                  SizedBox(
+                    width: double.infinity,
+                    child: OutlinedButton.icon(
+                      onPressed: fetchingGps
+                          ? null
+                          : () async {
+                              setSheetState(() => fetchingGps = true);
+                              try {
+                                const channel = MethodChannel('uptime/device');
+                                final coords = await channel.invokeMapMethod<String, dynamic>('getLiveLocation');
+                                if (coords != null && coords['lat'] != null && coords['lng'] != null) {
+                                  final lat = (coords['lat'] as num).toStringAsFixed(4);
+                                  final lng = (coords['lng'] as num).toStringAsFixed(4);
+                                  ref.read(selectedLocationProvider.notifier).selectLocation(
+                                        SelectedLocation(
+                                          label: 'Live GPS ($lat, $lng)',
+                                          addressLine: 'GPS Pin: $lat, $lng',
+                                          areaCluster: 'Live GPS Location',
+                                          etaBadge: '15 mins SLA',
+                                        ),
+                                      );
+                                  if (ctx.mounted) Navigator.pop(ctx);
+                                  return;
+                                }
+                              } catch (_) {
+                                // Fallback to manual entry if GPS unavailable
+                              } finally {
+                                if (ctx.mounted) setSheetState(() => fetchingGps = false);
+                              }
+                              if (mounted) {
+                                ScaffoldMessenger.of(context).showSnackBar(
+                                  const SnackBar(
+                                    content: Text('Enable GPS permission or type your address below.'),
+                                    behavior: SnackBarBehavior.floating,
+                                  ),
+                                );
+                              }
+                            },
+                      icon: fetchingGps
+                          ? const SizedBox(width: 16, height: 16, child: CircularProgressIndicator(strokeWidth: 2))
+                          : const Icon(Icons.my_location_rounded, size: 18),
+                      label: Text(fetchingGps ? 'Detecting GPS...' : 'Use Live GPS Location'),
+                    ),
+                  ),
+                  const SizedBox(height: 10),
+                  Row(
+                    children: [
+                      Expanded(
+                        child: TextField(
+                          controller: customCtrl,
+                          decoration: const InputDecoration(
+                            isDense: true,
+                            labelText: 'Type Address / Area / City',
+                            hintText: 'e.g. Plot 14, Bommasandra, Bengaluru',
+                            prefixIcon: Icon(Icons.edit_location_alt_outlined, size: 18),
+                          ),
                         ),
-                        const SizedBox(width: 12),
-                        Expanded(
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
+                      ),
+                      const SizedBox(width: 8),
+                      ElevatedButton(
+                        onPressed: () {
+                          final typed = customCtrl.text.trim();
+                          if (typed.isEmpty) return;
+                          final shortLabel = typed.split(',').first.trim();
+                          ref.read(selectedLocationProvider.notifier).selectLocation(
+                                SelectedLocation(
+                                  label: shortLabel.isNotEmpty ? shortLabel : 'Custom Location',
+                                  addressLine: typed,
+                                  areaCluster: shortLabel,
+                                  etaBadge: '15 mins SLA',
+                                ),
+                              );
+                          Navigator.pop(ctx);
+                        },
+                        child: const Text('Save'),
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: 14),
+                  const Text('SAVED CLUSTERS',
+                      style: TextStyle(fontSize: 10, fontWeight: FontWeight.w800, color: UptimeTheme.gray500)),
+                  const SizedBox(height: 8),
+                  ..._facilities.map((loc) {
+                    final active = loc.label == current.label;
+                    return Padding(
+                      padding: const EdgeInsets.only(bottom: 10),
+                      child: InkWell(
+                        borderRadius: BorderRadius.circular(14),
+                        onTap: () {
+                          ref.read(selectedLocationProvider.notifier).selectLocation(loc);
+                          Navigator.pop(ctx);
+                        },
+                        child: Container(
+                          padding: const EdgeInsets.all(14),
+                          decoration: BoxDecoration(
+                            color: active ? UptimeTheme.teal50 : Colors.white,
+                            borderRadius: BorderRadius.circular(14),
+                            border: Border.all(
+                              color: active ? UptimeTheme.teal600 : UptimeTheme.gray200,
+                              width: active ? 1.5 : 1,
+                            ),
+                          ),
+                          child: Row(
                             children: [
-                              Text(loc.label, style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 14)),
-                              const SizedBox(height: 2),
-                              Text(loc.addressLine, style: const TextStyle(fontSize: 11, color: UptimeTheme.gray500)),
+                              Icon(
+                                active ? Icons.location_on_rounded : Icons.location_on_outlined,
+                                color: active ? UptimeTheme.teal600 : UptimeTheme.gray500,
+                              ),
+                              const SizedBox(width: 12),
+                              Expanded(
+                                child: Column(
+                                  crossAxisAlignment: CrossAxisAlignment.start,
+                                  children: [
+                                    Text(loc.label, style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 14)),
+                                    const SizedBox(height: 2),
+                                    Text(loc.addressLine, style: const TextStyle(fontSize: 11, color: UptimeTheme.gray500)),
+                                  ],
+                                ),
+                              ),
+                              Container(
+                                padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+                                decoration: BoxDecoration(
+                                  color: UptimeTheme.teal100,
+                                  borderRadius: BorderRadius.circular(8),
+                                ),
+                                child: Text(loc.etaBadge,
+                                    style: const TextStyle(fontSize: 10, fontWeight: FontWeight.w700, color: UptimeTheme.teal900)),
+                              ),
                             ],
                           ),
                         ),
-                        Container(
-                          padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
-                          decoration: BoxDecoration(
-                            color: UptimeTheme.teal100,
-                            borderRadius: BorderRadius.circular(8),
-                          ),
-                          child: Text(loc.etaBadge,
-                              style: const TextStyle(fontSize: 10, fontWeight: FontWeight.w700, color: UptimeTheme.teal900)),
-                        ),
-                      ],
-                    ),
-                  ),
-                ),
-              );
-            }),
-          ],
-        ),
+                      ),
+                    );
+                  }),
+                ],
+              ),
+            ),
+          );
+        },
       ),
     );
   }
 
   void _cycleLanguage() {
-    final current = ref.read(selectedLanguageProvider);
-    final idx = _languages.indexOf(current);
-    final next = _languages[(idx + 1) % _languages.length];
-    ref.read(selectedLanguageProvider.notifier).select(next);
+    ref.read(selectedLanguageProvider.notifier).select('EN • English');
     ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(
-        content: Text('Language switched to $next'),
-        duration: const Duration(seconds: 1),
+      const SnackBar(
+        content: Text('Language is standardized to English'),
+        duration: Duration(seconds: 1),
         behavior: SnackBarBehavior.floating,
       ),
     );
@@ -1983,7 +2160,66 @@ class _OwnerRootScreenState extends ConsumerState<OwnerRootScreen> {
               TextField(
                 controller: _symptomCtrl,
                 maxLines: 2,
-                decoration: const InputDecoration(labelText: 'Fault Symptom or Alarm Code'),
+                decoration: InputDecoration(
+                  labelText: 'Fault Symptom or Alarm Code (Text)',
+                  suffixIcon: IconButton(
+                    tooltip: 'Clear symptom',
+                    icon: const Icon(Icons.clear_rounded, size: 18),
+                    onPressed: () => setState(() {
+                      _symptomCtrl.clear();
+                      _triageRan = false;
+                    }),
+                  ),
+                ),
+              ),
+              const SizedBox(height: 10),
+              Wrap(
+                spacing: 8,
+                runSpacing: 6,
+                children: [
+                  ActionChip(
+                    avatar: Icon(
+                      Icons.photo_camera_outlined,
+                      size: 16,
+                      color: _attachedImageNote != null ? UptimeTheme.teal700 : UptimeTheme.gray700,
+                    ),
+                    label: Text(_attachedImageNote != null ? 'Image Added ✓' : 'Add Image'),
+                    onPressed: () => _promptMediaNote(
+                      title: 'Attach Equipment Photo / Nameplate',
+                      hint: 'e.g. Burnt M65 contactor terminal / nameplate photo',
+                      initial: _attachedImageNote ?? '',
+                      onSaved: (v) => setState(() => _attachedImageNote = v.isEmpty ? null : v),
+                    ),
+                  ),
+                  ActionChip(
+                    avatar: Icon(
+                      Icons.mic_none_rounded,
+                      size: 16,
+                      color: _attachedVoiceNote != null ? UptimeTheme.teal700 : UptimeTheme.gray700,
+                    ),
+                    label: Text(_attachedVoiceNote != null ? 'Voice Added ✓' : 'Add Voice'),
+                    onPressed: () => _promptMediaNote(
+                      title: 'Voice / Acoustic Sound Note',
+                      hint: 'e.g. High-pitched bearing whine above 4000 RPM',
+                      initial: _attachedVoiceNote ?? '',
+                      onSaved: (v) => setState(() => _attachedVoiceNote = v.isEmpty ? null : v),
+                    ),
+                  ),
+                  ActionChip(
+                    avatar: Icon(
+                      Icons.videocam_outlined,
+                      size: 16,
+                      color: _attachedVideoNote != null ? UptimeTheme.teal700 : UptimeTheme.gray700,
+                    ),
+                    label: Text(_attachedVideoNote != null ? 'Video Added ✓' : 'Add Video'),
+                    onPressed: () => _promptMediaNote(
+                      title: 'Attach Breakdown Video Clip',
+                      hint: 'e.g. 15s clip of CNC spindle vibration & drive alarm',
+                      initial: _attachedVideoNote ?? '',
+                      onSaved: (v) => setState(() => _attachedVideoNote = v.isEmpty ? null : v),
+                    ),
+                  ),
+                ],
               ),
               const SizedBox(height: 10),
               Wrap(
@@ -2002,9 +2238,11 @@ class _OwnerRootScreenState extends ConsumerState<OwnerRootScreen> {
               SizedBox(
                 width: double.infinity,
                 child: ElevatedButton.icon(
-                  onPressed: () => _runAiTriage(meta.code),
-                  icon: const Icon(Icons.analytics_rounded, size: 18),
-                  label: const Text('Run Free AI Diagnosis'),
+                  onPressed: _triageBusy ? null : () => _runAiTriage(meta.code),
+                  icon: _triageBusy
+                      ? const SizedBox(width: 16, height: 16, child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white))
+                      : const Icon(Icons.analytics_rounded, size: 18),
+                  label: Text(_triageBusy ? 'Analyzing with Gemini AI...' : 'Run Free AI Diagnosis'),
                 ),
               ),
               if (_triageRan) ...[
@@ -3084,6 +3322,7 @@ class _OwnerServiceAuthSheetState extends ConsumerState<_OwnerServiceAuthSheet> 
                     DropdownMenuItem(value: 'INDUSTRIAL', child: Text('Industrial Machinery')),
                     DropdownMenuItem(value: 'AUTOMOBILE', child: Text('Automobile & EV Fleet')),
                     DropdownMenuItem(value: 'ELECTRONICS', child: Text('Electronics & HVAC')),
+                    DropdownMenuItem(value: 'ALL', child: Text('All Three (Industries, Auto & Electronics)')),
                   ],
                   onChanged: (v) => setState(() => _sector = v ?? 'INDUSTRIAL'),
                 ),
