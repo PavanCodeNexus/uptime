@@ -481,18 +481,22 @@ interface PersistedState {
 const STORAGE_KEY = 'uptime_owner_web_state_v1';
 
 function loadPersisted(): PersistedState {
+  void INITIAL_ASSETS;
+  void INITIAL_JOBS;
+  void INITIAL_TXNS;
+  void INITIAL_NOTIFS;
   const defaults: PersistedState = {
-    assets: INITIAL_ASSETS,
-    localJobs: INITIAL_JOBS,
+    assets: [],
+    localJobs: [],
     cart: [],
     orders: [],
     claims: [],
-    amcPlan: 'PRO',
-    walletBalance: 48500,
-    autoRefill: true,
-    proPassActive: true,
-    txns: INITIAL_TXNS,
-    notifications: INITIAL_NOTIFS,
+    amcPlan: 'BASIC',
+    walletBalance: 0,
+    autoRefill: false,
+    proPassActive: false,
+    txns: [],
+    notifications: [],
     profile: INITIAL_PROFILE,
   };
   try {

@@ -70,8 +70,8 @@ class _TechRootScreenState extends ConsumerState<TechRootScreen> {
   bool _fatigueLocked = false;
   double _shiftHours = 4.5;
   int _consecutiveJobs = 2;
-  int _availableBalanceInr = 8420;
-  int _todayEarningsInr = 2450;
+  int _availableBalanceInr = 0;
+  int _todayEarningsInr = 0;
   double _serviceRadiusKm = 14;
 
   final _arrivalOtpCtrl = TextEditingController();
