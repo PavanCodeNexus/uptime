@@ -97,9 +97,21 @@ public class JobController {
             @PathVariable Long id,
             @CurrentUser CustomUserDetails currentUser,
             @RequestBody Map<String, Object> body) {
-        String otp = (String) body.get("otp");
-        double lat = ((Number) body.getOrDefault("lat", 17.3850)).doubleValue();
-        double lng = ((Number) body.getOrDefault("lng", 78.4867)).doubleValue();
+        String otp = body.get("otp") != null ? body.get("otp").toString() : null;
+        Object latObj = body.get("lat");
+        Object lngObj = body.get("lng");
+        if (!(latObj instanceof Number) || !(lngObj instanceof Number)) {
+            throw new com.uptime.common.exceptions.ValidationException(
+                    com.uptime.common.constants.ErrorCodes.VALIDATION_ERROR,
+                    "Valid numeric GPS coordinates (lat, lng) are required.");
+        }
+        double lat = ((Number) latObj).doubleValue();
+        double lng = ((Number) lngObj).doubleValue();
+        if (Double.isNaN(lat) || Double.isNaN(lng) || lat < -90.0 || lat > 90.0 || lng < -180.0 || lng > 180.0) {
+            throw new com.uptime.common.exceptions.ValidationException(
+                    com.uptime.common.constants.ErrorCodes.VALIDATION_ERROR,
+                    "GPS coordinates out of range: lat must be [-90, 90] and lng must be [-180, 180].");
+        }
         return ResponseEntity.ok(ApiResponse.success(
                 jobService.verifyArrivalOtp(id, currentUser.getId(), currentUser.getRole(), otp, lat, lng)));
     }

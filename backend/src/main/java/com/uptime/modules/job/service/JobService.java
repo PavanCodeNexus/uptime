@@ -230,7 +230,9 @@ public class JobService {
 
     @Transactional
     public Job acceptJob(Long jobId, Long userId) {
-        Job job = getJob(jobId);
+        Job job = jobRepository.findByIdForUpdate(jobId)
+                .or(() -> jobRepository.findById(jobId))
+                .orElseThrow(() -> new ResourceNotFoundException(ErrorCodes.JOB_NOT_FOUND, "Job not found: " + jobId));
         ensureNotLocked(job);
         if (job.getTechnicianId() != null) {
             throw new BusinessRuleException(ErrorCodes.JOB_INVALID_TRANSITION, "Job has already been accepted by another technician.");
@@ -243,8 +245,26 @@ public class JobService {
         if (Boolean.TRUE.equals(tech.getIsFatigueRestricted())) {
             throw new BusinessRuleException(ErrorCodes.TECH_FATIGUE_RESTRICTED, "Fatigue-restricted technician cannot accept jobs.");
         }
+        if (!Boolean.TRUE.equals(tech.getIsOnline()) || !Boolean.TRUE.equals(tech.getIsAvailable())) {
+            throw new BusinessRuleException(ErrorCodes.JOB_INVALID_TRANSITION, "Technician must be online and available to accept jobs.");
+        }
+        if (Boolean.TRUE.equals(tech.getIsOnJob())) {
+            throw new BusinessRuleException(ErrorCodes.JOB_INVALID_TRANSITION, "Technician is already assigned to an active job.");
+        }
         if (tech.getVerificationLevel() < 2) {
             throw new BusinessRuleException(ErrorCodes.KYC_LEVEL_INSUFFICIENT, "Technician must be at least Level 2 verified to accept jobs.");
+        }
+        if (job.getOwnerLat() != null && job.getOwnerLng() != null
+                && tech.getCurrentLat() != null && tech.getCurrentLng() != null) {
+            double distKm = GeoUtils.distanceKm(
+                    job.getOwnerLat().doubleValue(), job.getOwnerLng().doubleValue(),
+                    tech.getCurrentLat().doubleValue(), tech.getCurrentLng().doubleValue());
+            double maxRadius = tech.getServiceRadiusKm() != null && tech.getServiceRadiusKm() > 0
+                    ? tech.getServiceRadiusKm() : AppConstants.DEFAULT_MATCHING_RADIUS_KM;
+            if (distKm > maxRadius) {
+                throw new BusinessRuleException(ErrorCodes.JOB_INVALID_TRANSITION,
+                        "Job is outside technician's service radius (" + Math.round(distKm) + " km > " + Math.round(maxRadius) + " km).");
+            }
         }
         if (Boolean.TRUE.equals(tech.getIsProvisional())) {
             if ("EMERGENCY".equalsIgnoreCase(job.getUrgency()) || "CRITICAL".equalsIgnoreCase(job.getUrgency())) {

@@ -9,7 +9,7 @@ services:
     healthCheckPath: /actuator/health
     envVars:
       - key: APP_ENV
-        value: demo
+        value: prod
       - key: DB_URL
         sync: false
       - key: DB_USERNAME

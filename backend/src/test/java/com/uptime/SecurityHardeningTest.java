@@ -178,4 +178,39 @@ class SecurityHardeningTest {
         assertEquals(77L, ((Number) candidates.get(0).get("technicianId")).longValue());
         assertEquals("40/60", candidates.get(0).get("weightProfile"));
     }
+
+    @Test
+    void technicianOnActiveJobCannotMarkAvailable() {
+        TechnicianService techService = new TechnicianService(
+                technicianRepository, null, null, null, null, null, null, null, null, null);
+        Technician busyTech = Technician.builder()
+                .id(55L)
+                .userId(55L)
+                .isFatigueRestricted(false)
+                .isOnJob(true)
+                .isOnline(true)
+                .isAvailable(false)
+                .build();
+        when(technicianRepository.findByUserId(55L)).thenReturn(Optional.of(busyTech));
+
+        assertThrows(BusinessRuleException.class, () -> techService.updateAvailability(55L, true, true));
+    }
+
+    @Test
+    void arrivalOtpControllerRejectsMissingOrInvalidGpsCoordinates() {
+        com.uptime.modules.job.controller.JobController controller =
+                new com.uptime.modules.job.controller.JobController(null);
+        com.uptime.security.CustomUserDetails techUser = com.uptime.security.CustomUserDetails.builder()
+                .id(55L)
+                .role("TECHNICIAN")
+                .build();
+
+        // Missing lat/lng must not fall back to Hyderabad
+        assertThrows(ValidationException.class, () ->
+                controller.verifyArrivalOtp(1L, techUser, Map.of("otp", "123456")));
+
+        // Out-of-range lat must be rejected
+        assertThrows(ValidationException.class, () ->
+                controller.verifyArrivalOtp(1L, techUser, Map.of("otp", "123456", "lat", 95.0, "lng", 77.5)));
+    }
 }

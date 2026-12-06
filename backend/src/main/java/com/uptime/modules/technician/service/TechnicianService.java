@@ -70,6 +70,10 @@ public class TechnicianService {
             throw new BusinessRuleException(ErrorCodes.TECH_FATIGUE_RESTRICTED,
                     "Technician is currently in mandatory rest period until " + tech.getFatigueResetAt());
         }
+        if (Boolean.TRUE.equals(tech.getIsOnJob()) && isAvailable) {
+            throw new BusinessRuleException(ErrorCodes.JOB_INVALID_TRANSITION,
+                    "Technician cannot become available while assigned to an active job.");
+        }
         tech.setIsOnline(isOnline);
         tech.setIsAvailable(isAvailable);
         return technicianRepository.save(tech);
