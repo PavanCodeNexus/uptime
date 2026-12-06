@@ -22,7 +22,7 @@
   <a href="apps/owner-app/"><img src="https://img.shields.io/badge/Flutter_3-2_Android_APKs-02569B?style=for-the-badge&logo=flutter&logoColor=white" alt="Flutter 3 Android APKs" /></a>
   <a href="#6-domain-adaptive-technician-matching-engine"><img src="https://img.shields.io/badge/Google_Gemini-AI_Triage-4285F4?style=for-the-badge&logo=google&logoColor=white" alt="Gemini AI" /></a>
   <a href="#10-security-privacy--safety-compliance"><img src="https://img.shields.io/badge/Agora_RTC-006_Video_Calls-099DFD?style=for-the-badge&logo=webrtc&logoColor=white" alt="Agora RTC" /></a>
-  <a href="#12-testing--verification"><img src="https://img.shields.io/badge/Tests-64%2F64_Passing-059669?style=for-the-badge&logo=checkmarx&logoColor=white" alt="Tests Passing" /></a>
+  <a href="#12-testing--verification"><img src="https://img.shields.io/badge/Tests-66%2F66_Passing-059669?style=for-the-badge&logo=checkmarx&logoColor=white" alt="Tests Passing" /></a>
 </p>
 
 <p>
@@ -46,7 +46,7 @@
 
 | Multi-Channel Clients | Backend API Surface | Cloud Database Schema | Distributed Cache | Automated Verification | Release Artifacts |
 | :---: | :---: | :---: | :---: | :---: | :---: |
-| **5 Live Apps**<br><sub>3 Vercel Webs + 2 Android APKs</sub> | **18 Controllers**<br><sub>93 REST APIs + STOMP `/ws`</sub> | **148 Tables**<br><sub>Supabase PostgreSQL 17 + PostGIS</sub> | **Upstash Redis**<br><sub>OTP • Lockouts • JWT Refresh</sub> | **64 / 64 Passed**<br><sub>28 JUnit • 17 Flutter • 19 E2E</sub> | **2 Signed APKs**<br><sub>52.3 MB Owner • 51.2 MB Tech</sub> |
+| **5 Live Apps**<br><sub>3 Vercel Webs + 2 Android APKs</sub> | **18 Controllers**<br><sub>93 REST APIs + STOMP `/ws`</sub> | **148 Tables**<br><sub>Supabase PostgreSQL 17 + PostGIS</sub> | **Upstash Redis**<br><sub>OTP • Lockouts • JWT Refresh</sub> | **66 / 66 Passed**<br><sub>30 JUnit • 17 Flutter • 19 E2E</sub> | **2 Signed APKs**<br><sub>52.6 MB Owner • 51.2 MB Tech</sub> |
 
 ---
 
@@ -61,7 +61,7 @@
 | **Spring Boot Health Actuator** | https://uptime-backend-38vn.onrender.com/actuator/health | Render Cloud + UptimeRobot Ready | 🟢 **Live (`UP`)** |
 | **Interactive Swagger / OpenAPI** | https://uptime-backend-38vn.onrender.com/swagger-ui.html | OpenAPI 3.0 (All 93 Endpoints) | 🟢 **Live** |
 | **Managed Spatial Database** | Supabase PostgreSQL 17.11 + PostGIS (`ap-south-1`) | **148 Tables** • 22 JPA Repos • RLS | 🟢 **Live** |
-| **Owner Android Release APK** | `releases/UPTIME-Owner-release.apk` (`52.31 MB`) | Flutter 3 • Cloud-Wired HTTPS/WSS | 🟢 **Built** |
+| **Owner Android Release APK** | `releases/UPTIME-Owner-release.apk` (`52.61 MB`) | Flutter 3 • Cloud-Wired HTTPS/WSS | 🟢 **Built** |
 | **Technician Android Release APK** | `releases/UPTIME-Technician-release.apk` (`51.24 MB`) | Flutter 3 • Cloud-Wired HTTPS/WSS | 🟢 **Built** |
 
 > [!TIP]
@@ -91,7 +91,7 @@ UPTIME ships **5 tailored client applications** powered by a single backend and 
 | **Owner Web Portal** | [Live App](https://uptime-owner-web.vercel.app/) &bull; ![#0D9488](https://placehold.co/12x12/0D9488/0D9488.png) Light Teal & ![#D97706](https://placehold.co/12x12/D97706/D97706.png) Amber | React 18 • TS • Vite 6 • Tailwind | 18 pages: AI Triage, 3-Path Dispatch, OSM Live Map, Agora Calls, Digital Twin, OEM Spares, 18% GST Wallet | [`owner-web`](apps/owner-web/README.md) |
 | **Technician Workstation** | [Live App](https://uptime-tech-web.vercel.app/) &bull; ![#0D9488](https://placehold.co/12x12/0D9488/0D9488.png) Light Teal & ![#D97706](https://placehold.co/12x12/D97706/D97706.png) Amber | React 18 • TS • Vite 6 • Tailwind | 9 pages: Landing, Specialist Signup, SOS Radar, 3-Step Aadhaar e-KYC, Fatigue Guard, 415V LOTO, Agora Calls, IMPS | [`tech-web`](apps/tech-web/README.md) |
 | **Admin Ops Console** | [Live App](https://uptime-admin-web.vercel.app/login) &bull; ![#111827](https://placehold.co/12x12/111827/111827.png) Minimal White & Brass | React 18 • TS • Vite 6 • Tailwind | 7 pages: 2-Step 2FA Auth, SVG Analytics, KYC Approval Queue, Live Dispatch Overrides, Escrow Ledger, Immutable Audit | [`admin-web`](apps/admin-web/README.md) |
-| **Owner Mobile App** | Android Release APK (`52.31 MB`) | Flutter 3.x • Riverpod 2.x • Dio | UPTIME App Icon, Sign In / New Register, Live OTP, Gemini Triage, 40/60 Dispatch, Agora Calls, Cloudinary Proof | [`owner-app`](apps/owner-app/README.md) |
+| **Owner Mobile App** | Android Release APK (`52.61 MB`) | Flutter 3.x • Riverpod 2.x • Dio | UPTIME App Icon, Sign In / New Register, Live OTP, Gemini Triage, 40/60 Dispatch, Agora Calls, Cloudinary Proof | [`owner-app`](apps/owner-app/README.md) |
 | **Technician Mobile App** | Android Release APK (`51.24 MB`) | Flutter 3.x • Riverpod 2.x • Dio | UPTIME App Icon, Sign In / New Register, 3-Step Aadhaar e-KYC, SOS Radar, 415V LOTO, Agora Calls, Notifications | [`technician-app`](apps/technician-app/README.md) |
 
 ### Real Application Screenshots
