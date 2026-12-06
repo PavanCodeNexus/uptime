@@ -246,18 +246,18 @@ export function OwnerLayout() {
             </div>
 
             {/* Light Sidebar Navigation */}
-            <nav className="flex-1 overflow-y-auto overflow-x-visible no-scrollbar space-y-4" aria-label="Workspace navigation">
+            <nav className="flex-1 overflow-y-auto overflow-x-visible no-scrollbar space-y-6" aria-label="Workspace navigation">
               {sections.map((sec, secIdx) => (
                 <div key={sec.title} className="space-y-1">
                   {collapsed ? (
                     <>
-                      <div className="px-3 text-[10px] font-mono font-bold uppercase tracking-wider text-[#7A948E] lg:hidden">
+                      <div className="px-3 mb-2 text-[11px] font-medium text-[#7A948E] lg:hidden">
                         {sec.title}
                       </div>
-                      {secIdx > 0 && <div className="hidden lg:block mx-2 my-2 border-t border-[#E2ECE9]" />}
+                      {secIdx > 0 && <div className="hidden lg:block mx-2 my-3 border-t border-[#E2ECE9]" />}
                     </>
                   ) : (
-                    <div className="px-3 text-[10px] font-mono font-bold uppercase tracking-wider text-[#7A948E]">
+                    <div className="px-3 mb-2 text-[11px] font-medium text-[#7A948E]">
                       {sec.title}
                     </div>
                   )}
@@ -270,9 +270,9 @@ export function OwnerLayout() {
                       className={navLinkClass}
                       onClick={() => setMobileNavOpen(false)}
                     >
-                      <span className={`flex items-center ${collapsed ? 'lg:justify-center gap-2.5' : 'gap-2.5 truncate'}`}>
+                      <span className={`flex items-center h-9 ${collapsed ? 'lg:justify-center gap-2.5' : 'gap-2.5 truncate'}`}>
                         <i
-                          className={`fa-solid ${item.icon} w-4 text-center text-[13px] opacity-90 transition-transform group-hover:scale-105`}
+                          className={`fa-solid ${item.icon} w-4 text-center text-[13px] opacity-90`}
                           aria-hidden="true"
                         ></i>
                         <span className={`truncate ${collapsed ? 'lg:hidden' : ''}`}>{item.label}</span>
