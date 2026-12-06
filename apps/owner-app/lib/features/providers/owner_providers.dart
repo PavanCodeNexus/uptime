@@ -297,134 +297,11 @@ final ownerAuthProvider =
   OwnerAuthNotifier.new,
 );
 
-// ── Assets & Digital Twin Provider ────────────────────────────────────────
+// ── Assets & Digital Twin Provider (Clean Start — No Pre-Seeded Fake Assets) ──
 class AssetsNotifier extends AutoDisposeAsyncNotifier<List<AssetItem>> {
   @override
   Future<List<AssetItem>> build() async {
-    return const [
-      AssetItem(
-        id: 101,
-        name: 'Mazak CNC Turning Center #4',
-        category: 'INDUSTRIAL',
-        modelNumber: 'QT-Compact-200MY',
-        healthScore: 87,
-        moodScore: 84,
-        moodLabel: 'Productive — Minor Spindle Harmonic Drift',
-        lastServiceDate: '14/09/2026',
-        nextPredictedService: '24/11/2026 (18 days)',
-        silentKillerAlert: 'Spindle bearing acoustic harmonic +4.2 dB above baseline (89% confidence)',
-        healthHistory: [96, 94, 92, 90, 88, 87],
-        components: [
-          ComponentHealth(
-            name: 'Main Spindle Bearing',
-            healthPercent: 72,
-            status: 'WARNING',
-            predictedFailureWindow: '18 days (₹850–₹1,400)',
-            telemetryReading: '68.4°C · 4.2 mm/s RMS',
-          ),
-          ComponentHealth(
-            name: 'Servo Drive Amplifier',
-            healthPercent: 95,
-            status: 'HEALTHY',
-            predictedFailureWindow: '180+ days',
-            telemetryReading: '41.2°C · 400V DC Bus',
-          ),
-          ComponentHealth(
-            name: 'Hydraulic Chuck Pressure',
-            healthPercent: 91,
-            status: 'HEALTHY',
-            predictedFailureWindow: '120+ days',
-            telemetryReading: '34.5 bar steady',
-          ),
-          ComponentHealth(
-            name: 'Coolant Recirculation Pump',
-            healthPercent: 88,
-            status: 'HEALTHY',
-            predictedFailureWindow: '95 days',
-            telemetryReading: '18.2 L/min flow',
-          ),
-        ],
-      ),
-      AssetItem(
-        id: 102,
-        name: 'Tata Nexon EV Empowered+ LR',
-        category: 'AUTOMOBILE',
-        modelNumber: 'KA-01-MJ-2026',
-        healthScore: 93,
-        moodScore: 92,
-        moodLabel: 'Energetic — Optimal Cell Balancing',
-        lastServiceDate: '02/10/2026',
-        nextPredictedService: '15/01/2027',
-        silentKillerAlert: '12V auxiliary AGM battery parasitic standby draw 65mA',
-        healthHistory: [95, 95, 94, 94, 93, 93],
-        components: [
-          ComponentHealth(
-            name: '40.5 kWh HV Traction Pack',
-            healthPercent: 97,
-            status: 'HEALTHY',
-            predictedFailureWindow: '365+ days',
-            telemetryReading: 'SOH 97.4% · 31.8°C',
-          ),
-          ComponentHealth(
-            name: '12V Auxiliary Battery',
-            healthPercent: 68,
-            status: 'WARNING',
-            predictedFailureWindow: '28 days (₹4,200)',
-            telemetryReading: '12.1V resting',
-          ),
-          ComponentHealth(
-            name: 'Regenerative Brake Pads',
-            healthPercent: 91,
-            status: 'HEALTHY',
-            predictedFailureWindow: '14,000 km',
-            telemetryReading: '7.8 mm pad thickness',
-          ),
-          ComponentHealth(
-            name: 'Liquid Thermal Loop',
-            healthPercent: 94,
-            status: 'HEALTHY',
-            predictedFailureWindow: '210+ days',
-            telemetryReading: 'Glycol pH 7.6 nominal',
-          ),
-        ],
-      ),
-      AssetItem(
-        id: 103,
-        name: 'Daikin 1.8T VRV Smart Inverter AC',
-        category: 'ELECTRONICS',
-        modelNumber: 'FTKF60TV16U',
-        healthScore: 79,
-        moodScore: 74,
-        moodLabel: 'Stressed — High Compressor Head Pressure',
-        lastServiceDate: '10/05/2026',
-        nextPredictedService: '12/11/2026 (6 days)',
-        silentKillerAlert: 'Silent Killer: Dirty condenser coil adding ₹460/month in excess power draw',
-        healthHistory: [94, 90, 86, 84, 81, 79],
-        components: [
-          ComponentHealth(
-            name: 'Outdoor Condenser Fin Pack',
-            healthPercent: 61,
-            status: 'WARNING',
-            predictedFailureWindow: 'Needs jet wash within 7 days',
-            telemetryReading: '+8.4°C subcooling delta',
-          ),
-          ComponentHealth(
-            name: 'Inverter IPM PCB Module',
-            healthPercent: 92,
-            status: 'HEALTHY',
-            predictedFailureWindow: '240+ days',
-            telemetryReading: '231V AC · THD 2.4%',
-          ),
-          ComponentHealth(
-            name: 'R-32 Refrigerant Charge',
-            healthPercent: 86,
-            status: 'HEALTHY',
-            predictedFailureWindow: '150+ days',
-            telemetryReading: '118 PSI suction',
-          ),
-        ],
-      ),
-    ];
+    return const [];
   }
 
   void addAsset({
@@ -524,55 +401,11 @@ final rankedTechniciansProvider = FutureProvider.autoDispose
   return eligible;
 });
 
-// ── Active & Past Jobs Notifier ───────────────────────────────────────────
+// ── Active & Past Jobs Notifier (Clean Start — No Pre-Seeded Fake Jobs) ────
 class OwnerJobsNotifier extends AutoDisposeAsyncNotifier<List<OwnerJob>> {
   @override
   Future<List<OwnerJob>> build() async {
-    return const [
-      OwnerJob(
-        id: 5001,
-        jobNumber: 'UPT-2026-05001',
-        title: 'Mazak CNC Spindle Bearing Harmonic & Contactor Replacement',
-        industry: 'INDUSTRIAL',
-        resolutionPath: 'PATH_C_DIRECT_TECH',
-        status: 'EN_ROUTE',
-        urgency: 'HIGH',
-        technicianName: 'Raju Sharma',
-        technicianPhone: '9845012345',
-        technicianRating: 4.9,
-        etaMinutes: 7,
-        distanceMeters: 180.0,
-        arrivalOtp: '123456',
-        arrivalOtpVerified: false,
-        laborCharge: 950.0,
-        partsCharge: 450.0,
-        videoConsultFeeCredited: false,
-        createdAt: '06/11/2026',
-      ),
-      OwnerJob(
-        id: 4988,
-        jobNumber: 'UPT-2026-04988',
-        title: 'Daikin VRV Inverter PCB & Condenser Deep Cleaning',
-        industry: 'ELECTRONICS',
-        resolutionPath: 'ESCALATED_FROM_VIDEO',
-        status: 'COMPLETED',
-        urgency: 'MEDIUM',
-        technicianName: 'Mohammed Irfan',
-        technicianPhone: '9880112233',
-        technicianRating: 4.9,
-        etaMinutes: 0,
-        distanceMeters: 0.0,
-        arrivalOtp: '123456',
-        arrivalOtpVerified: true,
-        laborCharge: 650.0,
-        partsCharge: 320.0,
-        videoConsultFeeCredited: true,
-        recordHash: '9f86d081884c7d659a2feaa0c55ad015a3bf4f1b2b0b822cd15d6c15b0f00a08',
-        isLocked: true,
-        createdAt: '29/10/2026',
-        userRating: 5,
-      ),
-    ];
+    return const [];
   }
 
   Future<OwnerJob> createJobWithPath({
@@ -855,3 +688,40 @@ final wikiArticlesProvider = Provider<List<WikiArticleItem>>((ref) {
     ),
   ];
 });
+
+// ── Wallet, Pro Pass & Warranty/AMC State (Clean Start for Real Accounts) ──
+class WalletBalanceNotifier extends Notifier<double> {
+  @override
+  double build() => 0.0;
+
+  void addFunds(double amount) {
+    if (amount > 0) state = state + amount;
+  }
+}
+
+final walletBalanceProvider =
+    NotifierProvider<WalletBalanceNotifier, double>(WalletBalanceNotifier.new);
+
+class ProPassNotifier extends Notifier<bool> {
+  @override
+  bool build() => false;
+
+  void activate() => state = true;
+}
+
+final proPassActiveProvider =
+    NotifierProvider<ProPassNotifier, bool>(ProPassNotifier.new);
+
+class AmcSubscriptionsNotifier extends Notifier<List<String>> {
+  @override
+  List<String> build() => const [];
+
+  void subscribe(String planName) {
+    if (!state.contains(planName)) {
+      state = [...state, planName];
+    }
+  }
+}
+
+final amcSubscriptionsProvider =
+    NotifierProvider<AmcSubscriptionsNotifier, List<String>>(AmcSubscriptionsNotifier.new);

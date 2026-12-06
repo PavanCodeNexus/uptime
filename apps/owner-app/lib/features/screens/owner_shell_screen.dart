@@ -2470,8 +2470,39 @@ class _OwnerRootScreenState extends ConsumerState<OwnerRootScreen> {
         assetsAsync.when(
           loading: () => const Center(child: CircularProgressIndicator()),
           error: (e, _) => Text('Error: $e'),
-          data: (assets) => Column(
-            children: assets.map((asset) {
+          data: (assets) => assets.isEmpty
+              ? Container(
+                  padding: const EdgeInsets.all(22),
+                  decoration: BoxDecoration(
+                    color: Colors.white,
+                    borderRadius: BorderRadius.circular(18),
+                    border: Border.all(color: UptimeTheme.gray200),
+                  ),
+                  child: Column(
+                    children: [
+                      const Icon(Icons.precision_manufacturing_outlined, size: 40, color: UptimeTheme.teal600),
+                      const SizedBox(height: 10),
+                      const Text(
+                        'No Assets Registered Yet',
+                        style: TextStyle(fontSize: 15, fontWeight: FontWeight.w800),
+                      ),
+                      const SizedBox(height: 4),
+                      const Text(
+                        'Add your CNC machines, commercial vehicles, or HVAC/UPS units to track component health and book 1-tap service.',
+                        textAlign: TextAlign.center,
+                        style: TextStyle(fontSize: 12, color: UptimeTheme.gray500, height: 1.4),
+                      ),
+                      const SizedBox(height: 14),
+                      ElevatedButton.icon(
+                        onPressed: _openAddAssetDialog,
+                        icon: const Icon(Icons.add_rounded, size: 18),
+                        label: const Text('Add First Asset'),
+                      ),
+                    ],
+                  ),
+                )
+              : Column(
+                  children: assets.map((asset) {
               final accent = UptimeTheme.industryColor(asset.category);
               return Container(
                 margin: const EdgeInsets.only(bottom: 12),
@@ -2699,6 +2730,244 @@ class _OwnerRootScreenState extends ConsumerState<OwnerRootScreen> {
     );
   }
 
+  void _openWarrantyAmcSheet() {
+    showModalBottomSheet<void>(
+      context: context,
+      isScrollControlled: true,
+      useSafeArea: true,
+      shape: const RoundedRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(24))),
+      builder: (ctx) => Consumer(
+        builder: (ctx, ref, _) {
+          final activePlans = ref.watch(amcSubscriptionsProvider);
+          final plans = const [
+            ('Industrial CNC & Plant AMC', '₹4,999/yr • 4 preventive visits + 15-min SLA'),
+            ('Commercial EV & Fleet AMC', '₹2,999/yr • Roadside SOS + BMS diagnostics'),
+            ('Electronics & HVAC AMC', '₹1,499/yr • AC/UPS coil wash + PCB cover'),
+          ];
+          return Padding(
+            padding: const EdgeInsets.fromLTRB(20, 16, 20, 28),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                const Text('Warranty & Annual Maintenance (AMC)', style: TextStyle(fontSize: 18, fontWeight: FontWeight.w900)),
+                const SizedBox(height: 4),
+                const Text('Every verified UPTIME repair includes a 30-day service warranty.',
+                    style: TextStyle(fontSize: 12, color: UptimeTheme.gray500)),
+                const SizedBox(height: 14),
+                ...plans.map((p) {
+                  final subscribed = activePlans.contains(p.$1);
+                  return Container(
+                    margin: const EdgeInsets.only(bottom: 10),
+                    padding: const EdgeInsets.all(14),
+                    decoration: BoxDecoration(
+                      color: subscribed ? UptimeTheme.teal50 : Colors.white,
+                      borderRadius: BorderRadius.circular(14),
+                      border: Border.all(color: subscribed ? UptimeTheme.teal600 : UptimeTheme.gray200),
+                    ),
+                    child: Row(
+                      children: [
+                        Expanded(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Text(p.$1, style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w800)),
+                              const SizedBox(height: 2),
+                              Text(p.$2, style: const TextStyle(fontSize: 11, color: UptimeTheme.gray500)),
+                            ],
+                          ),
+                        ),
+                        ElevatedButton(
+                          onPressed: subscribed
+                              ? null
+                              : () {
+                                  ref.read(amcSubscriptionsProvider.notifier).subscribe(p.$1);
+                                  ScaffoldMessenger.of(context).showSnackBar(
+                                    SnackBar(
+                                      content: Text('Subscribed to ${p.$1}!'),
+                                      backgroundColor: UptimeTheme.teal600,
+                                      behavior: SnackBarBehavior.floating,
+                                    ),
+                                  );
+                                },
+                          child: Text(subscribed ? 'Active' : 'Activate'),
+                        ),
+                      ],
+                    ),
+                  );
+                }),
+              ],
+            ),
+          );
+        },
+      ),
+    );
+  }
+
+  void _openWalletProPassSheet() {
+    showModalBottomSheet<void>(
+      context: context,
+      isScrollControlled: true,
+      useSafeArea: true,
+      shape: const RoundedRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(24))),
+      builder: (ctx) => Consumer(
+        builder: (ctx, ref, _) {
+          final balance = ref.watch(walletBalanceProvider);
+          final proActive = ref.watch(proPassActiveProvider);
+          return Padding(
+            padding: const EdgeInsets.fromLTRB(20, 16, 20, 28),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                const Text('Wallet & UPTIME Pro Pass', style: TextStyle(fontSize: 18, fontWeight: FontWeight.w900)),
+                const SizedBox(height: 12),
+                Container(
+                  width: double.infinity,
+                  padding: const EdgeInsets.all(16),
+                  decoration: BoxDecoration(
+                    color: UptimeTheme.teal50,
+                    borderRadius: BorderRadius.circular(16),
+                    border: Border.all(color: UptimeTheme.teal600),
+                  ),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      const Text('ESCROW WALLET BALANCE',
+                          style: TextStyle(fontSize: 10, fontWeight: FontWeight.w800, color: UptimeTheme.teal700)),
+                      const SizedBox(height: 4),
+                      Text(FormatUtils.formatInr(balance),
+                          style: const TextStyle(fontSize: 28, fontWeight: FontWeight.w900, color: UptimeTheme.dark)),
+                      const SizedBox(height: 10),
+                      ElevatedButton.icon(
+                        onPressed: () {
+                          Navigator.pop(ctx);
+                          _requireAuthForService(
+                            actionLabel: 'Add ₹1,000 to UPTIME Wallet via Razorpay',
+                            onAuthorized: () {
+                              _executeRazorpayPayment(
+                                amountInr: 1000,
+                                description: 'UPTIME Escrow Wallet Top-Up',
+                                purpose: 'WALLET_TOPUP',
+                                onVerified: (res) {
+                                  ref.read(walletBalanceProvider.notifier).addFunds(1000);
+                                  ScaffoldMessenger.of(context).showSnackBar(
+                                    SnackBar(
+                                      content: Text('₹1,000 added to Wallet (${res.paymentId})!'),
+                                      backgroundColor: UptimeTheme.teal600,
+                                      behavior: SnackBarBehavior.floating,
+                                    ),
+                                  );
+                                },
+                              );
+                            },
+                          );
+                        },
+                        icon: const Icon(Icons.add_card_rounded, size: 18),
+                        label: const Text('Add ₹1,000 via Razorpay'),
+                      ),
+                    ],
+                  ),
+                ),
+                const SizedBox(height: 12),
+                Container(
+                  width: double.infinity,
+                  padding: const EdgeInsets.all(16),
+                  decoration: BoxDecoration(
+                    color: proActive ? UptimeTheme.amber50 : Colors.white,
+                    borderRadius: BorderRadius.circular(16),
+                    border: Border.all(color: proActive ? UptimeTheme.amber600 : UptimeTheme.gray200),
+                  ),
+                  child: Row(
+                    children: [
+                      const Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text('UPTIME Pro Pass', style: TextStyle(fontSize: 15, fontWeight: FontWeight.w800)),
+                            SizedBox(height: 2),
+                            Text('Priority 10-min dispatch + 0% convenience fee',
+                                style: TextStyle(fontSize: 11, color: UptimeTheme.gray500)),
+                          ],
+                        ),
+                      ),
+                      ElevatedButton(
+                        onPressed: proActive
+                            ? null
+                            : () {
+                                ref.read(proPassActiveProvider.notifier).activate();
+                                ScaffoldMessenger.of(context).showSnackBar(
+                                  const SnackBar(
+                                    content: Text('UPTIME Pro Pass activated!'),
+                                    backgroundColor: UptimeTheme.teal600,
+                                    behavior: SnackBarBehavior.floating,
+                                  ),
+                                );
+                              },
+                        child: Text(proActive ? 'Active' : 'Activate Pro'),
+                      ),
+                    ],
+                  ),
+                ),
+              ],
+            ),
+          );
+        },
+      ),
+    );
+  }
+
+  void _openRepairWikiSheet() {
+    final articles = ref.read(wikiArticlesProvider);
+    showModalBottomSheet<void>(
+      context: context,
+      isScrollControlled: true,
+      useSafeArea: true,
+      shape: const RoundedRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(24))),
+      builder: (ctx) => DraggableScrollableSheet(
+        expand: false,
+        initialChildSize: 0.72,
+        maxChildSize: 0.92,
+        builder: (ctx, scrollCtrl) => ListView(
+          controller: scrollCtrl,
+          padding: const EdgeInsets.fromLTRB(20, 16, 20, 28),
+          children: [
+            const Text('Crowdsourced Repair Wiki', style: TextStyle(fontSize: 18, fontWeight: FontWeight.w900)),
+            const SizedBox(height: 4),
+            const Text('Verified LOTO safety & troubleshooting steps from L3 engineers.',
+                style: TextStyle(fontSize: 12, color: UptimeTheme.gray500)),
+            const SizedBox(height: 14),
+            ...articles.map((a) => Container(
+                  margin: const EdgeInsets.only(bottom: 12),
+                  padding: const EdgeInsets.all(14),
+                  decoration: BoxDecoration(
+                    color: Colors.white,
+                    borderRadius: BorderRadius.circular(14),
+                    border: Border.all(color: UptimeTheme.gray200),
+                  ),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(a.title, style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w800)),
+                      const SizedBox(height: 4),
+                      Text('${a.industry} • ${a.authorTech} • ${a.readTime}',
+                          style: const TextStyle(fontSize: 11, color: UptimeTheme.teal700, fontWeight: FontWeight.w600)),
+                      const SizedBox(height: 6),
+                      Text(a.summary, style: const TextStyle(fontSize: 12, color: UptimeTheme.gray700)),
+                      const SizedBox(height: 8),
+                      ...a.steps.map((s) => Padding(
+                            padding: const EdgeInsets.only(bottom: 3),
+                            child: Text('• $s', style: const TextStyle(fontSize: 11, color: UptimeTheme.gray500)),
+                          )),
+                    ],
+                  ),
+                )),
+          ],
+        ),
+      ),
+    );
+  }
+
   // ── TAB 4: ACCOUNT & SESSION MANAGEMENT ──────────────────────────────────
   Widget _buildAccountTab(OwnerUser? user, SelectedLocation location, String lang) {
     return ListView(
@@ -2833,6 +3102,61 @@ class _OwnerRootScreenState extends ConsumerState<OwnerRootScreen> {
             ),
           ),
         const SizedBox(height: 16),
+        Card(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              const Padding(
+                padding: EdgeInsets.fromLTRB(16, 14, 16, 4),
+                child: Text(
+                  'PLATFORM SERVICES & FEATURES',
+                  style: TextStyle(fontSize: 10, fontWeight: FontWeight.w800, letterSpacing: 0.6, color: UptimeTheme.gray500),
+                ),
+              ),
+              ListTile(
+                leading: const Icon(Icons.verified_user_outlined, color: UptimeTheme.teal600),
+                title: const Text('Warranty & AMC Plans', style: TextStyle(fontWeight: FontWeight.w700, fontSize: 14)),
+                subtitle: Text(
+                  '${ref.watch(amcSubscriptionsProvider).length} active AMC plan(s) • 30-day repair warranty',
+                  style: const TextStyle(fontSize: 12),
+                ),
+                trailing: const Icon(Icons.chevron_right_rounded),
+                onTap: _openWarrantyAmcSheet,
+              ),
+              const Divider(height: 1),
+              ListTile(
+                leading: const Icon(Icons.account_balance_wallet_outlined, color: UptimeTheme.teal600),
+                title: const Text('Wallet & UPTIME Pro Pass', style: TextStyle(fontWeight: FontWeight.w700, fontSize: 14)),
+                subtitle: Text(
+                  'Balance: ${FormatUtils.formatInr(ref.watch(walletBalanceProvider))} • ${ref.watch(proPassActiveProvider) ? 'Pro Pass Active' : 'Upgrade to Pro'}',
+                  style: const TextStyle(fontSize: 12),
+                ),
+                trailing: const Icon(Icons.chevron_right_rounded),
+                onTap: _openWalletProPassSheet,
+              ),
+              const Divider(height: 1),
+              ListTile(
+                leading: const Icon(Icons.menu_book_outlined, color: UptimeTheme.amber600),
+                title: const Text('Repair Wiki', style: TextStyle(fontWeight: FontWeight.w700, fontSize: 14)),
+                subtitle: const Text('Verified LOTO & troubleshooting guides', style: TextStyle(fontSize: 12)),
+                trailing: const Icon(Icons.chevron_right_rounded),
+                onTap: _openRepairWikiSheet,
+              ),
+              const Divider(height: 1),
+              ListTile(
+                leading: const Icon(Icons.precision_manufacturing_outlined, color: UptimeTheme.teal600),
+                title: const Text('Digital Twin Asset Vault', style: TextStyle(fontWeight: FontWeight.w700, fontSize: 14)),
+                subtitle: Text(
+                  '${ref.watch(ownerAssetsProvider).valueOrNull?.length ?? 0} registered asset(s)',
+                  style: const TextStyle(fontSize: 12),
+                ),
+                trailing: const Icon(Icons.chevron_right_rounded),
+                onTap: () => setState(() => _tabIndex = 2),
+              ),
+            ],
+          ),
+        ),
+        const SizedBox(height: 12),
         Card(
           child: Column(
             children: [
