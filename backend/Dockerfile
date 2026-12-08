@@ -7,7 +7,7 @@ RUN mvn clean package -DskipTests -B
 
 FROM eclipse-temurin:17-jre-alpine
 WORKDIR /app
-RUN addgroup -S uptime && adduser -S uptime -G uptime
+RUN addgroup -S uptime && adduser -S uptime -G uptime && mkdir -p /app/uploads && chown -R uptime:uptime /app
 USER uptime:uptime
 COPY --from=build /app/target/uptime-backend-1.0.0.jar app.jar
 EXPOSE 8080

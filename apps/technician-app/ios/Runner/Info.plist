@@ -68,6 +68,8 @@
 	</dict>
 	<key>NSCameraUsageDescription</key>
 	<string>UPTIME Technician uses the camera for selfie liveness e-KYC, LOTO safety proof, and live plant video triage.</string>
+	<key>NSMicrophoneUsageDescription</key>
+	<string>UPTIME Technician uses the microphone for live Agora video triage calls with plant owners.</string>
 	<key>NSLocationWhenInUseUsageDescription</key>
 	<string>UPTIME Technician uses your location to match nearby breakdowns and verify 500-meter plant arrival geofences.</string>
 	<key>UISupportedInterfaceOrientations~ipad</key>

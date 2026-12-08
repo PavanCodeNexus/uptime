@@ -80,6 +80,8 @@
 	</dict>
 	<key>NSCameraUsageDescription</key>
 	<string>UPTIME Owner uses the camera to scan equipment symptoms for AI triage and join live technician video calls.</string>
+	<key>NSMicrophoneUsageDescription</key>
+	<string>UPTIME Owner uses the microphone for voice fault notes and live technician video consultations.</string>
 	<key>NSLocationWhenInUseUsageDescription</key>
 	<string>UPTIME Owner uses your location to match nearby verified specialists and dispatch Highway SOS technicians.</string>
 	<key>UISupportedInterfaceOrientations~ipad</key>
