@@ -177,3 +177,23 @@ body {
 .theme-dark .bg-slate-100 { background-color: #1E293B !important; }
 .theme-dark .border-slate-200,
 .theme-dark .border-slate-100 { border-color: #1E293B !important; }
+
+/* Unslop + UI/UX Pro Max Craft Layer: quiet hairlines, accessible focus, tabular figures */
+:focus-visible {
+  outline: 2px solid var(--accent-ink);
+  outline-offset: 2px;
+}
+
+.tabular-nums,
+table td,
+table th {
+  font-variant-numeric: tabular-nums;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+}

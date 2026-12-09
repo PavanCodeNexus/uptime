@@ -80,33 +80,11 @@ class UptimeTheme {
   }
 
   static LinearGradient industryGradient(String industry) {
-    switch (industry.toUpperCase()) {
-      case 'INDUSTRIAL':
-        return const LinearGradient(
-          colors: [Color(0xFFF0FDFA), Color(0xFFF5F3FF), Color(0xFFFFFFFF)],
-          begin: Alignment.topLeft,
-          end: Alignment.bottomRight,
-        );
-      case 'AUTOMOBILE':
-      case 'AUTOMOTIVE':
-        return const LinearGradient(
-          colors: [Color(0xFFFFF1F2), Color(0xFFFFFBEB), Color(0xFFFFFFFF)],
-          begin: Alignment.topLeft,
-          end: Alignment.bottomRight,
-        );
-      case 'ELECTRONICS':
-        return const LinearGradient(
-          colors: [Color(0xFFECFEFF), Color(0xFFF0FDFA), Color(0xFFFFFFFF)],
-          begin: Alignment.topLeft,
-          end: Alignment.bottomRight,
-        );
-      default:
-        return const LinearGradient(
-          colors: [teal50, amber50, Colors.white],
-          begin: Alignment.topLeft,
-          end: Alignment.bottomRight,
-        );
-    }
+    return const LinearGradient(
+      colors: [Color(0xFFF8FAFC), Color(0xFFFFFFFF)],
+      begin: Alignment.topCenter,
+      end: Alignment.bottomCenter,
+    );
   }
 
   static Color statusColor(String status) {
