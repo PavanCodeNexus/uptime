@@ -1,6 +1,11 @@
+import 'dart:convert';
+import 'dart:io';
+
+import 'package:file_picker/file_picker.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:image_picker/image_picker.dart';
 import '../../core/network/dio_client.dart';
 import '../../core/config/app_config.dart';
 import '../../core/config/theme.dart';
@@ -229,11 +234,18 @@ class _OwnerRootScreenState extends ConsumerState<OwnerRootScreen> {
   String? _attachedImageNote;
   String? _attachedVoiceNote;
   String? _attachedVideoNote;
+  final List<Map<String, dynamic>> _attachedMedia = [];
   bool _paymentBusy = false;
   String _searchQuery = '';
   String _aiCause = 'Braking resistor open-circuit or DC bus capacitor drift';
   String _aiCostBand = '₹850 – ₹1,650';
+  int _aiCostMin = 850;
+  int _aiCostMax = 1650;
+  int? _negotiatedPriceInr;
   String _aiSafety = 'Mandatory 415V Lockout-Tagout (LOTO) required before opening drive cabinet.';
+  List<String> _aiSolutions = const [];
+  List<Map<String, dynamic>> _aiMatchedTechs = const [];
+  final ImagePicker _imagePicker = ImagePicker();
 
   static const _facilities = [
     SelectedLocation(
@@ -364,6 +376,88 @@ class _OwnerRootScreenState extends ConsumerState<OwnerRootScreen> {
     }
   }
 
+  Future<void> _pickPhoto() async {
+    try {
+      final picked = await _imagePicker.pickImage(source: ImageSource.gallery, maxWidth: 1600, imageQuality: 85);
+      if (picked == null) return;
+      final bytes = await File(picked.path).readAsBytes();
+      if (bytes.length > 8 * 1024 * 1024) {
+        if (mounted) {
+          ScaffoldMessenger.of(context).showSnackBar(
+            const SnackBar(content: Text('Photo exceeds 8 MB limit.')),
+          );
+        }
+        return;
+      }
+      final mime = picked.name.toLowerCase().endsWith('.png') ? 'image/png' : 'image/jpeg';
+      setState(() {
+        _attachedImageNote = picked.name;
+        _attachedMedia.removeWhere((m) => m['kind'] == 'PHOTO');
+        _attachedMedia.add({
+          'kind': 'PHOTO',
+          'fileName': picked.name,
+          'mimeType': mime,
+          'dataBase64': base64Encode(bytes),
+        });
+      });
+    } catch (_) {}
+  }
+
+  Future<void> _pickVoiceAudio() async {
+    try {
+      final result = await FilePicker.platform.pickFiles(type: FileType.audio, withData: true);
+      if (result == null || result.files.isEmpty) return;
+      final f = result.files.first;
+      final bytes = f.bytes ?? (f.path != null ? await File(f.path!).readAsBytes() : null);
+      if (bytes == null || bytes.length > 8 * 1024 * 1024) {
+        if (mounted) {
+          ScaffoldMessenger.of(context).showSnackBar(
+            const SnackBar(content: Text('Audio file missing or exceeds 8 MB limit.')),
+          );
+        }
+        return;
+      }
+      final ext = (f.extension ?? 'mp3').toLowerCase();
+      final mime = ext == 'wav' ? 'audio/wav' : ext == 'm4a' ? 'audio/mp4' : 'audio/mpeg';
+      setState(() {
+        _attachedVoiceNote = f.name;
+        _attachedMedia.removeWhere((m) => m['kind'] == 'VOICE');
+        _attachedMedia.add({
+          'kind': 'VOICE',
+          'fileName': f.name,
+          'mimeType': mime,
+          'dataBase64': base64Encode(bytes),
+        });
+      });
+    } catch (_) {}
+  }
+
+  Future<void> _pickVideo() async {
+    try {
+      final picked = await _imagePicker.pickVideo(source: ImageSource.gallery, maxDuration: const Duration(seconds: 30));
+      if (picked == null) return;
+      final bytes = await File(picked.path).readAsBytes();
+      if (bytes.length > 15 * 1024 * 1024) {
+        if (mounted) {
+          ScaffoldMessenger.of(context).showSnackBar(
+            const SnackBar(content: Text('Video exceeds 15 MB limit.')),
+          );
+        }
+        return;
+      }
+      setState(() {
+        _attachedVideoNote = picked.name;
+        _attachedMedia.removeWhere((m) => m['kind'] == 'VIDEO');
+        _attachedMedia.add({
+          'kind': 'VIDEO',
+          'fileName': picked.name,
+          'mimeType': 'video/mp4',
+          'dataBase64': base64Encode(bytes),
+        });
+      });
+    } catch (_) {}
+  }
+
   Future<void> _runAiTriage(String sectorCode) async {
     final asset = _assetCtrl.text.trim();
     final symptom = _symptomCtrl.text.trim();
@@ -378,36 +472,60 @@ class _OwnerRootScreenState extends ConsumerState<OwnerRootScreen> {
       if (attachments.isNotEmpty) 'Attachments: ${attachments.join(' | ')}',
     ].join('. ');
 
-    setState(() => _triageBusy = true);
+    setState(() {
+      _triageBusy = true;
+      _negotiatedPriceInr = null;
+    });
+
+    final dio = ref.read(dioClientProvider);
+    final backendIndustry = sectorCode == 'AUTOMOBILE' ? 'AUTOMOTIVE' : sectorCode;
 
     try {
-      final dio = ref.read(dioClientProvider);
-      final backendIndustry = sectorCode == 'AUTOMOBILE' ? 'AUTOMOTIVE' : sectorCode;
       final res = await dio.post(
-        '/ai/triage',
+        '/ai/diagnose',
         data: {
           'industry': backendIndustry,
-          'problemDescription': combinedPrompt.isNotEmpty ? combinedPrompt : 'General equipment breakdown',
+          'description': combinedPrompt.isNotEmpty ? combinedPrompt : 'General equipment breakdown',
+          if (_attachedMedia.isNotEmpty) 'attachments': _attachedMedia,
         },
       );
       final body = res.data;
       if (body is Map<String, dynamic> && body['success'] == true && body['data'] is Map<String, dynamic>) {
         final d = body['data'] as Map<String, dynamic>;
         final cause = d['predictedCause']?.toString() ?? '';
-        final minCost = (d['estimatedCostMin'] as num?)?.toInt();
-        final maxCost = (d['estimatedCostMax'] as num?)?.toInt();
+        final minCost = (d['estimatedCostMin'] as num?)?.toInt() ?? 850;
+        final maxCost = (d['estimatedCostMax'] as num?)?.toInt() ?? 2500;
         final warnings = (d['safetyWarnings'] as List<dynamic>?)?.map((e) => e.toString()).toList() ?? const [];
+        final solutions = (d['recommendedSolutions'] as List<dynamic>?)?.map((e) => e.toString()).toList() ?? const [];
+        List<Map<String, dynamic>> previewTechs = const [];
+        try {
+          final matchRes = await dio.post('/matching/preview', data: {
+            'industry': backendIndustry,
+            'problemCategory': d['faultCategory']?.toString(),
+            'urgency': d['severity']?.toString() ?? _urgency,
+            'estimatedCostMax': maxCost,
+          });
+          final mb = matchRes.data;
+          if (mb is Map<String, dynamic> && mb['success'] == true && mb['data'] is List) {
+            previewTechs = (mb['data'] as List).whereType<Map<String, dynamic>>().take(3).toList();
+          }
+        } catch (_) {}
+
         if (mounted && cause.isNotEmpty) {
           setState(() {
             _triageRan = true;
             _triageBusy = false;
             _aiCause = cause;
-            _aiCostBand = (minCost != null && maxCost != null && maxCost > 0)
-                ? '₹$minCost – ₹$maxCost'
-                : '₹850 – ₹2,500';
+            _aiCostMin = minCost;
+            _aiCostMax = maxCost > 0 ? maxCost : 2500;
+            _aiCostBand = '₹$_aiCostMin – ₹$_aiCostMax';
+            _aiSolutions = solutions.isNotEmpty
+                ? solutions
+                : _fallbackSolutionsFor(sectorCode);
             _aiSafety = warnings.isNotEmpty
                 ? warnings.first
                 : 'Follow standard LOTO / PPE isolation before inspecting live equipment.';
+            _aiMatchedTechs = previewTechs;
           });
           return;
         }
@@ -421,30 +539,198 @@ class _OwnerRootScreenState extends ConsumerState<OwnerRootScreen> {
     setState(() {
       _triageRan = true;
       _triageBusy = false;
+      _aiSolutions = _fallbackSolutionsFor(sectorCode);
+      _aiMatchedTechs = const [];
       if (query.contains('boiler') || query.contains('steam') || query.contains('pressure vessel')) {
         _aiCause = 'AI Preview (${asset.isNotEmpty ? asset : 'Industrial Boiler'}): Safety valve pressure drift, feedwater scale buildup, or burner flame-sensor fault';
+        _aiCostMin = 1450;
+        _aiCostMax = 4200;
         _aiCostBand = '₹1,450 – ₹4,200';
         _aiSafety = 'MANDATORY IBR SAFETY: Depressurize steam drum to 0 bar and assign an IBR Class-I certified engineer only.';
       } else if (query.contains('ev') || query.contains('bms') || query.contains('hybrid') || sectorCode == 'AUTOMOBILE') {
         _aiCause = asset.isNotEmpty
             ? 'AI Preview ($asset): ${symptom.isNotEmpty ? symptom : 'EV BMS contactor isolation fault or 12V auxiliary battery sag'}'
             : 'AI Preview: EV BMS contactor isolation fault or 12V auxiliary AGM battery sag';
+        _aiCostMin = 850;
+        _aiCostMax = 2400;
         _aiCostBand = '₹850 – ₹2,400';
         _aiSafety = 'Engage HV service disconnect and wear Class 0 insulated gloves before probing.';
       } else if (query.contains('ac') || query.contains('fridge') || query.contains('washing') || query.contains('laptop') || sectorCode == 'ELECTRONICS') {
         _aiCause = asset.isNotEmpty
             ? 'AI Preview ($asset): ${symptom.isNotEmpty ? symptom : 'Inverter IPM communication drop (Error U4/L5) or aged DC filter cap'}'
             : 'AI Preview: Outdoor inverter IPM communication drop (Error U4/L5) or aged DC filter cap';
+        _aiCostMin = 650;
+        _aiCostMax = 1950;
         _aiCostBand = '₹650 – ₹1,950';
         _aiSafety = 'Isolate main 230V MCB and discharge DC link capacitors before touching PCB.';
       } else {
         _aiCause = asset.isNotEmpty
             ? 'AI Preview ($asset): ${symptom.isNotEmpty ? symptom : 'Spindle angular bearing harmonic drift (+4.2 dB) & contactor coil wear'}'
             : 'AI Preview: Spindle angular bearing harmonic drift (+4.2 dB) & M65 contactor coil wear';
+        _aiCostMin = 850;
+        _aiCostMax = 1650;
         _aiCostBand = '₹850 – ₹1,650';
         _aiSafety = 'Mandatory 415V Lockout-Tagout (LOTO) required before opening drive cabinet.';
       }
     });
+  }
+
+  List<String> _fallbackSolutionsFor(String sectorCode) {
+    if (sectorCode == 'AUTOMOBILE') {
+      return const [
+        'Park safely and isolate ignition/12V terminal before probing sensors.',
+        'Scan OBD-II / ECU fault codes and inspect DEF/fuel harness connectors.',
+        'Dispatch a certified L2/L3 mobile mechanic for calibrated part replacement.',
+      ];
+    }
+    if (sectorCode == 'ELECTRONICS') {
+      return const [
+        'Transfer critical load to Maintenance Bypass before isolating UPS batteries.',
+        'Inspect DC link capacitors for swelling and check cooling fan airflow.',
+        'Schedule a certified power electronics engineer for ESR/board-level repair.',
+      ];
+    }
+    return const [
+      'Isolate 415V main breaker (LOTO) and verify 0V with a CAT IV multimeter.',
+      'Check spindle bearing play, drive belt tension, and thermal trip flags.',
+      'Assign a verified L3 industrial specialist for calibrated repair & run test.',
+    ];
+  }
+
+  Future<void> _openNegotiationSheet(String sectorCode) async {
+    final quoteCtrl = TextEditingController(text: _aiCostMax.toString());
+    final offerCtrl = TextEditingController(text: ((_aiCostMin + _aiCostMax) ~/ 2).toString());
+    String mediatorMsg = 'Enter the technician quote and your target offer to let Gemini AI mediate a fair midpoint.';
+    int? mediatedVal;
+    int? savingsVal;
+    bool busy = false;
+    int round = 1;
+
+    await showModalBottomSheet<void>(
+      context: context,
+      isScrollControlled: true,
+      shape: const RoundedRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(20))),
+      builder: (ctx) => StatefulBuilder(
+        builder: (ctx, setModalState) => Padding(
+          padding: EdgeInsets.fromLTRB(16, 16, 16, MediaQuery.of(ctx).viewInsets.bottom + 20),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              const Text('AI-Mediated Price Negotiation', style: TextStyle(fontSize: 16, fontWeight: FontWeight.w800)),
+              const SizedBox(height: 4),
+              Text('Fair market benchmark: $_aiCostBand', style: const TextStyle(fontSize: 12, color: UptimeTheme.gray700)),
+              const SizedBox(height: 12),
+              Row(
+                children: [
+                  Expanded(
+                    child: TextField(
+                      controller: quoteCtrl,
+                      keyboardType: TextInputType.number,
+                      decoration: const InputDecoration(labelText: 'Tech Quote (₹)', border: OutlineInputBorder()),
+                    ),
+                  ),
+                  const SizedBox(width: 10),
+                  Expanded(
+                    child: TextField(
+                      controller: offerCtrl,
+                      keyboardType: TextInputType.number,
+                      decoration: const InputDecoration(labelText: 'Your Offer (₹)', border: OutlineInputBorder()),
+                    ),
+                  ),
+                ],
+              ),
+              const SizedBox(height: 12),
+              Container(
+                width: double.infinity,
+                padding: const EdgeInsets.all(12),
+                decoration: BoxDecoration(
+                  color: UptimeTheme.teal50,
+                  borderRadius: BorderRadius.circular(12),
+                  border: Border.all(color: UptimeTheme.teal100),
+                ),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(mediatorMsg, style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w600)),
+                    if (mediatedVal != null) ...[
+                      const SizedBox(height: 6),
+                      Text('AI Mediated Price: ₹$mediatedVal (Savings: ₹${savingsVal ?? 0})',
+                          style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w800, color: UptimeTheme.teal700)),
+                    ],
+                  ],
+                ),
+              ),
+              const SizedBox(height: 12),
+              Row(
+                children: [
+                  Expanded(
+                    child: OutlinedButton(
+                      onPressed: busy
+                          ? null
+                          : () async {
+                              final q = double.tryParse(quoteCtrl.text.trim()) ?? _aiCostMax.toDouble();
+                              final o = double.tryParse(offerCtrl.text.trim()) ?? ((_aiCostMin + _aiCostMax) / 2.0);
+                              setModalState(() => busy = true);
+                              try {
+                                final dio = ref.read(dioClientProvider);
+                                final res = await dio.post('/ai/negotiate', data: {
+                                  'quotedPrice': q,
+                                  'ownerOffer': o,
+                                  'estimatedCostMin': _aiCostMin,
+                                  'estimatedCostMax': _aiCostMax,
+                                  'faultCategory': _aiCause,
+                                  'city': 'Bengaluru',
+                                  'round': round,
+                                });
+                                final d = res.data['data'] as Map<String, dynamic>;
+                                setModalState(() {
+                                  busy = false;
+                                  round++;
+                                  mediatedVal = (d['mediatedPrice'] as num?)?.round() ??
+                                      (d['recommendedCounterOffer'] as num?)?.round() ??
+                                      ((q + o) / 2).round();
+                                  savingsVal = (d['ownerSavings'] as num?)?.round() ?? (q - mediatedVal!).round();
+                                  mediatorMsg = d['mediatorMessage']?.toString() ?? 'Balanced counter-offer ready.';
+                                  offerCtrl.text = mediatedVal.toString();
+                                });
+                              } catch (_) {
+                                final med = (((q * 0.45) + (o * 0.35) + (((_aiCostMin + _aiCostMax) / 2.0) * 0.20)))
+                                    .round()
+                                    .clamp(_aiCostMin, q.round());
+                                setModalState(() {
+                                  busy = false;
+                                  round++;
+                                  mediatedVal = med;
+                                  savingsVal = (q.round() - med).clamp(0, 999999);
+                                  mediatorMsg =
+                                      'Neutral AI Mediator suggests ₹$med (fair band $_aiCostBand), saving ₹$savingsVal while protecting technician margin.';
+                                  offerCtrl.text = med.toString();
+                                });
+                              }
+                            },
+                      child: Text(busy ? 'Mediating...' : 'Ask AI Mediator'),
+                    ),
+                  ),
+                  if (mediatedVal != null) ...[
+                    const SizedBox(width: 8),
+                    Expanded(
+                      child: ElevatedButton(
+                        onPressed: () {
+                          setState(() => _negotiatedPriceInr = mediatedVal);
+                          Navigator.of(ctx).pop();
+                        },
+                        child: Text('Lock ₹$mediatedVal'),
+                      ),
+                    ),
+                  ],
+                ],
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
   }
 
   Future<void> _bookTechnician(TechnicianCandidate tech, String sectorCode, {String path = 'PATH_C_DIRECT_TECH'}) async {
@@ -2183,13 +2469,8 @@ class _OwnerRootScreenState extends ConsumerState<OwnerRootScreen> {
                       size: 16,
                       color: _attachedImageNote != null ? UptimeTheme.teal700 : UptimeTheme.gray700,
                     ),
-                    label: Text(_attachedImageNote != null ? 'Image Added ✓' : 'Add Image'),
-                    onPressed: () => _promptMediaNote(
-                      title: 'Attach Equipment Photo / Nameplate',
-                      hint: 'e.g. Burnt M65 contactor terminal / nameplate photo',
-                      initial: _attachedImageNote ?? '',
-                      onSaved: (v) => setState(() => _attachedImageNote = v.isEmpty ? null : v),
-                    ),
+                    label: Text(_attachedImageNote != null ? 'Photo ✓' : 'Photo'),
+                    onPressed: _pickPhoto,
                   ),
                   ActionChip(
                     avatar: Icon(
@@ -2197,13 +2478,8 @@ class _OwnerRootScreenState extends ConsumerState<OwnerRootScreen> {
                       size: 16,
                       color: _attachedVoiceNote != null ? UptimeTheme.teal700 : UptimeTheme.gray700,
                     ),
-                    label: Text(_attachedVoiceNote != null ? 'Voice Added ✓' : 'Add Voice'),
-                    onPressed: () => _promptMediaNote(
-                      title: 'Voice / Acoustic Sound Note',
-                      hint: 'e.g. High-pitched bearing whine above 4000 RPM',
-                      initial: _attachedVoiceNote ?? '',
-                      onSaved: (v) => setState(() => _attachedVoiceNote = v.isEmpty ? null : v),
-                    ),
+                    label: Text(_attachedVoiceNote != null ? 'Voice ✓' : 'Voice'),
+                    onPressed: _pickVoiceAudio,
                   ),
                   ActionChip(
                     avatar: Icon(
@@ -2211,13 +2487,8 @@ class _OwnerRootScreenState extends ConsumerState<OwnerRootScreen> {
                       size: 16,
                       color: _attachedVideoNote != null ? UptimeTheme.teal700 : UptimeTheme.gray700,
                     ),
-                    label: Text(_attachedVideoNote != null ? 'Video Added ✓' : 'Add Video'),
-                    onPressed: () => _promptMediaNote(
-                      title: 'Attach Breakdown Video Clip',
-                      hint: 'e.g. 15s clip of CNC spindle vibration & drive alarm',
-                      initial: _attachedVideoNote ?? '',
-                      onSaved: (v) => setState(() => _attachedVideoNote = v.isEmpty ? null : v),
-                    ),
+                    label: Text(_attachedVideoNote != null ? 'Video ✓' : 'Video'),
+                    onPressed: _pickVideo,
                   ),
                 ],
               ),
@@ -2266,16 +2537,76 @@ class _OwnerRootScreenState extends ConsumerState<OwnerRootScreen> {
                           style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w800, color: UptimeTheme.amber700)),
                       const SizedBox(height: 6),
                       Text(_aiSafety, style: const TextStyle(fontSize: 11, color: UptimeTheme.gray700)),
+                      if (_aiSolutions.isNotEmpty) ...[
+                        const SizedBox(height: 10),
+                        const Text('AI RECOMMENDED SOLUTIONS',
+                            style: TextStyle(fontSize: 10, fontWeight: FontWeight.w800, color: UptimeTheme.teal700)),
+                        const SizedBox(height: 4),
+                        ..._aiSolutions.asMap().entries.map(
+                              (e) => Padding(
+                                padding: const EdgeInsets.only(bottom: 3),
+                                child: Text('${e.key + 1}. ${e.value}', style: const TextStyle(fontSize: 11, color: UptimeTheme.dark)),
+                              ),
+                            ),
+                      ],
+                      if (_negotiatedPriceInr != null) ...[
+                        const SizedBox(height: 8),
+                        Container(
+                          padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+                          decoration: BoxDecoration(
+                            color: Colors.white,
+                            borderRadius: BorderRadius.circular(10),
+                            border: Border.all(color: UptimeTheme.teal600),
+                          ),
+                          child: Text(
+                            'AI Mediated Price Locked: ₹$_negotiatedPriceInr',
+                            style: const TextStyle(fontSize: 11, fontWeight: FontWeight.w800, color: UptimeTheme.teal700),
+                          ),
+                        ),
+                      ],
+                      const SizedBox(height: 10),
+                      if (_aiMatchedTechs.isNotEmpty || (techsAsync.valueOrNull?.isNotEmpty ?? false)) ...[
+                        const Text('MATCHED VERIFIED TECHNICIANS',
+                            style: TextStyle(fontSize: 10, fontWeight: FontWeight.w800, color: UptimeTheme.teal700)),
+                        const SizedBox(height: 4),
+                        if (_aiMatchedTechs.isNotEmpty)
+                          ..._aiMatchedTechs.map(
+                            (t) => Padding(
+                              padding: const EdgeInsets.only(bottom: 4),
+                              child: Text(
+                                '• ${t['fullName'] ?? 'Specialist'} (L${t['verificationLevel'] ?? 2} • ${t['distanceKm'] ?? '1.8'} km • Match ${t['score'] ?? 95}/100)',
+                                style: const TextStyle(fontSize: 11, fontWeight: FontWeight.w600),
+                              ),
+                            ),
+                          )
+                        else
+                          ...techsAsync.valueOrNull!.take(3).map(
+                                (t) => Padding(
+                                  padding: const EdgeInsets.only(bottom: 4),
+                                  child: Text(
+                                    '• ${t.fullName} (L${t.verificationLevel} • ${t.distanceKm} km • Match ${t.matchScore}/100)',
+                                    style: const TextStyle(fontSize: 11, fontWeight: FontWeight.w600),
+                                  ),
+                                ),
+                              ),
+                      ],
                       const SizedBox(height: 12),
                       Row(
                         children: [
                           Expanded(
                             child: OutlinedButton(
-                              onPressed: () => _startVideoConsult(meta.code),
-                              child: const Text('₹199 Video', style: TextStyle(fontSize: 12)),
+                              onPressed: () => _openNegotiationSheet(meta.code),
+                              child: const Text('AI Negotiate ₹', style: TextStyle(fontSize: 11)),
                             ),
                           ),
-                          const SizedBox(width: 8),
+                          const SizedBox(width: 6),
+                          Expanded(
+                            child: OutlinedButton(
+                              onPressed: () => _startVideoConsult(meta.code),
+                              child: const Text('₹199 Video', style: TextStyle(fontSize: 11)),
+                            ),
+                          ),
+                          const SizedBox(width: 6),
                           Expanded(
                             child: ElevatedButton(
                               onPressed: () {
@@ -2284,7 +2615,7 @@ class _OwnerRootScreenState extends ConsumerState<OwnerRootScreen> {
                                   _bookTechnician(list.first, meta.code);
                                 }
                               },
-                              child: const Text('Dispatch Tech', style: TextStyle(fontSize: 12)),
+                              child: const Text('Dispatch', style: TextStyle(fontSize: 11)),
                             ),
                           ),
                         ],

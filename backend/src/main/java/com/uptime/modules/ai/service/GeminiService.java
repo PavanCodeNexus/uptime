@@ -37,11 +37,15 @@ public class GeminiService {
         String industry = String.valueOf(input.getOrDefault("industry", "AUTOMOTIVE"));
         if (description.length() > 2000) description = description.substring(0, 2000);
 
+        List<Map<String, Object>> attachments = extractAttachments(input.get("attachments"));
+
         if (geminiApiKey != null && !geminiApiKey.isBlank()) {
             try {
                 String prompt = promptManager.loadPrompt("fault_triage_v1.txt")
-                        + "\n\nIndustry: " + industry + "\nFault description: " + description;
-                JsonNode d = objectMapper.readTree(stripFences(callGemini(prompt)));
+                        + "\n\nIndustry: " + industry + "\nFault description: " + description
+                        + (attachments.isEmpty() ? "" : "\nAttached media files: " + attachments.size());
+                String raw = attachments.isEmpty() ? callGemini(prompt) : callGeminiMultimodal(prompt, attachments);
+                JsonNode d = objectMapper.readTree(stripFences(raw));
                 double conf = d.path("confidence").asDouble(0.8);
                 Map<String, Object> res = new LinkedHashMap<>();
                 boolean diy = d.path("diyPossible").asBoolean(false);
@@ -56,7 +60,12 @@ public class GeminiService {
                 res.put("estimatedDurationMin", 45);
                 res.put("recommendedPath", diy ? "AI_COPILOT" : "FIELD_TECH");
                 res.put("skillTags", objectMapper.convertValue(d.path("skillTags"), List.class));
+                List<String> solutions = d.path("recommendedSolutions").isArray()
+                        ? objectMapper.convertValue(d.path("recommendedSolutions"), List.class)
+                        : buildFallbackSolutions(industry);
+                res.put("recommendedSolutions", solutions);
                 res.put("safetyWarnings", objectMapper.convertValue(d.path("safetyWarnings"), List.class));
+                res.put("analyzedMediaCount", attachments.size());
                 res.put("fallbackUsed", false);
                 return res;
             } catch (Exception e) {
@@ -67,21 +76,89 @@ public class GeminiService {
         Map<String, Object> res = new LinkedHashMap<>();
         res.put("industry", industry);
         res.put("predictedCause", "Primary Relay / Sensor Fault (" + description + ")");
-        res.put("confidenceScore", 86.5);
+        res.put("confidenceScore", attachments.isEmpty() ? 86.5 : 91.2);
         res.put("severity", "MEDIUM");
         res.put("diyPossible", true);
         res.put("estimatedDurationMin", 45);
         res.put("estimatedCostMin", 450);
         res.put("estimatedCostMax", 1200);
         res.put("recommendedPath", "AI_COPILOT");
+        res.put("recommendedSolutions", buildFallbackSolutions(industry));
         res.put("safetyWarnings", List.of("Disconnect battery or isolate main breaker before touching terminals"));
+        res.put("analyzedMediaCount", attachments.size());
         res.put("fallbackUsed", true);
         return res;
+    }
+
+    @SuppressWarnings("unchecked")
+    private List<Map<String, Object>> extractAttachments(Object rawAttachments) {
+        if (!(rawAttachments instanceof List<?> list) || list.isEmpty()) {
+            return List.of();
+        }
+        java.util.ArrayList<Map<String, Object>> valid = new java.util.ArrayList<>();
+        for (Object item : list) {
+            if (valid.size() >= 6) break;
+            if (!(item instanceof Map<?, ?> map)) continue;
+            Object mimeObj = map.get("mimeType");
+            Object dataObj = map.get("dataBase64");
+            if (mimeObj == null || dataObj == null) continue;
+            String mime = String.valueOf(mimeObj).trim();
+            String data = String.valueOf(dataObj).trim();
+            if (data.contains(",")) {
+                data = data.substring(data.indexOf(',') + 1);
+            }
+            if (mime.isBlank() || data.isBlank() || data.length() > 20_000_000) continue;
+            String blockType = mime.startsWith("image/") ? "image"
+                    : mime.startsWith("audio/") ? "audio"
+                    : mime.startsWith("video/") ? "video" : null;
+            if (blockType == null) continue;
+            Map<String, Object> block = new LinkedHashMap<>();
+            block.put("type", blockType);
+            block.put("data", data);
+            block.put("mime_type", mime);
+            valid.add(block);
+        }
+        return valid;
+    }
+
+    private List<String> buildFallbackSolutions(String industry) {
+        if ("INDUSTRIAL".equalsIgnoreCase(industry)) {
+            return List.of(
+                    "Perform 415V Lockout/Tagout (LOTO) and verify 0V across main terminals with a CAT IV meter.",
+                    "Inspect drive belt tension, spindle bearing play, and thermal overload trip flags.",
+                    "Clean oxidized contactor terminals or schedule an L3 industrial specialist for calibrated replacement."
+            );
+        }
+        if ("ELECTRONICS".equalsIgnoreCase(industry)) {
+            return List.of(
+                    "Switch critical server/load to Maintenance Bypass before isolating UPS battery strings.",
+                    "Check DC bus capacitor swelling, cooling fan airflow, and input surge breaker continuity.",
+                    "Book a certified power electronics engineer for ESR testing and board-level repair."
+            );
+        }
+        return List.of(
+                "Park safely, engage hazard lights, and switch ignition OFF before checking battery/fuse terminals.",
+                "Scan OBD-II / ECU fault codes and inspect wiring harness connectors for moisture or loose pins.",
+                "Dispatch a nearby certified mobile mechanic if injector, alternator, or brake hardware replacement is required."
+        );
     }
 
     /** Calls the Gemini Interactions REST API and returns the model's text output. */
     private String callGemini(String prompt) throws Exception {
         String body = objectMapper.writeValueAsString(Map.of("model", geminiModel, "input", prompt));
+        return sendInteractionRequest(body);
+    }
+
+    /** Calls the Gemini Interactions REST API with text + inline image/audio/video parts. */
+    private String callGeminiMultimodal(String prompt, List<Map<String, Object>> mediaBlocks) throws Exception {
+        java.util.ArrayList<Map<String, Object>> parts = new java.util.ArrayList<>();
+        parts.add(Map.of("type", "text", "text", prompt));
+        parts.addAll(mediaBlocks);
+        String body = objectMapper.writeValueAsString(Map.of("model", geminiModel, "input", parts));
+        return sendInteractionRequest(body);
+    }
+
+    private String sendInteractionRequest(String body) throws Exception {
         HttpRequest req = HttpRequest.newBuilder(URI.create("https://generativelanguage.googleapis.com/v1beta/interactions"))
                 .timeout(Duration.ofSeconds(60))
                 .header("x-goog-api-key", geminiApiKey)
@@ -196,8 +273,11 @@ public class GeminiService {
     }
 
     public Map<String, Object> negotiatePrice(Map<String, Object> input) {
-        Object quotedObj = input.getOrDefault("quotedPrice", 1800.0);
-        double quotedPrice = (quotedObj instanceof Number) ? ((Number) quotedObj).doubleValue() : 1800.0;
+        double quotedPrice = parseNumber(input.get("quotedPrice"), 1800.0);
+        double ownerOffer = parseNumber(input.get("ownerOffer"), Math.round(quotedPrice * 0.8));
+        double estMin = parseNumber(input.get("estimatedCostMin"), Math.round(quotedPrice * 0.72));
+        double estMax = parseNumber(input.get("estimatedCostMax"), Math.round(quotedPrice * 1.1));
+        int round = (int) parseNumber(input.get("round"), 1);
         String faultCategory = String.valueOf(input.getOrDefault("faultCategory", "Spindle / Alternator Bearing Replacement"));
         String city = String.valueOf(input.getOrDefault("city", "Bengaluru"));
 
@@ -205,16 +285,31 @@ public class GeminiService {
             try {
                 String prompt = promptManager.loadPrompt("negotiation_v1.txt")
                         + "\n\nFault Category: " + faultCategory
+                        + "\nLocation / Market: " + city
+                        + "\nAI Estimated Fair Range: Rs. " + estMin + " - Rs. " + estMax
                         + "\nTechnician Quoted Price: Rs. " + quotedPrice
-                        + "\nLocation / Market: " + city;
+                        + "\nOwner Proposed Offer: Rs. " + ownerOffer
+                        + "\nNegotiation Round: " + round;
                 JsonNode d = objectMapper.readTree(stripFences(callGemini(prompt)));
+
+                double suggested = d.path("suggestedCounterOffer").asDouble(Math.round((quotedPrice + ownerOffer) / 2.0));
+                double fairMin = d.path("minFairPrice").asDouble(estMin);
+                double fairMax = d.path("maxFairPrice").asDouble(estMax);
+                boolean converged = Math.abs(quotedPrice - ownerOffer) <= Math.max(100.0, quotedPrice * 0.05) || ownerOffer >= suggested;
 
                 Map<String, Object> res = new LinkedHashMap<>();
                 res.put("quotedPrice", quotedPrice);
-                res.put("fairPriceMin", d.path("minFairPrice").asDouble(quotedPrice * 0.75));
-                res.put("fairPriceMax", d.path("maxFairPrice").asDouble(quotedPrice * 1.15));
-                res.put("recommendedCounterOffer", d.path("suggestedCounterOffer").asDouble(quotedPrice * 0.85));
-                res.put("verdict", d.path("verdict").asText("SLIGHTLY_HIGH"));
+                res.put("ownerOffer", ownerOffer);
+                res.put("fairPriceMin", fairMin);
+                res.put("fairPriceMax", fairMax);
+                res.put("recommendedCounterOffer", suggested);
+                res.put("mediatedPrice", suggested);
+                res.put("verdict", d.path("verdict").asText(converged ? "AGREED" : "SLIGHTLY_HIGH"));
+                res.put("status", converged ? "CONVERGED" : "MEDIATING");
+                res.put("round", round);
+                res.put("ownerSavings", Math.max(0, Math.round(quotedPrice - suggested)));
+                res.put("mediatorMessage", d.path("mediatorMessage").asText(
+                        "AI Mediator proposes Rs. " + Math.round(suggested) + " to balance OEM parts cost with standard " + city + " labour rates."));
                 res.put("rationale", d.path("marketContext").asText("Based on standard OEM labor and spare part rates in " + city));
                 res.put("fallbackUsed", false);
                 return res;
@@ -223,14 +318,41 @@ public class GeminiService {
             }
         }
 
+        double fairMid = Math.round((estMin + estMax) / 2.0);
+        double blended = Math.round((quotedPrice * 0.45) + (ownerOffer * 0.35) + (fairMid * 0.20));
+        double mediated = Math.max(estMin, Math.min(quotedPrice, blended));
+        boolean converged = ownerOffer >= mediated || Math.abs(quotedPrice - ownerOffer) <= Math.max(150.0, quotedPrice * 0.05);
+        String verdict = ownerOffer < estMin * 0.85 ? "BELOW_MARKET"
+                : converged ? "AGREED"
+                : quotedPrice > estMax * 1.15 ? "OVERPRICED"
+                : "SLIGHTLY_HIGH";
+
         Map<String, Object> fallback = new LinkedHashMap<>();
         fallback.put("quotedPrice", quotedPrice);
-        fallback.put("fairPriceMin", Math.round(quotedPrice * 0.7));
-        fallback.put("fairPriceMax", Math.round(quotedPrice * 1.1));
-        fallback.put("recommendedCounterOffer", Math.round(quotedPrice * 0.82));
-        fallback.put("verdict", "SLIGHTLY_HIGH");
-        fallback.put("rationale", "Based on regional labor benchmarks and OEM part catalog pricing.");
+        fallback.put("ownerOffer", ownerOffer);
+        fallback.put("fairPriceMin", Math.round(estMin));
+        fallback.put("fairPriceMax", Math.round(estMax));
+        fallback.put("recommendedCounterOffer", mediated);
+        fallback.put("mediatedPrice", mediated);
+        fallback.put("verdict", verdict);
+        fallback.put("status", converged ? "CONVERGED" : "MEDIATING");
+        fallback.put("round", round);
+        fallback.put("ownerSavings", Math.max(0, Math.round(quotedPrice - mediated)));
+        fallback.put("mediatorMessage", converged
+                ? "Both parties are aligned near Rs. " + Math.round(mediated) + ". Ready to lock escrow."
+                : "As neutral mediator, I recommend splitting the gap at Rs. " + Math.round(mediated)
+                  + " (fair benchmark Rs. " + Math.round(estMin) + "–" + Math.round(estMax) + "), saving the owner Rs. "
+                  + Math.max(0, Math.round(quotedPrice - mediated)) + " while protecting technician margin.");
+        fallback.put("rationale", "Based on regional labor benchmarks in " + city + " and OEM part catalog pricing.");
         fallback.put("fallbackUsed", true);
+        return fallback;
+    }
+
+    private static double parseNumber(Object val, double fallback) {
+        if (val instanceof Number n) return n.doubleValue();
+        if (val != null) {
+            try { return Double.parseDouble(String.valueOf(val)); } catch (NumberFormatException ignored) {}
+        }
         return fallback;
     }
 

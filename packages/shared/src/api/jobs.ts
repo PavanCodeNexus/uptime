@@ -1,5 +1,16 @@
 import type { HttpClient } from '../lib/http';
-import type { CopilotStep, CreateJobRequest, CreateJobResponse, DiagnosisResult, Job, MatchCandidate, ResolutionPath } from '../types/models';
+import type {
+  CopilotStep,
+  CreateJobRequest,
+  CreateJobResponse,
+  DiagnosisResult,
+  Job,
+  MatchCandidate,
+  NegotiationRequest,
+  NegotiationResult,
+  ResolutionPath,
+  TriageAttachment,
+} from '../types/models';
 
 /**
  * The backend puts a hash of the arrival code on every Job (`arrivalOtp`). It is useless to a screen and
@@ -31,12 +42,23 @@ export const jobsApi = {
 
 export const matchingApi = {
   candidates: (http: HttpClient, jobId: number) => http.get<MatchCandidate[]>(`/api/v1/matching/jobs/${jobId}/candidates`),
+  preview: (
+    http: HttpClient,
+    params: { industry?: string; problemCategory?: string; urgency?: string; estimatedCostMax?: number; ownerLat?: number; ownerLng?: number },
+  ) => http.post<MatchCandidate[]>('/api/v1/matching/preview', params),
 } as const;
 
 export const aiApi = {
-  /** Today the backend answers with a fixed sample unless a Gemini key is set. `fallbackUsed` says which. */
-  diagnose: (http: HttpClient, industry: string, description: string) =>
-    http.post<DiagnosisResult>('/api/v1/ai/diagnose', { industry, description }),
+  /** Multimodal diagnosis with optional real photo, voice audio, and video attachments. */
+  diagnose: (http: HttpClient, industry: string, description: string, attachments?: TriageAttachment[]) =>
+    http.post<DiagnosisResult>('/api/v1/ai/diagnose', {
+      industry,
+      description,
+      ...(attachments && attachments.length > 0 ? { attachments } : {}),
+    }),
+
+  negotiate: (http: HttpClient, req: NegotiationRequest) =>
+    http.post<NegotiationResult>('/api/v1/ai/negotiate', req),
 
   copilotStart: (http: HttpClient, jobId: number) => http.post<CopilotStep>(`/api/v1/ai/copilot/${jobId}`),
 

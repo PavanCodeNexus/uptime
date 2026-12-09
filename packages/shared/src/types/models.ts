@@ -212,18 +212,32 @@ export interface Technician {
   upiId?: string;
 }
 
-/** One row from GET /matching/jobs/{id}/candidates. No name or distance: fetch the public profile for those. */
+/** One row from GET /matching/jobs/{id}/candidates or POST /matching/preview. */
 export interface MatchCandidate {
   technicianId: number;
+  fullName?: string;
+  industryType?: string;
+  experienceYears?: number;
+  jobsCompleted?: number;
   verificationLevel: number;
   isProvisional: boolean;
   ratingAvg: number;
+  distanceKm?: number;
   score: number;
+  weightProfile?: string;
 }
 
-/** POST /ai/diagnose today returns a fixed sample, flagged by fallbackUsed. */
+export interface TriageAttachment {
+  kind: 'PHOTO' | 'VOICE' | 'VIDEO';
+  mimeType: string;
+  dataBase64: string;
+  fileName?: string;
+}
+
+/** POST /ai/diagnose multimodal diagnosis output. */
 export interface DiagnosisResult {
   industry?: string;
+  faultCategory?: string;
   predictedCause: string;
   confidenceScore: number;
   severity: string;
@@ -232,7 +246,36 @@ export interface DiagnosisResult {
   estimatedCostMin: number;
   estimatedCostMax: number;
   recommendedPath: string;
+  skillTags?: string[];
+  recommendedSolutions?: string[];
   safetyWarnings: string[];
+  analyzedMediaCount?: number;
+  fallbackUsed: boolean;
+}
+
+export interface NegotiationRequest {
+  quotedPrice: number;
+  ownerOffer: number;
+  estimatedCostMin?: number;
+  estimatedCostMax?: number;
+  faultCategory?: string;
+  city?: string;
+  round?: number;
+}
+
+export interface NegotiationResult {
+  quotedPrice: number;
+  ownerOffer: number;
+  fairPriceMin: number;
+  fairPriceMax: number;
+  recommendedCounterOffer: number;
+  mediatedPrice: number;
+  verdict: string;
+  status: string;
+  round: number;
+  ownerSavings: number;
+  mediatorMessage: string;
+  rationale: string;
   fallbackUsed: boolean;
 }
 

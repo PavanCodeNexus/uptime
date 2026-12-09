@@ -14,6 +14,7 @@ import com.uptime.modules.technician.repository.TechnicianSkillRepository;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 
+import java.math.BigDecimal;
 import java.util.*;
 
 @Service
@@ -40,9 +41,36 @@ public class MatchingService {
             throw new UnauthorizedException(ErrorCodes.AUTH_FORBIDDEN, "Only the job owner or admin can view ranked candidates");
         }
 
+        return rankPool(
+                job.getIndustry(),
+                job.getProblemCategory(),
+                job.getUrgency(),
+                job.getAiEstimatedCostMax(),
+                job.getOwnerLat().doubleValue(),
+                job.getOwnerLng().doubleValue()
+        );
+    }
+
+    public List<Map<String, Object>> previewRankedCandidates(
+            String industry,
+            String problemCategory,
+            String urgency,
+            BigDecimal estimatedCostMax,
+            Double ownerLat,
+            Double ownerLng) {
+        double lat = ownerLat != null && ownerLat >= -90 && ownerLat <= 90 ? ownerLat : 12.9716;
+        double lng = ownerLng != null && ownerLng >= -180 && ownerLng <= 180 ? ownerLng : 77.5946;
+        return rankPool(industry, problemCategory, urgency, estimatedCostMax, lat, lng);
+    }
+
+    private List<Map<String, Object>> rankPool(
+            String industry,
+            String problemCategory,
+            String urgency,
+            BigDecimal estimatedCostMax,
+            double jobLat,
+            double jobLng) {
         List<Technician> eligiblePool = technicianRepository.findAvailableEligibleTechnicians();
-        double jobLat = job.getOwnerLat().doubleValue();
-        double jobLng = job.getOwnerLng().doubleValue();
 
         List<Map<String, Object>> ranked = new ArrayList<>();
         for (Technician tech : eligiblePool) {
@@ -56,11 +84,11 @@ public class MatchingService {
             }
 
             if (Boolean.TRUE.equals(tech.getIsProvisional())) {
-                if ("EMERGENCY".equalsIgnoreCase(job.getUrgency()) || "CRITICAL".equalsIgnoreCase(job.getUrgency())) {
+                if ("EMERGENCY".equalsIgnoreCase(urgency) || "CRITICAL".equalsIgnoreCase(urgency)) {
                     continue;
                 }
-                if (job.getAiEstimatedCostMax() != null
-                        && job.getAiEstimatedCostMax().compareTo(AppConstants.PROVISIONAL_JOB_CAP_INR) > 0) {
+                if (estimatedCostMax != null
+                        && estimatedCostMax.compareTo(AppConstants.PROVISIONAL_JOB_CAP_INR) > 0) {
                     continue;
                 }
             }
@@ -76,15 +104,14 @@ public class MatchingService {
 
             // Query job-industry skills BEFORE filtering on primary industryType so multi-skilled
             // technicians holding verified skills in another sector remain eligible.
-            List<TechnicianSkill> skills = findSkillsForJobIndustry(tech.getId(), job.getIndustry());
-            boolean primaryIndustryMatches = job.getIndustry() == null
+            List<TechnicianSkill> skills = findSkillsForJobIndustry(tech.getId(), industry);
+            boolean primaryIndustryMatches = industry == null
                     || tech.getIndustryType() == null
-                    || normalizeIndustry(job.getIndustry()).equals(normalizeIndustry(tech.getIndustryType()));
+                    || normalizeIndustry(industry).equals(normalizeIndustry(tech.getIndustryType()));
             if (!primaryIndustryMatches && skills.isEmpty()) {
                 continue;
             }
 
-            String problemCategory = job.getProblemCategory();
             boolean hasExactSkill = problemCategory != null && !problemCategory.isBlank()
                     && skills.stream().anyMatch(s ->
                             (s.getCategory() != null && s.getCategory().equalsIgnoreCase(problemCategory))
@@ -97,11 +124,15 @@ public class MatchingService {
                     jobLng,
                     hasExactSkill,
                     hasCert,
-                    job.getIndustry()
+                    industry
             );
 
             Map<String, Object> item = new LinkedHashMap<>();
             item.put("technicianId", tech.getId());
+            item.put("fullName", tech.getFullName() != null ? tech.getFullName() : "Verified Specialist #" + tech.getId());
+            item.put("industryType", tech.getIndustryType());
+            item.put("experienceYears", tech.getExperienceYears() != null ? tech.getExperienceYears() : 3);
+            item.put("jobsCompleted", tech.getJobsCompleted() != null ? tech.getJobsCompleted() : 0);
             item.put("verificationLevel", tech.getVerificationLevel());
             item.put("isProvisional", tech.getIsProvisional());
             item.put("ratingAvg", tech.getRatingAvg());
