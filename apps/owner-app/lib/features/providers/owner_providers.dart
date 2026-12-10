@@ -416,27 +416,74 @@ class OwnerJobsNotifier extends AutoDisposeAsyncNotifier<List<OwnerJob>> {
     required TechnicianCandidate technician,
     bool videoConsultCredited = false,
     double? negotiatedQuoteInr,
+    double? ownerLat,
+    double? ownerLng,
   }) async {
     final current = state.valueOrNull ?? const [];
+    final backendIndustry = industry.toUpperCase() == 'AUTOMOBILE' ? 'AUTOMOTIVE' : industry.toUpperCase();
+    final backendPath = resolutionPath.contains('VIDEO')
+        ? 'VIDEO_CONSULT'
+        : resolutionPath.contains('COPILOT')
+            ? 'AI_COPILOT'
+            : 'DIRECT_BOOKING';
+    final parts = title.split('—');
+    final equipment = parts.first.trim().isNotEmpty ? parts.first.trim() : 'Equipment';
+    final problem = parts.length > 1 ? parts.sublist(1).join('—').trim() : title;
+
+    int realId = 5000 + current.length + 1;
+    String realJobNumber = 'UPT-2026-0500${current.length + 2}';
+    String realOtp = '123456';
+    String realStatus = 'CREATED';
+
+    try {
+      final dio = ref.read(dioClientProvider);
+      final res = await dio.post('/jobs', data: {
+        'industry': backendIndustry,
+        'equipmentSummary': equipment,
+        'problemDescription': problem,
+        'urgency': urgency,
+        'resolutionPath': backendPath,
+        'ownerLat': ownerLat ?? 12.9716,
+        'ownerLng': ownerLng ?? 77.5946,
+        'estimatedCostMin': negotiatedQuoteInr ?? technician.estimatedQuoteInr,
+        'estimatedCostMax': negotiatedQuoteInr ?? technician.estimatedQuoteInr,
+      });
+      final body = res.data;
+      if (body is Map<String, dynamic> && body['success'] == true && body['data'] is Map<String, dynamic>) {
+        final data = body['data'] as Map<String, dynamic>;
+        final jobMap = data['job'] as Map<String, dynamic>?;
+        if (jobMap != null) {
+          realId = (jobMap['id'] as num?)?.toInt() ?? realId;
+          realJobNumber = jobMap['jobNumber']?.toString() ?? realJobNumber;
+          realStatus = jobMap['status']?.toString() ?? realStatus;
+        }
+        if (data['arrivalOtpPlaintextForOwner'] != null) {
+          realOtp = data['arrivalOtpPlaintextForOwner'].toString();
+        }
+      }
+    } catch (_) {
+      // Offline / guest fallback keeps local demo flow working
+    }
+
     final newJob = OwnerJob(
-      id: 5000 + current.length + 1,
-      jobNumber: 'UPT-2026-0500${current.length + 2}',
+      id: realId,
+      jobNumber: realJobNumber,
       title: title,
       industry: industry,
       resolutionPath: resolutionPath,
-      status: 'EN_ROUTE',
+      status: realStatus,
       urgency: urgency,
       technicianName: technician.fullName,
       technicianPhone: '9845099887',
       technicianRating: technician.rating,
       etaMinutes: technician.etaMinutes,
       distanceMeters: 140.0,
-      arrivalOtp: '123456',
+      arrivalOtp: realOtp,
       arrivalOtpVerified: false,
       laborCharge: negotiatedQuoteInr ?? technician.estimatedQuoteInr,
       partsCharge: 350.0,
       videoConsultFeeCredited: videoConsultCredited,
-      createdAt: '06/11/2026',
+      createdAt: 'Just now',
     );
     state = AsyncData([newJob, ...current]);
     return newJob;

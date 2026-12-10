@@ -13,12 +13,15 @@ import com.uptime.common.utils.OTPUtils;
 import com.uptime.modules.job.entity.*;
 import com.uptime.modules.job.repository.*;
 import com.uptime.modules.notification.BrevoEmailService;
+import com.uptime.modules.notification.entity.NotificationRecord;
+import com.uptime.modules.notification.repository.NotificationRecordRepository;
 import com.uptime.modules.technician.entity.Technician;
 import com.uptime.modules.technician.repository.TechnicianRepository;
 import com.uptime.modules.user.UserRepository;
 import lombok.RequiredArgsConstructor;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.core.env.Environment;
+import org.springframework.messaging.simp.SimpMessagingTemplate;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -46,6 +49,12 @@ public class JobService {
 
     @Autowired(required = false)
     private Environment environment;
+
+    @Autowired(required = false)
+    private NotificationRecordRepository notificationRepository;
+
+    @Autowired(required = false)
+    private SimpMessagingTemplate messagingTemplate;
 
     private boolean isProdProfile() {
         if (environment == null) {
@@ -129,12 +138,76 @@ public class JobService {
                     rawArrivalOtp,
                     costRange
             );
+            if (notificationRepository != null) {
+                notificationRepository.save(NotificationRecord.builder()
+                        .title("Booking Confirmed: " + saved.getJobNumber())
+                        .message(saved.getEquipmentSummary() + " • Arrival OTP: " + rawArrivalOtp)
+                        .category("BOOKING_CONFIRMED")
+                        .build());
+            }
         });
+
+        // Notify available technicians via in-app notification, email, and real-time STOMP broadcast
+        try {
+            List<Technician> availableTechs = technicianRepository.findAvailableEligibleTechnicians();
+            String costRange = "₹" + saved.getAiEstimatedCostMin() + " – ₹" + saved.getAiEstimatedCostMax();
+            for (Technician tech : availableTechs) {
+                if (notificationRepository != null) {
+                    notificationRepository.save(NotificationRecord.builder()
+                            .title("New Job Request: " + saved.getJobNumber())
+                            .message(saved.getEquipmentSummary() + " (" + saved.getUrgency() + ") • Est. " + costRange)
+                            .category("NEW_JOB_ALERT")
+                            .build());
+                }
+                userRepository.findById(tech.getUserId()).ifPresent(techUser -> {
+                    if (techUser.getEmail() != null && !techUser.getEmail().isBlank()) {
+                        emailService.sendBookingConfirmationEmail(
+                                techUser.getEmail(),
+                                techUser.getFullName(),
+                                saved.getJobNumber(),
+                                saved.getEquipmentSummary() + " — " + saved.getProblemDescription(),
+                                "N/A (Owner holds Arrival OTP)",
+                                costRange
+                        );
+                    }
+                });
+            }
+            if (messagingTemplate != null) {
+                messagingTemplate.convertAndSend("/topic/technicians/jobs", Map.ofEntries(
+                        Map.entry("jobId", saved.getId()),
+                        Map.entry("jobNumber", saved.getJobNumber()),
+                        Map.entry("industry", saved.getIndustry()),
+                        Map.entry("equipmentSummary", saved.getEquipmentSummary()),
+                        Map.entry("problemDescription", saved.getProblemDescription()),
+                        Map.entry("urgency", saved.getUrgency()),
+                        Map.entry("ownerLat", saved.getOwnerLat()),
+                        Map.entry("ownerLng", saved.getOwnerLng()),
+                        Map.entry("estimatedCostMin", saved.getAiEstimatedCostMin()),
+                        Map.entry("estimatedCostMax", saved.getAiEstimatedCostMax()),
+                        Map.entry("status", saved.getStatus())
+                ));
+            }
+        } catch (Exception ignored) {
+            // Do not fail job creation if notification broadcast has a transient error
+        }
 
         return Map.of(
                 "job", saved,
                 "arrivalOtpPlaintextForOwner", rawArrivalOtp
         );
+    }
+
+    public List<Job> listOpenJobsForTechnicians() {
+        return jobRepository.findAll().stream()
+                .filter(j -> j.getTechnicianId() == null
+                        && ("CREATED".equalsIgnoreCase(j.getStatus()) || "MATCHING".equalsIgnoreCase(j.getStatus())))
+                .sorted((a, b) -> {
+                    Instant ta = a.getCreatedAt() != null ? a.getCreatedAt() : Instant.EPOCH;
+                    Instant tb = b.getCreatedAt() != null ? b.getCreatedAt() : Instant.EPOCH;
+                    return tb.compareTo(ta);
+                })
+                .limit(25)
+                .toList();
     }
 
     public Job getJob(Long jobId) {

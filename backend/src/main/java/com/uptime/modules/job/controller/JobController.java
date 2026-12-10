@@ -43,6 +43,11 @@ public class JobController {
                 jobService.listJobsForUser(currentUser.getId(), currentUser.getRole())));
     }
 
+    @GetMapping("/open")
+    public ResponseEntity<ApiResponse<List<Job>>> listOpenJobs() {
+        return ResponseEntity.ok(ApiResponse.success(jobService.listOpenJobsForTechnicians()));
+    }
+
     @PostMapping("/{id}/choose-path")
     public ResponseEntity<ApiResponse<Job>> choosePath(
             @PathVariable Long id,

@@ -747,17 +747,143 @@ class _OwnerRootScreenState extends ConsumerState<OwnerRootScreen> {
               resolutionPath: path,
               technician: tech,
               videoConsultCredited: path == 'ESCALATED_FROM_VIDEO',
+              negotiatedQuoteInr: _negotiatedPriceInr?.toDouble(),
             );
         if (!mounted) return;
         setState(() => _tabIndex = 1);
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(
-            content: Text('Booked ${tech.fullName} • Job ${job.jobNumber} • Arrival OTP: ${job.arrivalOtp}'),
-            backgroundColor: UptimeTheme.teal600,
-            behavior: SnackBarBehavior.floating,
-          ),
-        );
+        _showLiveTrackingSheet(job);
       },
+    );
+  }
+
+  void _showLiveTrackingSheet(OwnerJob job) {
+    showModalBottomSheet<void>(
+      context: context,
+      isScrollControlled: true,
+      shape: const RoundedRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(24))),
+      builder: (ctx) => Padding(
+        padding: const EdgeInsets.fromLTRB(18, 16, 18, 28),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Row(
+              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+              children: [
+                Text('Live Dispatch • ${job.jobNumber}', style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w800)),
+                Container(
+                  padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+                  decoration: BoxDecoration(color: UptimeTheme.teal50, borderRadius: BorderRadius.circular(20)),
+                  child: Text(job.status, style: const TextStyle(fontSize: 11, fontWeight: FontWeight.w800, color: UptimeTheme.teal700)),
+                ),
+              ],
+            ),
+            const SizedBox(height: 10),
+            Container(
+              width: double.infinity,
+              padding: const EdgeInsets.all(14),
+              decoration: BoxDecoration(
+                color: UptimeTheme.dark,
+                borderRadius: BorderRadius.circular(16),
+              ),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  const Row(
+                    children: [
+                      Icon(Icons.radar_rounded, color: UptimeTheme.teal500, size: 18),
+                      SizedBox(width: 8),
+                      Text('LIVE GPS & 500M GEOFENCE RADAR', style: TextStyle(color: Colors.white, fontSize: 11, fontWeight: FontWeight.w800)),
+                    ],
+                  ),
+                  const SizedBox(height: 8),
+                  Text('Technician: ${job.technicianName} (${job.technicianRating}★)', style: const TextStyle(color: Colors.white, fontSize: 13, fontWeight: FontWeight.w700)),
+                  const SizedBox(height: 4),
+                  Text('ETA: ~${job.etaMinutes} mins • Distance: ${(job.distanceMeters / 1000).toStringAsFixed(2)} km',
+                      style: const TextStyle(color: Colors.white70, fontSize: 12)),
+                  const SizedBox(height: 8),
+                  Container(
+                    padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+                    decoration: BoxDecoration(color: Colors.white12, borderRadius: BorderRadius.circular(10)),
+                    child: Text('Arrival Gate OTP: ${job.arrivalOtp}',
+                        style: const TextStyle(color: UptimeTheme.amber100, fontSize: 13, fontWeight: FontWeight.w800)),
+                  ),
+                ],
+              ),
+            ),
+            const SizedBox(height: 12),
+            Row(
+              children: [
+                Expanded(
+                  child: OutlinedButton.icon(
+                    onPressed: () {
+                      Navigator.of(ctx).pop();
+                      _showVideoConsultRoom(job.industry);
+                    },
+                    icon: const Icon(Icons.videocam_rounded, size: 18),
+                    label: const Text('Video Call'),
+                  ),
+                ),
+                const SizedBox(width: 10),
+                Expanded(
+                  child: ElevatedButton.icon(
+                    onPressed: () => Navigator.of(ctx).pop(),
+                    icon: const Icon(Icons.check_circle_outline, size: 18),
+                    label: const Text('Track in Bookings'),
+                  ),
+                ),
+              ],
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  void _showVideoConsultRoom(String sectorCode) {
+    showDialog<void>(
+      context: context,
+      barrierDismissible: false,
+      builder: (ctx) => AlertDialog(
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
+        title: Row(
+          children: [
+            const Icon(Icons.videocam_rounded, color: UptimeTheme.teal600),
+            const SizedBox(width: 8),
+            Expanded(child: Text('Live HD Video (${_metaFor(sectorCode).shortName})', style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w800))),
+          ],
+        ),
+        content: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Container(
+              height: 160,
+              width: double.infinity,
+              decoration: BoxDecoration(color: UptimeTheme.dark, borderRadius: BorderRadius.circular(14)),
+              child: const Center(
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Icon(Icons.person_pin_rounded, color: UptimeTheme.teal500, size: 46),
+                    SizedBox(height: 8),
+                    Text('Connected to L3 Senior Engineer', style: TextStyle(color: Colors.white, fontSize: 12, fontWeight: FontWeight.w700)),
+                    SizedBox(height: 2),
+                    Text('Agora RTC Audio/Video Active', style: TextStyle(color: Colors.white60, fontSize: 11)),
+                  ],
+                ),
+              ),
+            ),
+            const SizedBox(height: 10),
+            const Text(
+              '₹199 fee is 100% credited if you escalate to an on-site visit.',
+              style: TextStyle(fontSize: 11, color: UptimeTheme.gray700),
+            ),
+          ],
+        ),
+        actions: [
+          TextButton(onPressed: () => Navigator.of(ctx).pop(), child: const Text('End Call')),
+        ],
+      ),
     );
   }
 
