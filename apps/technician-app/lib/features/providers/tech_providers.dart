@@ -360,6 +360,37 @@ final technicianStateProvider =
 class FieldJobNotifier extends AutoDisposeAsyncNotifier<AssignedFieldJob> {
   @override
   Future<AssignedFieldJob> build() async {
+    try {
+      final dio = ref.read(techDioClientProvider);
+      final res = await dio.get('/jobs/open');
+      final body = res.data;
+      if (body is Map<String, dynamic> && body['success'] == true && body['data'] is List) {
+        final list = body['data'] as List;
+        if (list.isNotEmpty && list.first is Map<String, dynamic>) {
+          final j = list.first as Map<String, dynamic>;
+          return AssignedFieldJob(
+            id: (j['id'] as num?)?.toInt() ?? 901,
+            jobNumber: j['jobNumber']?.toString() ?? 'UPT-2026-00891',
+            ownerName: 'UPTIME Owner #${j['ownerId'] ?? 1}',
+            ownerAddress: j['ownerAddress']?.toString() ?? 'Bengaluru, India',
+            industry: j['industry']?.toString() ?? 'INDUSTRIAL',
+            equipmentSummary: j['equipmentSummary']?.toString() ?? 'Equipment',
+            aiPreDiagnosis: j['problemDescription']?.toString() ?? 'AI Triage Report',
+            urgency: j['urgency']?.toString() ?? 'HIGH',
+            estimatedPayoutInr: (j['aiEstimatedCostMax'] as num?)?.toInt() ?? 1150,
+            surgeBonusInr: 150,
+            status: 'REQUESTED',
+            checklistSteps: const [
+              '1. Lockout/Tagout (LOTO) 415V main breaker & verify 0V with multimeter',
+              '2. Inspect primary contactor & spindle drive relay terminals',
+              '3. Replace worn relay / lubricate bearing & verify < 72 dB at 4,000 RPM',
+            ],
+          );
+        }
+      }
+    } catch (_) {
+      // Offline / demo fallback
+    }
     return const AssignedFieldJob(
       id: 901,
       jobNumber: 'UPT-2026-00891',
@@ -380,6 +411,11 @@ class FieldJobNotifier extends AutoDisposeAsyncNotifier<AssignedFieldJob> {
     );
   }
 
+  Future<void> refreshOpenJobs() async {
+    state = const AsyncLoading();
+    state = AsyncData(await build());
+  }
+
   void acceptJob(TechnicianProfile tech) {
     if (tech.isFatigueRestricted) {
       throw StateError('Fatigue-restricted technician cannot accept jobs.');
@@ -389,6 +425,15 @@ class FieldJobNotifier extends AutoDisposeAsyncNotifier<AssignedFieldJob> {
     }
     final cur = state.valueOrNull!;
     state = AsyncData(cur.copyWith(status: 'EN_ROUTE'));
+    // Sync accept + enroute + initial GPS to live backend
+    Future(() async {
+      try {
+        final dio = ref.read(techDioClientProvider);
+        await dio.put('/jobs/${cur.id}/accept');
+        await dio.put('/jobs/${cur.id}/enroute');
+        await dio.post('/tracking/${cur.id}', data: {'lat': 12.9716, 'lng': 77.5946, 'etaMinutes': 12});
+      } catch (_) {}
+    });
   }
 
   void verifyArrivalOtp(String otpInput, {double distanceMeters = 120.0}) {
