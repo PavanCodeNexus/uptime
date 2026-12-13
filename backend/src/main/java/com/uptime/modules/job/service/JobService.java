@@ -129,21 +129,25 @@ public class JobService {
         recordPathStep(saved.getId(), 1, resolutionPath, "STARTED", "Initial path chosen");
 
         userRepository.findById(ownerId).ifPresent(owner -> {
-            String costRange = "₹" + saved.getAiEstimatedCostMin() + " – ₹" + saved.getAiEstimatedCostMax();
-            emailService.sendBookingConfirmationEmail(
-                    owner.getEmail(),
-                    owner.getFullName(),
-                    saved.getJobNumber(),
-                    saved.getEquipmentSummary(),
-                    rawArrivalOtp,
-                    costRange
-            );
-            if (notificationRepository != null) {
-                notificationRepository.save(NotificationRecord.builder()
-                        .title("Booking Confirmed: " + saved.getJobNumber())
-                        .message(saved.getEquipmentSummary() + " • Arrival OTP: " + rawArrivalOtp)
-                        .category("BOOKING_CONFIRMED")
-                        .build());
+            try {
+                String costRange = "₹" + saved.getAiEstimatedCostMin() + " – ₹" + saved.getAiEstimatedCostMax();
+                emailService.sendBookingConfirmationEmail(
+                        owner.getEmail(),
+                        owner.getFullName(),
+                        saved.getJobNumber(),
+                        saved.getEquipmentSummary(),
+                        rawArrivalOtp,
+                        costRange
+                );
+                if (notificationRepository != null) {
+                    notificationRepository.save(NotificationRecord.builder()
+                            .title("Booking Confirmed: " + saved.getJobNumber())
+                            .message(saved.getEquipmentSummary() + " • Arrival OTP: " + rawArrivalOtp)
+                            .category("BOOKING_CONFIRMED")
+                            .build());
+                }
+            } catch (Exception ignored) {
+                // Never fail job creation if email or notification insert fails
             }
         });
 
