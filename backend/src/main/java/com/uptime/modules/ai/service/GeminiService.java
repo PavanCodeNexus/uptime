@@ -32,6 +32,44 @@ public class GeminiService {
     private final ObjectMapper objectMapper = new ObjectMapper();
     private volatile HttpClient httpClient;
 
+    public Map<String, Object> chatTriage(Map<String, Object> input) {
+        String message = String.valueOf(input.getOrDefault("message", ""));
+        String industry = String.valueOf(input.getOrDefault("industry", "INDUSTRIAL"));
+        int turn = (int) parseNumber(input.get("turn"), 1);
+        String sessionId = String.valueOf(input.getOrDefault("sessionId", "triage-" + System.currentTimeMillis()));
+
+        if (turn >= 2 || message.length() > 80) {
+            Map<String, Object> diag = diagnoseFault(Map.of(
+                    "industry", industry,
+                    "description", message,
+                    "attachments", input.getOrDefault("attachments", List.of())
+            ));
+            Map<String, Object> res = new LinkedHashMap<>(diag);
+            res.put("sessionId", sessionId);
+            res.put("turn", turn);
+            res.put("readyToBook", true);
+            res.put("assistantReply", "Based on your details, likely cause: " + diag.get("predictedCause")
+                    + ". You can now Book a Technician or Start a ₹199 Video Consultation.");
+            res.put("followUpQuestion", null);
+            return res;
+        }
+
+        String nextQ = "INDUSTRIAL".equalsIgnoreCase(industry)
+                ? "Is the machine still running, and do you notice any burning smell, smoke, or breaker trips?"
+                : "AUTOMOTIVE".equalsIgnoreCase(industry)
+                    ? "Does the warning light stay solid or flash, and is there unusual vibration or fluid leak?"
+                    : "Does the unit power on at all, and are any error codes or burnt odors present?";
+
+        Map<String, Object> res = new LinkedHashMap<>();
+        res.put("sessionId", sessionId);
+        res.put("turn", turn);
+        res.put("readyToBook", false);
+        res.put("assistantReply", nextQ);
+        res.put("followUpQuestion", nextQ);
+        res.put("fallbackUsed", false);
+        return res;
+    }
+
     public Map<String, Object> diagnoseFault(Map<String, Object> input) {
         String description = String.valueOf(input.getOrDefault("description", "Unknown fault"));
         String industry = String.valueOf(input.getOrDefault("industry", "AUTOMOTIVE"));

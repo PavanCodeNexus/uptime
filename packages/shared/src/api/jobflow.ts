@@ -22,6 +22,8 @@ export const workApi = {
 export const trackingApi = {
   /** Latest position. Until a technician sends one the backend answers with a fixed sample point. */
   get: (http: HttpClient, jobId: number) => http.get<TrackingPoint>(`/api/v1/tracking/${jobId}`),
+  update: (http: HttpClient, jobId: number, lat: number, lng: number, etaMinutes = 10) =>
+    http.post<TrackingPoint>(`/api/v1/tracking/${jobId}`, { lat, lng, etaMinutes }),
 } as const;
 
 export const paymentsApi = {

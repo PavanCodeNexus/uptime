@@ -24,6 +24,8 @@ export function stripSecrets<T extends object>(job: T): T {
 export const jobsApi = {
   list: async (http: HttpClient) => (await http.get<Job[]>('/api/v1/jobs')).map(stripSecrets),
 
+  listOpen: async (http: HttpClient) => (await http.get<Job[]>('/api/v1/jobs/open')).map(stripSecrets),
+
   get: async (http: HttpClient, id: number | string) => stripSecrets(await http.get<Job>(`/api/v1/jobs/${id}`)),
 
   /** Creates the job. The reply carries the arrival code ONCE; the caller must store it on the device. */
@@ -59,6 +61,11 @@ export const aiApi = {
 
   negotiate: (http: HttpClient, req: NegotiationRequest) =>
     http.post<NegotiationResult>('/api/v1/ai/negotiate', req),
+
+  chatTriage: (
+    http: HttpClient,
+    req: { sessionId?: string; industry: string; message: string; turn?: number; attachments?: TriageAttachment[] },
+  ) => http.post<Record<string, unknown>>('/api/v1/ai/triage/chat', req),
 
   copilotStart: (http: HttpClient, jobId: number) => http.post<CopilotStep>(`/api/v1/ai/copilot/${jobId}`),
 

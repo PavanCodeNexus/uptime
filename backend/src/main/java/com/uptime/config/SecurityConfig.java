@@ -47,6 +47,7 @@ public class SecurityConfig {
                             "/api/v1/admin/auth/login",
                             "/api/v1/admin/auth/verify-2fa",
                             "/api/v1/ai/diagnose",
+                            "/api/v1/ai/triage/chat",
                             "/api/v1/ai/negotiate",
                             "/api/v1/ai/sound-analysis",
                             "/api/v1/matching/preview",

@@ -21,6 +21,11 @@ public class AIController {
         return ResponseEntity.ok(ApiResponse.success(geminiService.diagnoseFault(body)));
     }
 
+    @PostMapping("/triage/chat")
+    public ResponseEntity<ApiResponse<Map<String, Object>>> chatTriage(@RequestBody Map<String, Object> body) {
+        return ResponseEntity.ok(ApiResponse.success(geminiService.chatTriage(body)));
+    }
+
     @PostMapping("/sound-analysis")
     public ResponseEntity<ApiResponse<Map<String, Object>>> soundAnalysis(@RequestBody Map<String, Object> body) {
         return ResponseEntity.ok(ApiResponse.success(geminiService.analyzeSound(body)));
