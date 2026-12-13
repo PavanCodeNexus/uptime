@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
 
@@ -246,6 +247,7 @@ class _OwnerRootScreenState extends ConsumerState<OwnerRootScreen> {
   List<String> _aiSolutions = const [];
   List<Map<String, dynamic>> _aiMatchedTechs = const [];
   final ImagePicker _imagePicker = ImagePicker();
+  Timer? _trackingPollTimer;
 
   static const _facilities = [
     SelectedLocation(
@@ -280,6 +282,7 @@ class _OwnerRootScreenState extends ConsumerState<OwnerRootScreen> {
 
   @override
   void dispose() {
+    _trackingPollTimer?.cancel();
     _searchCtrl.dispose();
     _assetCtrl.dispose();
     _symptomCtrl.dispose();
@@ -757,90 +760,141 @@ class _OwnerRootScreenState extends ConsumerState<OwnerRootScreen> {
   }
 
   void _showLiveTrackingSheet(OwnerJob job) {
+    String liveStatus = job.status;
+    double liveLat = 12.9716;
+    double liveLng = 77.5946;
+    int liveEta = job.etaMinutes;
+    _trackingPollTimer?.cancel();
+
     showModalBottomSheet<void>(
       context: context,
       isScrollControlled: true,
       shape: const RoundedRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(24))),
-      builder: (ctx) => Padding(
-        padding: const EdgeInsets.fromLTRB(18, 16, 18, 28),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Row(
-              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+      builder: (ctx) => StatefulBuilder(
+        builder: (ctx, setModalState) {
+          _trackingPollTimer ??= Timer.periodic(const Duration(seconds: 4), (_) async {
+            if (!ctx.mounted) {
+              _trackingPollTimer?.cancel();
+              return;
+            }
+            try {
+              final dio = ref.read(dioClientProvider);
+              final trkRes = await dio.get('/tracking/${job.id}');
+              final trk = trkRes.data?['data'];
+              if (trk is Map<String, dynamic> && ctx.mounted) {
+                setModalState(() {
+                  liveLat = (trk['lat'] as num?)?.toDouble() ?? liveLat;
+                  liveLng = (trk['lng'] as num?)?.toDouble() ?? liveLng;
+                  liveEta = (trk['etaMinutes'] as num?)?.toInt() ?? liveEta;
+                });
+              }
+              final jobRes = await dio.get('/jobs/${job.id}');
+              final jb = jobRes.data?['data'];
+              if (jb is Map<String, dynamic> && ctx.mounted) {
+                setModalState(() {
+                  liveStatus = jb['status']?.toString() ?? liveStatus;
+                });
+              }
+            } catch (_) {}
+          });
+
+          return Padding(
+            padding: const EdgeInsets.fromLTRB(18, 16, 18, 28),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text('Live Dispatch • ${job.jobNumber}', style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w800)),
-                Container(
-                  padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
-                  decoration: BoxDecoration(color: UptimeTheme.teal50, borderRadius: BorderRadius.circular(20)),
-                  child: Text(job.status, style: const TextStyle(fontSize: 11, fontWeight: FontWeight.w800, color: UptimeTheme.teal700)),
+                Row(
+                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                  children: [
+                    Text('Live Dispatch • ${job.jobNumber}', style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w800)),
+                    Container(
+                      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+                      decoration: BoxDecoration(color: UptimeTheme.teal50, borderRadius: BorderRadius.circular(20)),
+                      child: Text(liveStatus, style: const TextStyle(fontSize: 11, fontWeight: FontWeight.w800, color: UptimeTheme.teal700)),
+                    ),
+                  ],
                 ),
-              ],
-            ),
-            const SizedBox(height: 10),
-            Container(
-              width: double.infinity,
-              padding: const EdgeInsets.all(14),
-              decoration: BoxDecoration(
-                color: UptimeTheme.dark,
-                borderRadius: BorderRadius.circular(16),
-              ),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  const Row(
+                const SizedBox(height: 10),
+                Container(
+                  width: double.infinity,
+                  padding: const EdgeInsets.all(14),
+                  decoration: BoxDecoration(
+                    color: UptimeTheme.dark,
+                    borderRadius: BorderRadius.circular(16),
+                  ),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      Icon(Icons.radar_rounded, color: UptimeTheme.teal500, size: 18),
-                      SizedBox(width: 8),
-                      Text('LIVE GPS & 500M GEOFENCE RADAR', style: TextStyle(color: Colors.white, fontSize: 11, fontWeight: FontWeight.w800)),
+                      const Row(
+                        children: [
+                          Icon(Icons.radar_rounded, color: UptimeTheme.teal500, size: 18),
+                          SizedBox(width: 8),
+                          Text('LIVE GPS & 500M GEOFENCE RADAR', style: TextStyle(color: Colors.white, fontSize: 11, fontWeight: FontWeight.w800)),
+                        ],
+                      ),
+                      const SizedBox(height: 8),
+                      Text('Technician: ${job.technicianName} (${job.technicianRating}★)', style: const TextStyle(color: Colors.white, fontSize: 13, fontWeight: FontWeight.w700)),
+                      const SizedBox(height: 4),
+                      Text('ETA: ~$liveEta mins • GPS: ${liveLat.toStringAsFixed(4)}, ${liveLng.toStringAsFixed(4)}',
+                          style: const TextStyle(color: Colors.white70, fontSize: 12)),
+                      const SizedBox(height: 8),
+                      Container(
+                        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+                        decoration: BoxDecoration(color: Colors.white12, borderRadius: BorderRadius.circular(10)),
+                        child: Text('Arrival Gate OTP: ${job.arrivalOtp}',
+                            style: const TextStyle(color: UptimeTheme.amber100, fontSize: 13, fontWeight: FontWeight.w800)),
+                      ),
                     ],
                   ),
-                  const SizedBox(height: 8),
-                  Text('Technician: ${job.technicianName} (${job.technicianRating}★)', style: const TextStyle(color: Colors.white, fontSize: 13, fontWeight: FontWeight.w700)),
-                  const SizedBox(height: 4),
-                  Text('ETA: ~${job.etaMinutes} mins • Distance: ${(job.distanceMeters / 1000).toStringAsFixed(2)} km',
-                      style: const TextStyle(color: Colors.white70, fontSize: 12)),
-                  const SizedBox(height: 8),
-                  Container(
-                    padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
-                    decoration: BoxDecoration(color: Colors.white12, borderRadius: BorderRadius.circular(10)),
-                    child: Text('Arrival Gate OTP: ${job.arrivalOtp}',
-                        style: const TextStyle(color: UptimeTheme.amber100, fontSize: 13, fontWeight: FontWeight.w800)),
-                  ),
-                ],
-              ),
-            ),
-            const SizedBox(height: 12),
-            Row(
-              children: [
-                Expanded(
-                  child: OutlinedButton.icon(
-                    onPressed: () {
-                      Navigator.of(ctx).pop();
-                      _showVideoConsultRoom(job.industry);
-                    },
-                    icon: const Icon(Icons.videocam_rounded, size: 18),
-                    label: const Text('Video Call'),
-                  ),
                 ),
-                const SizedBox(width: 10),
-                Expanded(
-                  child: ElevatedButton.icon(
-                    onPressed: () => Navigator.of(ctx).pop(),
-                    icon: const Icon(Icons.check_circle_outline, size: 18),
-                    label: const Text('Track in Bookings'),
-                  ),
+                const SizedBox(height: 12),
+                Row(
+                  children: [
+                    Expanded(
+                      child: OutlinedButton.icon(
+                        onPressed: () {
+                          Navigator.of(ctx).pop();
+                          _showVideoConsultRoom(job.industry, jobId: job.id);
+                        },
+                        icon: const Icon(Icons.videocam_rounded, size: 18),
+                        label: const Text('Video Call'),
+                      ),
+                    ),
+                    const SizedBox(width: 10),
+                    Expanded(
+                      child: ElevatedButton.icon(
+                        onPressed: () => Navigator.of(ctx).pop(),
+                        icon: const Icon(Icons.check_circle_outline, size: 18),
+                        label: const Text('Track in Bookings'),
+                      ),
+                    ),
+                  ],
                 ),
               ],
             ),
-          ],
-        ),
+          );
+        },
       ),
-    );
+    ).whenComplete(() {
+      _trackingPollTimer?.cancel();
+      _trackingPollTimer = null;
+    });
   }
 
-  void _showVideoConsultRoom(String sectorCode) {
+  Future<void> _showVideoConsultRoom(String sectorCode, {int? jobId}) async {
+    String channelInfo = 'Connecting Agora RTC...';
+    try {
+      final dio = ref.read(dioClientProvider);
+      final res = await dio.post('/calls/${jobId ?? 1}/token', data: {'callType': 'VIDEO'});
+      final d = res.data?['data'];
+      if (d is Map<String, dynamic>) {
+        channelInfo = 'Channel: ${d['channelName'] ?? 'uptime-live'} • Token Ready';
+      }
+    } catch (_) {
+      channelInfo = 'Agora RTC Channel Ready (Demo Mode)';
+    }
+    if (!mounted) return;
     showDialog<void>(
       context: context,
       barrierDismissible: false,
@@ -860,15 +914,15 @@ class _OwnerRootScreenState extends ConsumerState<OwnerRootScreen> {
               height: 160,
               width: double.infinity,
               decoration: BoxDecoration(color: UptimeTheme.dark, borderRadius: BorderRadius.circular(14)),
-              child: const Center(
+              child: Center(
                 child: Column(
                   mainAxisSize: MainAxisSize.min,
                   children: [
-                    Icon(Icons.person_pin_rounded, color: UptimeTheme.teal500, size: 46),
-                    SizedBox(height: 8),
-                    Text('Connected to L3 Senior Engineer', style: TextStyle(color: Colors.white, fontSize: 12, fontWeight: FontWeight.w700)),
-                    SizedBox(height: 2),
-                    Text('Agora RTC Audio/Video Active', style: TextStyle(color: Colors.white60, fontSize: 11)),
+                    const Icon(Icons.person_pin_rounded, color: UptimeTheme.teal500, size: 46),
+                    const SizedBox(height: 8),
+                    const Text('Connected to L3 Senior Engineer', style: TextStyle(color: Colors.white, fontSize: 12, fontWeight: FontWeight.w700)),
+                    const SizedBox(height: 2),
+                    Text(channelInfo, style: const TextStyle(color: Colors.white60, fontSize: 11)),
                   ],
                 ),
               ),
